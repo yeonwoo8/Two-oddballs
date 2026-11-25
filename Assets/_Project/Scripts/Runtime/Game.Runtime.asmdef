@@ -7,6 +7,8 @@
         "Unity.Netcode.Runtime",
         "Unity.Networking.Transport",
         "Unity.Services.Multiplayer",
+        "Unity.Services.Core",
+        "Unity.Services.Authentication",
         "Unity.InputSystem",
         "Unity.Cinemachine",
         "Unity.TextMeshPro",

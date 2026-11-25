@@ -6,22 +6,24 @@
 진행 상황은 여기에만 적는다. (DEVLOG에 복사하지 않음)
 
 ## 🔥 지금
-- [ ] 세션 만들기/참가 UI — 완료 기준: 호스트가 참가 코드를 받고, 다른 PC에서 코드로 참가
 - [ ] 회색 박스 Y1 씬 — 완료 기준: 바닥, 장애물, 우주선 자리, 스폰 포인트 2개
 - [ ] 플레이어 이동 (소유자 권한 `NetworkTransform`) + Cinemachine 3 쿼터뷰 — 완료 기준: 두 화면에서 각자 움직이고 상대가 부드럽게 보임
 
 ## ⏭️ 다음
+- [ ] 세션 UI 남은 확인 (사람) — 완료 기준: 실제 다른 PC(빌드)에서 코드로 참가 + 호스트 Leave 시 클라에 "Host closed the session." 표시
 - [ ] 구슬 튕김 시뮬레이션 (순수 C#, `Game.Core`) — 완료 기준: 고정 틱 튕김 로직 + "같은 입력이면 같은 궤적" EditMode 테스트 통과
 
 ## 🗂️ 나중
 - 마일스톤 1 항목 (ROADMAP 참고)
 - `Assets/DefaultNetworkPrefabs.asset`(NGO 자동 생성)을 `_Project/Data`로 옮기기, 안 쓰는 `Assets/Scenes/SampleScene` 정리
+- 한글 TMP 폰트 (Noto Sans KR, OFL) — 지금 UI 문구는 기본 폰트에 한글이 없어 영어
 - 이전 프로젝트에서 참고할 것: 네트워크 오브젝트 풀, 우주선 내부를 같은 씬의 먼 방으로 두는 구조, `teleportId` 상태 동기화 아이디어
 
 ## ❓ 결정 필요
 - [ ] 상점 판매 목록·가격 (프로토타입에서 조정)
 
 ## ✅ 완료
+- [x] 세션 만들기/참가 UI (2026-11-25) — Sessions + Relay, MVP(View/Presenter) + `SessionService` + `SessionFlow`·`JoinCode`(EditMode 19개). MPPM 2인 Relay 참가 확인 (코드 PCDWKD). 다른 PC 확인은 "다음"에
 - [x] 디버그 자동 시작 (2026-11-25) — `DebugAutoStart` + `Bootstrap` 씬. MPPM 태그로 역할 결정, 메인 에디터 Host + Player 2 Client 2인 접속 확인 (clientId=1)
 - [x] 폴더·asmdef 구조 + 샘플 EditMode 테스트 (2026-11-25) — Game.Core / Game.Runtime / Tests, `FixedTickClock` 테스트 6/6 MCP로 통과
 - [x] Claude Code + Unity MCP 연결 (2026-11-25) — Console 읽기, 오브젝트 생성·삭제, EditMode 테스트 실행 확인

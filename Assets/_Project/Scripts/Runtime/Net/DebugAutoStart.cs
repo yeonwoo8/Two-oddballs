@@ -23,8 +23,8 @@ namespace Game.Net
         [SerializeField] private string _hostTag = "Host";
         [SerializeField] private string _clientTag = "Client";
 
-        [Tooltip("태그가 없는 메인 에디터의 역할. 세션 UI를 직접 테스트할 때는 None.")]
-        [SerializeField] private Role _mainEditorFallback = Role.Host;
+        [Tooltip("태그가 없는 메인 에디터의 역할. None이면 세션 메뉴가 뜬다. 로컬 자동 접속은 MPPM 창에서 메인 에디터에 Host 태그를 준다.")]
+        [SerializeField] private Role _mainEditorFallback = Role.None;
 
         [Header("로컬 직접 접속")]
         [SerializeField] private string _address = "127.0.0.1";

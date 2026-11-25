@@ -252,6 +252,9 @@
 - 2026-11-25: 메인 기술 = 네트워크 투사체 예측 + 두 플레이어 구슬 융합(서버 판정, 연쇄 타격). 3D 복셀 지형은 범위 밖
 - 2026-11-25: asmdef는 계층 기준(Game.Core / Game.Runtime / Tests), 네임스페이스는 시스템 기준. Core는 Unity.Mathematics만 참조해 네트워크 의존을 컴파일러가 막는다
 - 2026-11-25: 디버그 자동 시작은 Multiplayer Play Mode 태그로 역할을 정하고 Relay 없이 localhost 직접 접속. Relay 경로는 세션 UI에서 검증
+- 2026-11-25: 세션 시작·종료는 Multiplayer Services SDK가 NetworkManager를 소유. 나가기는 `ISession.LeaveAsync`로만 (`NetworkManager.Shutdown` 직접 호출 금지)
+- 2026-11-25: UI는 MVP. View는 이벤트만 올리고 그리기만, Presenter가 서비스와 연결. 비동기 연결 상태는 순수 C# 상태 머신(`SessionFlow`)으로 관리
+- 2026-11-25: Player Settings `Run In Background` 켬. 호스트가 다른 창을 봐도 시뮬레이션이 멈추면 안 됨
 
 ## 12. 레퍼런스
 - Helldivers 2, Deep Rock Galactic: 협동, 행성 하강, 귀환, 구출
