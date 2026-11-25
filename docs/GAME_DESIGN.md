@@ -255,6 +255,9 @@
 - 2026-11-25: 세션 시작·종료는 Multiplayer Services SDK가 NetworkManager를 소유. 나가기는 `ISession.LeaveAsync`로만 (`NetworkManager.Shutdown` 직접 호출 금지)
 - 2026-11-25: UI는 MVP. View는 이벤트만 올리고 그리기만, Presenter가 서비스와 연결. 비동기 연결 상태는 순수 C# 상태 머신(`SessionFlow`)으로 관리
 - 2026-11-25: Player Settings `Run In Background` 켬. 호스트가 다른 창을 봐도 시뮬레이션이 멈추면 안 됨
+- 2026-11-26: Bootstrap 씬 상주(NetworkManager·세션), 행성 씬은 서버가 additive로 로드·활성화. NGO 클라 동기화 모드 Additive + 활성 씬 동기화. 행성 이동 = 내리고 올리기
+- 2026-11-26: 행성은 우주에 뜬 원판, 벽 없음. 가장자리는 보이지 않는 경계(PlayerBlocker 레이어, Player와만 충돌). 구슬은 경계를 지나 우주로 날아감
+- 2026-11-26: 행성별 하늘은 `SpaceSkybox` 셰이더 + 머티리얼(텍스처 없음). 장애물은 구슬 충돌 방식 결정 전까지 축 정렬 박스만
 
 ## 12. 레퍼런스
 - Helldivers 2, Deep Rock Galactic: 협동, 행성 하강, 귀환, 구출

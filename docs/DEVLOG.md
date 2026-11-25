@@ -2,6 +2,11 @@
 
 <!-- 최신 날짜가 위. 하루 3~5줄: 한 일 / 설계 결정과 이유 / 배운 점. 할 일 목록은 TASKS.md에만. -->
 
+## 2026-11-26 (회색 박스 Y1)
+- 한 일: 우주에 뜬 파스텔 행성 원판 Y1(장애물·우주선 자리·스폰 2·보이지 않는 경계), 우주 스카이박스 셰이더, 세션 시작 시 Y1 additive 로드
+- 설계 결정: Bootstrap 상주 + 행성 씬 additive. Single 로드면 세션 메뉴(서비스 소유자)가 파괴되며 Dispose → LeaveAsync로 세션에서 나가 버림. 행성 이동도 "내리고 올리기"로 단순해짐
+- 배운 점: NGO 클라 동기화 기본값(Single)은 접속한 클라의 씬을 전부 내린다 → `SetClientSynchronizationMode(Additive)`. NGO는 끊겨도 씬을 안 내리므로 `OnClientStopped`에서 로컬 정리. 레벨 검증을 EditMode 테스트(씬 additive 열기 + 레이캐스트)로 자동화. 프리미티브 Cylinder는 CapsuleCollider라 바닥엔 MeshCollider로 교체. MCP로 조작 중 플레이 일시정지가 Leave 직후에도 생김(Error Pause 꺼짐, 원인 미확인)
+
 ## 2026-11-25 (세션 UI)
 - 한 일: Sessions + Relay로 세션 만들기/참가/나가기 UI. MPPM 2인으로 참가 코드 → Relay 접속 확인
 - 설계 결정: MVP + 순수 C# 상태 머신(`SessionFlow`). 중복 클릭, 시간 초과 뒤 늦게 온 성공, 나가는 중 끊김 이벤트 같은 비동기 꼬임을 테스트로 막음. 나가기는 SDK가 NetworkManager를 소유하므로 `LeaveAsync`로만

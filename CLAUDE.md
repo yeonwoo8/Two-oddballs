@@ -66,7 +66,7 @@
 
 - `[SerializeField] private`, 클래스/메서드 PascalCase, private 필드 `_camelCase`
 - 한 클래스 한 책임, 300줄 넘으면 분리 검토
-- 네임스페이스: `Game.Core`, `Game.Combat`, `Game.Player`, `Game.Ship`, `Game.UI`, `Game.Net`
+- 네임스페이스: `Game.Core`, `Game.Combat`, `Game.Player`, `Game.Ship`, `Game.UI`, `Game.Net`, `Game.Level`
 - public API에 짧은 `///` 주석
 
 # 폴더 구조
