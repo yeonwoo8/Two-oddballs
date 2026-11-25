@@ -1,0 +1,24 @@
+# Normalize line endings for text files
+* text=auto
+
+# Unity YAML assets: treat as text, merge with UnityYAMLMerge if configured
+*.unity     text merge=unityyamlmerge eol=lf
+*.prefab    text merge=unityyamlmerge eol=lf
+*.asset     text merge=unityyamlmerge eol=lf
+*.mat       text merge=unityyamlmerge eol=lf
+*.anim      text merge=unityyamlmerge eol=lf
+*.controller text merge=unityyamlmerge eol=lf
+*.meta      text eol=lf
+
+*.cs        text diff=csharp
+*.asmdef    text
+*.inputactions text
+
+# Binary (LFS not used yet)
+*.png  binary
+*.jpg  binary
+*.psd  binary
+*.fbx  binary
+*.wav  binary
+*.mp3  binary
+*.ogg  binary
