@@ -6,24 +6,25 @@
 진행 상황은 여기에만 적는다. (DEVLOG에 복사하지 않음)
 
 ## 🔥 지금
-- [ ] 새 프로젝트 생성 — 완료 기준: 6000.3.6f1 URP 프로젝트, git 첫 커밋, `.gitignore`(Unity용) 적용
-- [ ] 패키지 설치 — 완료 기준: NGO 2.x, Multiplayer Services, Multiplayer Play Mode, Input System, Cinemachine 3 설치 후 컴파일 에러 0
-- [ ] Claude Code + Unity MCP 연결 — 완료 기준: Claude가 Console 읽기, 씬 오브젝트 만들기, EditMode 테스트 실행을 해 봄
-
-## ⏭️ 다음
-- [ ] 폴더·asmdef 구조 + 샘플 EditMode 테스트 1개 — 완료 기준: Claude가 MCP로 테스트를 돌려 통과 확인
-- [ ] 디버그 자동 시작 — 완료 기준: 에디터 옵션에 따라 플레이 모드 진입 시 호스트 또는 클라이언트가 자동 시작 (Multiplayer Play Mode 가상 플레이어 태그로 역할 구분)
 - [ ] 세션 만들기/참가 UI — 완료 기준: 호스트가 참가 코드를 받고, 다른 PC에서 코드로 참가
 - [ ] 회색 박스 Y1 씬 — 완료 기준: 바닥, 장애물, 우주선 자리, 스폰 포인트 2개
 - [ ] 플레이어 이동 (소유자 권한 `NetworkTransform`) + Cinemachine 3 쿼터뷰 — 완료 기준: 두 화면에서 각자 움직이고 상대가 부드럽게 보임
+
+## ⏭️ 다음
 - [ ] 구슬 튕김 시뮬레이션 (순수 C#, `Game.Core`) — 완료 기준: 고정 틱 튕김 로직 + "같은 입력이면 같은 궤적" EditMode 테스트 통과
 
 ## 🗂️ 나중
 - 마일스톤 1 항목 (ROADMAP 참고)
+- `Assets/DefaultNetworkPrefabs.asset`(NGO 자동 생성)을 `_Project/Data`로 옮기기, 안 쓰는 `Assets/Scenes/SampleScene` 정리
 - 이전 프로젝트에서 참고할 것: 네트워크 오브젝트 풀, 우주선 내부를 같은 씬의 먼 방으로 두는 구조, `teleportId` 상태 동기화 아이디어
 
 ## ❓ 결정 필요
 - [ ] 상점 판매 목록·가격 (프로토타입에서 조정)
 
 ## ✅ 완료
+- [x] 디버그 자동 시작 (2026-11-25) — `DebugAutoStart` + `Bootstrap` 씬. MPPM 태그로 역할 결정, 메인 에디터 Host + Player 2 Client 2인 접속 확인 (clientId=1)
+- [x] 폴더·asmdef 구조 + 샘플 EditMode 테스트 (2026-11-25) — Game.Core / Game.Runtime / Tests, `FixedTickClock` 테스트 6/6 MCP로 통과
+- [x] Claude Code + Unity MCP 연결 (2026-11-25) — Console 읽기, 오브젝트 생성·삭제, EditMode 테스트 실행 확인
+- [x] 패키지 설치 (2026-11-25) — NGO 2.14.0, Multiplayer Services 2.5.0, Multiplayer Play Mode 2.0.2, Cinemachine 3.1.8, 컴파일 에러 0
+- [x] 새 프로젝트 생성 (2026-11-25) — 6000.3.6f1 URP, `.gitignore`/`.gitattributes`, 첫 커밋
 - [x] Unity 6 재시작 기획 확정 (기획서 v5: 스토리, 보석 엔진, 에너지 구슬·융합)

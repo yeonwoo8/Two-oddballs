@@ -250,6 +250,8 @@
 - 2026-11-25: 메인 무기는 통통 튀는 에너지 구슬, 폭발 시 높이맵 크레이터
 - 2026-11-25: 제목 Two Oddballs
 - 2026-11-25: 메인 기술 = 네트워크 투사체 예측 + 두 플레이어 구슬 융합(서버 판정, 연쇄 타격). 3D 복셀 지형은 범위 밖
+- 2026-11-25: asmdef는 계층 기준(Game.Core / Game.Runtime / Tests), 네임스페이스는 시스템 기준. Core는 Unity.Mathematics만 참조해 네트워크 의존을 컴파일러가 막는다
+- 2026-11-25: 디버그 자동 시작은 Multiplayer Play Mode 태그로 역할을 정하고 Relay 없이 localhost 직접 접속. Relay 경로는 세션 UI에서 검증
 
 ## 12. 레퍼런스
 - Helldivers 2, Deep Rock Galactic: 협동, 행성 하강, 귀환, 구출
