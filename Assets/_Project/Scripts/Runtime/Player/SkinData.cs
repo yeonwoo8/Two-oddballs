@@ -1,0 +1,19 @@
+using UnityEngine;
+
+namespace Game.Player
+{
+    /// <summary>
+    /// 캐릭터 스킨 하나. 외형 프리팹은 Animator(Avatar + Controller)까지 갖춘 상태여야 한다.
+    /// 새 스킨 = 이 에셋 하나 + <see cref="SkinCatalog"/>에 추가. 코드 수정 없음.
+    /// </summary>
+    [CreateAssetMenu(menuName = "Two Oddballs/Player/Skin", fileName = "Skin_")]
+    public sealed class SkinData : ScriptableObject
+    {
+        [SerializeField] private string _displayName;
+        [Tooltip("Player의 VisualRoot 밑에 생성된다. 원점 = 발 중앙, 정면 = +Z. 로직·콜라이더 없이 보이는 것만.")]
+        [SerializeField] private GameObject _visualPrefab;
+
+        public string DisplayName => _displayName;
+        public GameObject VisualPrefab => _visualPrefab;
+    }
+}

@@ -6,7 +6,8 @@
         "UnityEditor.TestRunner",
         "Game.Core",
         "Game.Runtime",
-        "Unity.Mathematics"
+        "Unity.Mathematics",
+        "Unity.Netcode.Runtime"
     ],
     "includePlatforms": [
         "Editor"

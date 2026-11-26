@@ -1,0 +1,15 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!221 &22100000
+AnimatorOverrideController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: AOC_Bloop
+  m_Controller: {fileID: 9100000, guid: 491c1b6f2ac6d2c48a54360deeb2298a, type: 2}
+  m_Clips:
+  - m_OriginalClip: {fileID: -4660825155338200923, guid: a6d36a00bf3b07646bd334278dd58ab5, type: 3}
+    m_OverrideClip: {fileID: -6666389861896621407, guid: 095da147ac935c049b39a309b8b5c932, type: 3}
+  - m_OriginalClip: {fileID: 4264331943653148807, guid: a6d36a00bf3b07646bd334278dd58ab5, type: 3}
+    m_OverrideClip: {fileID: -7620519902533060091, guid: 095da147ac935c049b39a309b8b5c932, type: 3}
