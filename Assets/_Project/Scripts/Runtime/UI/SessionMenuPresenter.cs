@@ -17,6 +17,12 @@ namespace Game.UI
 
         private SessionService _service;
 
+        /// <summary>
+        /// 이 Presenter가 소유한 세션 서비스. 디버그 자동 접속(<see cref="DebugAutoStart"/>)이 버튼 대신 호출해
+        /// 메뉴 표시(단계·코드)가 그대로 따라오게 한다. Awake 이후에 유효.
+        /// </summary>
+        public SessionService Service => _service;
+
         private void Awake()
         {
             _service = new SessionService(_settings, AuthProfile.ForThisInstance());
