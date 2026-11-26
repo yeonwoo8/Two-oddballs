@@ -1,5 +1,7 @@
+using System;
 using Unity.Mathematics;
 using Unity.Netcode;
+using Unity.Netcode.Components;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -17,13 +19,18 @@ namespace Game.Player
         [SerializeField] private InputActionReference _moveAction;
 
         private CharacterController _controller;
+        private NetworkTransform _networkTransform;
         private Transform _cameraTransform;
         private float _verticalVelocity;
         private float _yaw;
 
+        /// <summary>순간이동함 (이동량). 카메라가 미끄러지지 않고 바로 따라오게 할 때. 실행: 소유자, 로컬.</summary>
+        public event Action<Vector3> Warped;
+
         private void Awake()
         {
             _controller = GetComponent<CharacterController>();
+            _networkTransform = GetComponent<NetworkTransform>();
             enabled = false; // 소유자 확인 전까지는 움직이지 않는다
         }
 
@@ -50,6 +57,23 @@ namespace Game.Player
         public override void OnNetworkDespawn()
         {
             enabled = false;
+        }
+
+        /// <summary>
+        /// 순간이동. 소유자 권한이라 소유자만 부를 수 있다 (서버는 <see cref="PlayerLocation"/>로 요청).
+        /// NetworkTransform.Teleport는 다른 클라에서 보간 없이 바로 옮겨 준다.
+        /// 실행: 소유자.
+        /// </summary>
+        public void Warp(Vector3 position, Quaternion rotation)
+        {
+            if (!IsOwner) return;
+
+            Vector3 delta = position - transform.position;
+            _networkTransform.Teleport(position, rotation, transform.localScale);
+            ResyncController();
+            _verticalVelocity = 0f;
+            _yaw = rotation.eulerAngles.y;
+            Warped?.Invoke(delta);
         }
 
         // transform을 바깥에서 옮긴 뒤(스폰, 순간이동) CharacterController의 내부 위치를 맞춘다

@@ -16,6 +16,18 @@ namespace Game.Player
         /// <summary>이 클라이언트가 조종하는 플레이어가 사라짐.</summary>
         public static event Action<PlayerAvatar> LocalPlayerDespawned;
 
+        /// <summary>우주선 안/행성 상태와 순간이동.</summary>
+        public PlayerLocation Location { get; private set; }
+
+        /// <summary>이동 (순간이동 이벤트를 카메라가 구독).</summary>
+        public PlayerMovement Movement { get; private set; }
+
+        private void Awake()
+        {
+            Location = GetComponent<PlayerLocation>();
+            Movement = GetComponent<PlayerMovement>();
+        }
+
         public override void OnNetworkSpawn()
         {
             Debug.Log($"[PlayerAvatar] spawn owner={OwnerClientId} isOwner={IsOwner} scene={gameObject.scene.name}");

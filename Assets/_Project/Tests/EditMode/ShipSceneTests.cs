@@ -85,6 +85,47 @@ namespace Game.Tests.EditMode
                 Assert.IsNotNull(pieces.GetArrayElementAtIndex(i).objectReferenceValue, $"_pieces[{i}]가 비어 있음");
         }
 
+        [Test]
+        public void ExitDoor_IsClickableNetworkObject_AtRoomEdge()
+        {
+            ShipDoor door = LevelAssert.FindInScene<ShipDoor>(_scene).Single();
+            Assert.IsNotNull(door.GetComponent<Unity.Netcode.NetworkObject>(), "문 요청은 RPC로 오므로 NetworkObject가 있어야 함");
+
+            var so = new SerializedObject(door);
+            var settings = (Game.Player.InteractionSettings)so.FindProperty("_settings").objectReferenceValue;
+            var doorPoint = (Transform)so.FindProperty("_doorPoint").objectReferenceValue;
+            Assert.IsNotNull(settings);
+            Assert.IsNotNull(doorPoint);
+            Assert.IsNotNull(so.FindProperty("_doorVisual").objectReferenceValue);
+
+            // 클릭 레이가 맞을 수 있어야 한다: 트리거 콜라이더가 InteractionSettings의 레이어에 있음
+            Collider click = door.GetComponentsInChildren<Collider>(true).FirstOrDefault(c => c.isTrigger);
+            Assert.IsNotNull(click, "클릭용 트리거 콜라이더 없음");
+            Assert.AreNotEqual(0, settings.InteractableMask.value & (1 << click.gameObject.layer), "클릭 콜라이더가 Interactable 레이어가 아님");
+
+            // 거리 검증 기준점이 방 가운데(FBX 피벗)가 아니라 실제 문 위치
+            Vector3 center = Points().Aggregate(Vector3.zero, (sum, p) => sum + p.position) / Points().Length;
+            Vector3 radial = doorPoint.position - center;
+            radial.y = 0f;
+            Assert.Greater(radial.magnitude, 5f, "문 기준점이 방 가장자리에 있지 않음");
+        }
+
+        [Test]
+        public void SpawnPoints_NeedToWalkToDoor()
+        {
+            // 스폰하자마자 문 범위 안이면 실수로 바로 나갈 수 있다
+            ShipDoor door = LevelAssert.FindInScene<ShipDoor>(_scene).Single();
+            var so = new SerializedObject(door);
+            var settings = (Game.Player.InteractionSettings)so.FindProperty("_settings").objectReferenceValue;
+            var doorPoint = (Transform)so.FindProperty("_doorPoint").objectReferenceValue;
+            foreach (Transform point in Points())
+            {
+                Vector3 d = doorPoint.position - point.position;
+                d.y = 0f;
+                Assert.Greater(d.magnitude, settings.InteractRange, $"{point.name}가 문 범위 안에서 시작함");
+            }
+        }
+
         private Transform[] Points() =>
             LevelAssert.FindInScene<SpawnPoint>(_scene).Select(p => p.transform).ToArray();
     }
