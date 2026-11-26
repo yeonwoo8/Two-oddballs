@@ -9,6 +9,9 @@ EditorBuildSettings:
     path: Assets/_Project/Scenes/Bootstrap.unity
     guid: f6e2f85ddfc993b4bb46e77522357cdb
   - enabled: 1
+    path: Assets/_Project/Scenes/Ship.unity
+    guid: ddc6c0ecd94acf14cb337dab6127cba6
+  - enabled: 1
     path: Assets/_Project/Scenes/Y1.unity
     guid: 54bedd6e16072204ea41b2710d76fcc9
   m_configObjects:

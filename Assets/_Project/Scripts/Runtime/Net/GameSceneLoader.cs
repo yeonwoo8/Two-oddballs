@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using Game.Level;
 using Unity.Netcode;
 using UnityEngine;
@@ -6,17 +8,29 @@ using UnityEngine.SceneManagement;
 namespace Game.Net
 {
     /// <summary>
-    /// 행성 씬 로드. Bootstrap은 항상 남겨 두고(세션 메뉴·서비스 유지) 행성 씬만 additive로 올리고 내린다.
+    /// 세션 씬 로드. Bootstrap은 항상 남겨 두고(세션 메뉴·서비스 유지) 그 위에 additive로 올린다.
+    ///   Ship  : 세션 동안 상주 (우주선 내부, 플레이어가 사는 곳)
+    ///   행성  : 행성마다 교체, 활성 씬 (하늘·환경광)
+    /// NGO는 씬 이벤트를 한 번에 하나만 처리하므로 Ship → 행성 순서로 이어서 로드한다.
     /// 실행: 로드는 서버(호스트), 정리는 모두 각자 로컬.
-    /// - 서버 시작 → 클라 동기화 모드 Additive + 활성 씬 동기화 → 행성 씬 로드 → 활성 씬 지정
-    /// - 네트워크 정지 → Bootstrap 외 씬을 로컬에서 내림 (NGO는 끊겨도 씬을 내리지 않는다)
     /// </summary>
     public sealed class GameSceneLoader : MonoBehaviour
     {
         [SerializeField] private NetworkManager _networkManager;
+        [Tooltip("빌드 목록에 있는 우주선 내부 씬 이름")]
+        [SerializeField] private string _shipSceneName = "Ship";
         [SerializeField] private PlanetData _startPlanet;
 
         private bool _isQuitting;
+
+        /// <summary>서버: Ship 씬 로드가 모든 클라이언트에서 끝남. 플레이어 스폰 시점.</summary>
+        public event Action<Scene> ShipLoaded;
+
+        /// <summary>서버: Ship 씬이 로드되어 있는지.</summary>
+        public bool IsShipLoaded => ShipScene.IsValid() && ShipScene.isLoaded;
+
+        /// <summary>Ship 씬. 로드 전이면 유효하지 않다.</summary>
+        public Scene ShipScene => SceneManager.GetSceneByName(_shipSceneName);
 
         private void Awake()
         {
@@ -42,24 +56,35 @@ namespace Game.Net
             sceneManager.SetClientSynchronizationMode(LoadSceneMode.Additive);
             // 활성 씬(스카이박스·환경광)을 클라도 따라가게
             sceneManager.ActiveSceneSynchronizationEnabled = true;
-            sceneManager.OnLoadComplete += HandleLoadComplete;
+            sceneManager.OnLoadEventCompleted += HandleLoadEventCompleted;
 
-            SceneEventProgressStatus status = sceneManager.LoadScene(_startPlanet.SceneName, LoadSceneMode.Additive);
-            if (status != SceneEventProgressStatus.Started)
-                Debug.LogError($"[GameSceneLoader] '{_startPlanet.SceneName}' 로드 실패: {status}");
+            Load(_shipSceneName);
         }
 
-        // 서버: 자기 쪽 로드가 끝나면 행성 씬을 활성 씬으로
-        private void HandleLoadComplete(ulong clientId, string sceneName, LoadSceneMode mode)
+        // 서버: 한 씬 로드가 모든 클라이언트에서 끝나면 다음 단계로
+        private void HandleLoadEventCompleted(string sceneName, LoadSceneMode mode, List<ulong> completed, List<ulong> timedOut)
         {
-            if (clientId != _networkManager.LocalClientId || sceneName != _startPlanet.SceneName) return;
-
-            _networkManager.SceneManager.OnLoadComplete -= HandleLoadComplete;
-            SceneManager.SetActiveScene(SceneManager.GetSceneByName(sceneName));
-            Debug.Log($"[GameSceneLoader] {_startPlanet.DisplayName} 로드 완료 (server)");
+            if (sceneName == _shipSceneName)
+            {
+                ShipLoaded?.Invoke(ShipScene);
+                Load(_startPlanet.SceneName);
+            }
+            else if (sceneName == _startPlanet.SceneName)
+            {
+                _networkManager.SceneManager.OnLoadEventCompleted -= HandleLoadEventCompleted;
+                SceneManager.SetActiveScene(SceneManager.GetSceneByName(sceneName));
+                Debug.Log($"[GameSceneLoader] Ship + {_startPlanet.DisplayName} 로드 완료 (server)");
+            }
         }
 
-        // 모두
+        private void Load(string sceneName)
+        {
+            SceneEventProgressStatus status = _networkManager.SceneManager.LoadScene(sceneName, LoadSceneMode.Additive);
+            if (status != SceneEventProgressStatus.Started)
+                Debug.LogError($"[GameSceneLoader] '{sceneName}' 로드 실패: {status}");
+        }
+
+        // 모두: NGO는 끊겨도 씬을 내리지 않으므로 직접 정리
         private void HandleClientStopped(bool wasHost)
         {
             if (_isQuitting) return;

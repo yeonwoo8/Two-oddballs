@@ -12,15 +12,16 @@ namespace Game.UI
     /// </summary>
     public sealed class SessionMenuView : MonoBehaviour
     {
+        [Tooltip("세션 밖에서 보이는 가운데 메뉴 창")]
         [SerializeField] private GameObject _root;
 
         [Header("Menu")]
-        [SerializeField] private GameObject _menuPanel;
         [SerializeField] private Button _createButton;
         [SerializeField] private TMP_InputField _codeInput;
         [SerializeField] private Button _joinButton;
 
-        [Header("In Session")]
+        [Header("In Session (HUD)")]
+        [Tooltip("세션 중에 화면 구석에 보이는 작은 패널 (코드, 나가기)")]
         [SerializeField] private GameObject _inSessionPanel;
         [SerializeField] private TMP_Text _codeText;
         [SerializeField] private Button _copyButton;
@@ -34,6 +35,8 @@ namespace Game.UI
         public event Action LeaveClicked;
 
         private string _currentCode;
+        private bool _visible = true;
+        private bool _inSession;
 
         private void Awake()
         {
@@ -51,17 +54,20 @@ namespace Game.UI
             _copyButton.onClick.RemoveListener(OnCopy);
         }
 
-        /// <summary>메뉴 전체 표시 여부.</summary>
-        public void SetVisible(bool visible) => _root.SetActive(visible);
+        /// <summary>메뉴·HUD 전체 표시 여부 (디버그 자동 시작이면 숨긴다).</summary>
+        public void SetVisible(bool visible)
+        {
+            _visible = visible;
+            ApplyPanels();
+        }
 
         /// <summary>현재 단계에 맞게 패널·버튼·문구를 갱신한다.</summary>
         public void Render(SessionPhase phase, string code, bool isHost, string error)
         {
-            bool inSession = phase == SessionPhase.InSession || phase == SessionPhase.Leaving;
+            _inSession = phase == SessionPhase.InSession || phase == SessionPhase.Leaving;
             bool canRequest = phase == SessionPhase.Idle || phase == SessionPhase.Failed;
 
-            _menuPanel.SetActive(!inSession);
-            _inSessionPanel.SetActive(inSession);
+            ApplyPanels();
 
             _createButton.interactable = canRequest;
             _joinButton.interactable = canRequest;
@@ -71,6 +77,13 @@ namespace Game.UI
             _currentCode = code;
             _codeText.text = string.IsNullOrEmpty(code) ? "-" : code;
             _statusText.text = StatusText(phase, isHost, error);
+        }
+
+        // 세션 밖: 가운데 메뉴 / 세션 중: 구석 HUD
+        private void ApplyPanels()
+        {
+            _root.SetActive(_visible && !_inSession);
+            _inSessionPanel.SetActive(_visible && _inSession);
         }
 
         private static string StatusText(SessionPhase phase, bool isHost, string error)
