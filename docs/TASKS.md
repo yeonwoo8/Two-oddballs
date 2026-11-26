@@ -6,11 +6,10 @@
 진행 상황은 여기에만 적는다. (DEVLOG에 복사하지 않음)
 
 ## 🔥 지금
-- [ ] 우주선 문 클릭 → 행성 착륙 — 완료 기준: 우주선 안에서 문을 클릭하면 그 플레이어만 Y1 착륙 지점으로 이동(서버 검증 + 소유자 순간이동), 다른 플레이어는 그대로
+- [ ] 구슬 튕김 시뮬레이션 (순수 C#, `Game.Core`) — 완료 기준: 고정 틱 튕김 로직 + "같은 입력이면 같은 궤적" EditMode 테스트 통과. 시작 전에 결정: 레벨 충돌을 Core에 넘기는 방식(박스·평면 데이터 vs Physics 레이캐스트)
 
 ## ⏭️ 다음
 - [ ] 세션 UI 남은 확인 (사람) — 완료 기준: 실제 다른 PC(빌드)에서 코드로 참가 + 호스트 Leave 시 클라에 "Host closed the session." 표시
-- [ ] 구슬 튕김 시뮬레이션 (순수 C#, `Game.Core`) — 완료 기준: 고정 틱 튕김 로직 + "같은 입력이면 같은 궤적" EditMode 테스트 통과
 
 ## 🗂️ 나중
 - 마일스톤 1 항목 (ROADMAP 참고)
@@ -22,6 +21,8 @@
 - [ ] 상점 판매 목록·가격 (프로토타입에서 조정)
 
 ## ✅ 완료
+- [x] 접속 로딩 화면 (2026-11-26) — `LoadingGate`(접속 중 또는 내 캐릭터 미준비면 덮음) + View/Presenter, 이벤트로만 재계산. 남은 회색 박스 엔진 자리(민트 원기둥) 제거. EditMode 99개. MPPM 2인에서 클라 접속 시 깨진 화면이 가려짐 확인
+- [x] 우주선 문 클릭 → 행성 착륙 (2026-11-26) — `IInteractable`, `PlayerInteractor`(왼쪽 클릭, 우주선 안에서만), 서버 검증 `ExitRequestRules`, `PlayerLocation`(InShip/OnPlanet) + 서버→소유자 순간이동, 문 열림 연출. MPPM 2인 확인 (나간 사람만 착륙)
 - [x] MPPM Relay 자동 접속 (2026-11-26) — `DebugAutoStart` Relay 모드: 호스트가 세션 생성 → 참가 코드를 파일 우편함 + 클립보드로 → 클라이언트가 읽어 자동 참가. `JoinCodeMailbox`(EditMode 8개, 전체 94개 통과). 호스트 단독 확인 완료, 가상 플레이어 참가는 사람 확인 필요
 - [x] 캐릭터 스킨 (2026-11-26) — `PlayerSkin`(NetworkVariable 번호 1개) + `SkinCatalog` SO, 접속 순서 배정(`SkinAssigner`), `AC_Character` + Bloop Override, 위치 변화로 Idle/Run. EditMode 72개. 2인에서 상대가 Bloop로 보이는지는 사람 확인 필요
 - [x] 3D 에셋 반입 (2026-11-26) — 팔레트 머티리얼·임포트 자동화, 캐릭터 Avatar·루프, `Pip_Visual`/`Bloop_Visual`(총 `WeaponSocket`), Y1 행성 몸통, 우주선 내부를 `SM_ShipInterior`로 교체 + 카메라 쪽 벽 숨김 + 문 열림(표시). EditMode 62개. 캐릭터 프리팹 연결은 아래 '캐릭터 스킨'에서

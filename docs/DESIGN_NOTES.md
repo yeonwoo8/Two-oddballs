@@ -15,6 +15,7 @@
 9. [데이터로 확장하는 지점](#9-데이터로-확장하는-지점)
 10. [디버그 자동 시작](#10-디버그-자동-시작)
 11. [트러블슈팅 사례](#11-트러블슈팅-사례)
+12. 아트 반입 / 13. 캐릭터 스킨 / 14. 우주선 문: 클릭 → 서버 검증 → 소유자 순간이동 / 15. 접속 로딩 화면
 
 ---
 
@@ -146,6 +147,34 @@ Bootstrap (항상)        NetworkManager, 세션 메뉴, 카메라
 - **근거·검증**: `SkinAssignerTests`(첫 플레이어 0, 재접속이 빈자리 채움, 전부 차면 순환), `SkinCatalogTests`(Controller·Avatar 존재, Root Motion 꺼짐, 외형에 NetworkObject·Collider 없음, Player 프리팹 연결). 호스트 플레이: Pip(0) 스폰, 이동 시 Run(속도 4.9) → 멈추면 Idle.
 - **주의**: 구슬 발사 위치는 외형의 `Muzzle` 뼈가 아니라 게임 데이터로 정한다 (애니메이션은 화면마다 달라 결정성이 깨짐). 총구 뼈는 이펙트 위치에만.
 - 코드: `SkinAssigner.cs`, `PlayerSkin.cs`, `PlayerAnimationDriver.cs`, `SkinData.cs`, `SkinCatalog.cs`
+
+## 14. 우주선 문: 클릭 → 서버 검증 → 소유자 순간이동
+```
+[소유자] 왼쪽 클릭 → 카메라 레이(Interactable 레이어, NonAlloc) → IInteractable이면 요청 RPC (소유자만 호출 가능)
+[서버]   ShipDoor: 우주선 안인가? 문까지 수평 거리 ≤ 3m? (ExitRequestRules)
+         → 활성 씬(=현재 행성)의 빈 LandingPoint → 위치 상태 OnPlanet → 소유자에게 순간이동 RPC → 모두에게 문 열림 RPC
+[소유자] NetworkTransform.Teleport + CharacterController 재동기화 + 카메라 OnTargetObjectWarped
+```
+- **문제**: 이동은 소유자 권한인데 "나갈 수 있는가"는 서버가 정해야 한다. 클라가 직접 순간이동하면 조건 검사를 우회할 수 있다.
+- **선택**
+  - **클라는 의도만, 서버가 판정**: RPC에는 "이 물건을 쓰겠다"(`NetworkObjectReference`)만 담는다. 위치·거리는 서버가 자기가 아는 값으로 다시 확인한다. 판정은 순수 C# `ExitRequestRules`(Ok / NotInShip / TooFar).
+  - **순간이동은 서버 → 소유자 요청**: 소유자 권한 NetworkTransform은 소유자만 옮길 수 있다. `Teleport`는 다른 클라에서 보간 없이 바로 옮긴다(우주선→행성을 미끄러지듯 날아가지 않음).
+  - **위치 상태는 `NetworkVariable<PlayerPlace>`**: 서버가 쓰고 모두 읽음. 같은 왼쪽 클릭이 우주선 안이면 상호작용, 행성이면 사격(예정)으로 갈린다. 나중에 "둘 다 우주선 안이면 스폰 정지"에도 쓴다.
+  - **`IInteractable`**: 엔진·상점·작업대·상자가 곧 붙는 실제 확장 지점. 클릭 처리(`PlayerInteractor`)는 대상이 무엇인지 모른다.
+  - **문은 착륙 지점을 서버 활성 씬에서 찾는다**: Ship 씬의 문이 Bootstrap의 로더를 직접 참조하지 않는다. 행성이 바뀌어도 문 코드는 그대로.
+  - 클릭 판정 콜라이더는 이동을 막는 문짝 콜라이더와 분리(`Interactable` 레이어 트리거, 물리 충돌 없음).
+- **대안**: 클라가 직접 순간이동 후 서버에 통보(검증 우회 가능), 서버가 위치를 직접 덮어쓰기(소유자 권한과 충돌, 소유자가 다음 프레임에 원래 위치를 다시 보냄), 문 근처 트리거에 들어가면 자동 퇴장(실수로 나감, 기획은 클릭).
+- **근거·검증**: `ExitRequestRulesTests`(거리 경계, 높이 무시, 이미 나간 플레이어의 재요청 거부), `ShipSceneTests`(문이 NetworkObject + Interactable 트리거, 기준점이 방 가장자리, 스폰이 문 범위 밖), `PlayerPrefabTests`. 호스트 플레이: 멀리서 요청 → TooFar, 문 앞 → LandingPoint_1 착륙·카메라 즉시 이동·문 열렸다 닫힘, 다시 요청 → NotInShip.
+- **발견한 것**: FBX 서브 메시(`DoorFrame`)의 피벗이 방 중심이라 문 위치로 쓰면 거리 검증이 틀린다 → 렌더러 바운드로 실제 문 위치를 구해 별도 기준점을 두고, 테스트로 "기준점이 방 가장자리"를 고정.
+- 코드: `IInteractable.cs`, `PlayerInteractor.cs`, `PlayerLocation.cs`, `ShipDoor.cs`, `ExitRequestRules.cs`, `PlayerMovement.Warp`
+
+## 15. 접속 로딩 화면: 상태를 모아 한 규칙으로
+- **문제**: 클라가 들어올 때 중간 상태가 그대로 보였다. Ship만 로드되고 행성이 아직 활성 씬이 아니라 해·환경광이 없고(우주선이 칙칙하게 보임), 캐릭터·외형이 없고, 카메라는 메뉴 위치.
+- **선택**: "접속 중이거나, 네트워크는 도는데 내 캐릭터(외형 포함)가 아직 없으면 덮는다"를 순수 함수 `LoadingGate.ShouldShow`로. Presenter는 세션 단계·네트워크 시작/정지·로컬 플레이어 스폰·외형 생성 **이벤트가 올 때만** 다시 계산한다(Update 없음). 준비되면 카메라가 자리 잡을 0.3초 뒤 페이드아웃, 실패·나가기는 즉시 끔(로딩 화면에 갇히지 않게).
+- **대안**: 고정 시간(예: 2초) 덮기 → 느린 네트워크에선 모자라고 빠른 곳에선 낭비. 씬 로드 완료만 보기 → 스폰·외형 생성 전 빈 화면이 남는다. 각 시스템이 로딩 화면을 직접 켜고 끄기 → 서로를 참조하게 되고 누가 끄는지 꼬인다.
+- **근거·검증**: `LoadingGateTests`(메뉴, 접속 중, 접속됐지만 캐릭터 없음, 준비 완료, 실패). 호스트 플레이: 자동 세션 생성 직후부터 Ship·Y1 로드·스폰 동안 덮여 있다가 캐릭터 준비 후 사라짐, 나가기 후 메뉴 복귀.
+- **확장**: 행성 이동(Y1 → Y2)도 "씬 교체 중"을 입력 하나로 더하면 같은 오버레이를 쓴다.
+- 코드: `LoadingGate.cs`, `LoadingScreenView.cs`, `LoadingScreenPresenter.cs`
 
 ---
 *새 기능을 끝낼 때마다 해당 절을 추가하거나 갱신한다.*
