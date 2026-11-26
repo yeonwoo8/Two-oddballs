@@ -22,6 +22,8 @@
 - [ ] 상점 판매 목록·가격 (프로토타입에서 조정)
 
 ## ✅ 완료
+- [x] 캐릭터 스킨 (2026-11-26) — `PlayerSkin`(NetworkVariable 번호 1개) + `SkinCatalog` SO, 접속 순서 배정(`SkinAssigner`), `AC_Character` + Bloop Override, 위치 변화로 Idle/Run. EditMode 72개. 2인에서 상대가 Bloop로 보이는지는 사람 확인 필요
+- [x] 3D 에셋 반입 (2026-11-26) — 팔레트 머티리얼·임포트 자동화, 캐릭터 Avatar·루프, `Pip_Visual`/`Bloop_Visual`(총 `WeaponSocket`), Y1 행성 몸통, 우주선 내부를 `SM_ShipInterior`로 교체 + 카메라 쪽 벽 숨김 + 문 열림(표시). EditMode 62개. 캐릭터 프리팹 연결은 아래 '캐릭터 스킨'에서
 - [x] 플레이어 스폰(우주선 안) + 이동 + 쿼터뷰 카메라 (2026-11-26) — 상주 Ship 씬, 서버 스폰 후 Ship 씬으로 이동, 소유자 권한 NetworkTransform, 순수 C# 이동 계산, Cinemachine 3 추적, 세션 HUD. EditMode 51개. MPPM 2인 확인 (클라 캐릭터가 원점에 나타나던 CharacterController 버그 수정 후)
 - [x] 회색 박스 Y1 씬 (2026-11-26) — 우주에 뜬 행성 원판 + 박스 장애물 8 + 우주선 자리 + 스폰 2 + 보이지 않는 경계(PlayerBlocker), 우주 스카이박스 셰이더. Bootstrap 상주 + Y1 additive 로드(`GameSceneLoader`), 레벨 검증 EditMode 5개. MPPM 2인 참가 시 Y1 로드 확인
 - [x] 세션 만들기/참가 UI (2026-11-25) — Sessions + Relay, MVP(View/Presenter) + `SessionService` + `SessionFlow`·`JoinCode`(EditMode 19개). MPPM 2인 Relay 참가 확인 (코드 PCDWKD). 다른 PC 확인은 "다음"에

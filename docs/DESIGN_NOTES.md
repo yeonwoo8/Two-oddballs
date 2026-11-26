@@ -116,6 +116,31 @@ Bootstrap (항상)        NetworkManager, 세션 메뉴, 카메라
 | 같은 PC 2인 테스트에서 로그인 충돌 위험 | MPPM 인스턴스들이 같은 익명 계정 사용 | 인스턴스별 인증 프로필 | 로컬 테스트 환경도 "다른 플레이어"처럼 만들어야 한다 |
 | (겪기 전에 발견) 원판 바닥의 충돌 모양이 실제 모양과 다름 | 프리미티브 Cylinder의 기본 콜라이더는 CapsuleCollider | MeshCollider로 교체, 레벨 검증 테스트로 바닥 확인 | 프리미티브 기본 콜라이더 확인 |
 | MCP로 플레이 모드를 확인할 때 입력이 안 들어감 | Unity 창에 포커스가 없으면 Input System이 키보드를 막음 | 검증 중에만 메모리상 입력 설정을 바꿔 가상 키 입력 | 자동 검증 환경과 실제 플레이 환경의 차이를 알고 써야 한다 |
+| 반입한 우주선 모델이 씬에서 세로로 서 버림 (바닥 레이캐스트 실패로 발견) | Blender FBX는 루트에 X 270° 회전을 담아 축을 맞춤. 인스턴스를 놓으며 회전을 0으로 덮어씀. 행성 FBX는 루트 회전이 0이라 같은 코드가 거기선 맞았음 | 회전 오버라이드를 되돌려 FBX 루트 값을 씀 | FBX 루트 트랜스폼은 축 변환의 일부. 배치할 땐 위치만 정하고 회전은 건드리지 않는다. 레벨 검증 테스트가 눈보다 먼저 잡았다 |
+| 스폰 직전에 스킨 번호를 넣으면 NGO 경고 "NetworkVariable is written to, but doesn't know its NetworkBehaviour yet" (값은 전달됨) | NetworkVariable은 스폰 전에 소속 NetworkBehaviour와 연결되지 않음 | 스폰 전 값은 일반 필드에 보관했다가 서버의 `OnNetworkSpawn`에서 씀 | 경고도 "지금은 되지만 보장 안 됨" 신호. 라이브러리가 정한 쓰기 시점을 지킨다 |
+| 반입 문서대로 총을 손 뼈에 회전 0으로 붙이면 총구가 하늘을 봄, 좌우 이름이 반대(Arm_R이 -X) | 모델링 툴과 Unity의 축·손잡이 규칙 차이. 문서는 Blender에서만 검증됨 | 손과 총 사이에 `WeaponSocket`을 두고 회전을 Idle 자세 기준으로 계산. 문은 이름 대신 실제 위치로 여는 방향을 정함 | 외부 에셋의 "규칙"은 임포트 후 숫자(월드 좌표)로 확인한다 |
+
+## 12. 아트 반입: 팔레트 1장 + 카메라 쪽 벽 숨김
+- **문제**: 저폴리 에셋 수십 개를 들여오면서 머티리얼이 늘어나면 배치·재채색이 어렵다. 쿼터뷰에서 원형 우주선 방은 카메라 쪽 벽이 플레이어를 가린다.
+- **선택**:
+  - 모든 모델이 머티리얼 `M_Palette` 1개 + 팔레트 텍스처 1장. UV가 색 칸 중앙을 가리켜 색 변경은 PNG만 고친다. 임포트 설정은 `PaletteModelPostprocessor`가 폴더 규칙으로 자동 적용 (Ship만 콜라이더, Characters만 애니메이션).
+  - 벽 숨김: `WallOcclusion`(순수 C#)이 "방 중심→조각 방향"과 "카메라 쪽 방향"의 각도만 비교. `ShipWallFader`가 카메라 yaw가 바뀔 때만 다시 계산하고, 렌더러를 끄는 대신 `ShadowsOnly`로 바꿔 그림자는 남긴다. 콜라이더는 그대로라 숨겨도 막는다.
+  - 문: `ShipDoorSlide`는 표시 전용. 여는 방향은 문짝 이름이 아니라 문틀 기준 실제 위치로 계산.
+- **대안**: 카메라→플레이어 레이캐스트로 가린 벽 찾기(플레이어가 둘이고 벽 사이 틈에서 깜빡임), 디더 반투명 셰이더(머티리얼 변형이 생겨 SRP Batcher 묶음이 갈림). 각도 비교는 방이 원형이라 충분하고 할당·물리 쿼리가 없다.
+- **근거·검증**: `WallOcclusionTests`(각도 경계, 길이 무관, 0 벡터), `ShipSceneTests`(문짝이 서로 반대로 열림, 스폰이 새 바닥 위·벽과 안 겹침). 호스트 플레이 모드에서 카메라 쪽 Wall_00~04만 숨는 것 확인.
+- 코드: `WallOcclusion.cs`, `ShipWallFader.cs`, `ShipDoorSlide.cs`, `Editor/PaletteModelPostprocessor.cs`
+
+## 13. 캐릭터 스킨: 네트워크 프리팹 1개 + 번호 하나
+- **문제**: 두 플레이어가 다른 캐릭터(Pip/Bloop)로 보여야 하고, 스킨은 계속 늘어날 수 있다.
+- **선택**:
+  - Player 네트워크 프리팹은 1종. 루트에 로직, 자식 `VisualRoot`에 외형. 동기화하는 건 `PlayerSkin`의 `NetworkVariable<int>` 스킨 번호 하나.
+  - 번호는 서버가 스폰 때 접속 순서로 정함: `SkinAssigner`(순수 C#)가 "아무도 안 쓰는 가장 작은 번호". clientId는 재접속마다 늘어 순서로 못 쓴다.
+  - 외형은 각자 로컬에서 `SkinCatalog`(SO)를 보고 생성. 새 스킨 = `SkinData` 에셋 추가.
+  - 애니메이션: 상태 머신은 `AC_Character` 하나, 캐릭터마다 Override Controller로 클립만 교체 (뼈 경로가 달라 클립 공유 불가). 속도는 `PlayerAnimationDriver`가 위치 변화로 구함 → 내 캐릭터·남의 캐릭터가 같은 코드, 동기화 값 추가 없음. `NetworkAnimator` 안 씀.
+- **대안**: 캐릭터마다 네트워크 프리팹(네트워크 컴포넌트 중복, 스킨마다 NGO 등록), `NetworkAnimator`(Idle/Run은 위치로 알 수 있어 대역폭 낭비).
+- **근거·검증**: `SkinAssignerTests`(첫 플레이어 0, 재접속이 빈자리 채움, 전부 차면 순환), `SkinCatalogTests`(Controller·Avatar 존재, Root Motion 꺼짐, 외형에 NetworkObject·Collider 없음, Player 프리팹 연결). 호스트 플레이: Pip(0) 스폰, 이동 시 Run(속도 4.9) → 멈추면 Idle.
+- **주의**: 구슬 발사 위치는 외형의 `Muzzle` 뼈가 아니라 게임 데이터로 정한다 (애니메이션은 화면마다 달라 결정성이 깨짐). 총구 뼈는 이펙트 위치에만.
+- 코드: `SkinAssigner.cs`, `PlayerSkin.cs`, `PlayerAnimationDriver.cs`, `SkinData.cs`, `SkinCatalog.cs`
 
 ---
 *새 기능을 끝낼 때마다 해당 절을 추가하거나 갱신한다.*
