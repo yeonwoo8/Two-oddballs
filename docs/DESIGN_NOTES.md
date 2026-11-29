@@ -27,7 +27,7 @@
 - 코드: `Assets/_Project/Scripts/Core/Game.Core.asmdef`
 
 ## 2. 고정 틱 시계
-- **문제**: 구슬 시뮬레이션을 서버·클라가 각자 돌려 같은 결과를 내야 한다. 프레임 시간(`Time.deltaTime`)에 의존하면 30fps와 144fps의 결과가 달라진다.
+- **문제**: 에너지탄 시뮬레이션을 서버·클라가 각자 돌려 같은 결과를 내야 한다. 프레임 시간(`Time.deltaTime`)에 의존하면 30fps와 144fps의 결과가 달라진다.
 - **선택**: 누적기 패턴(Fix Your Timestep). 가변 프레임 시간을 쌓아 고정 dt 틱 단위로만 진행. 오래 멈췄다 돌아오면 최대 틱 수에서 잘라 "죽음의 나선"을 막는다. 경계 틱 판정에 작은 epsilon을 둬 부동소수 누적 오차로 틱을 놓치지 않게 했다.
 - **대안**: NGO의 `NetworkTime`/`NetworkTickSystem`. Core가 네트워크에 의존하게 돼 순수 테스트가 불가능해진다. NGO 틱과의 정렬은 Runtime에서 한다.
 - **검증**: "30fps와 144fps로 3초 진행하면 틱 수가 같다" EditMode 테스트.
@@ -37,7 +37,7 @@
 - **문제**: 판정은 서버가 하는 게 원칙인데, 이동까지 서버 권한이면 입력 지연이 생긴다.
 - **선택**: 이동만 예외로 소유자 권한 `NetworkTransform`(Authority Mode = Owner). 이동에 영향 주는 상태(저속, 늪 갇힘)는 서버가 정해 동기화하고 소유자가 적용. 순간이동은 서버가 소유자에게 요청.
 - **대안**: 서버 권한 + 클라 예측·재조정. 대시·저속·늪 같은 이동 효과를 예측 쪽과 서버 쪽에 두 번 구현해야 하고 러버밴딩 위험이 있다. 이전 프로젝트에서 직접 구현해 봐서 비용을 안다.
-- **근거**: 친구 2인 협동이라 위치 조작 치트의 위험이 낮고, 반응성과 개발 속도의 이득이 크다. **피해·드롭·구슬 융합 같은 결과 판정은 여전히 서버.**
+- **근거**: 친구 2인 협동이라 위치 조작 치트의 위험이 낮고, 반응성과 개발 속도의 이득이 크다. **피해·드롭·융합 같은 결과 판정은 여전히 서버.**
 - 대역폭: 위치 + Y 회전만 동기화(X/Z 회전, 스케일 끔).
 
 ## 4. 세션 UI: MVP + 상태 머신
@@ -95,7 +95,7 @@ Bootstrap (항상)        NetworkManager, 세션 메뉴, 카메라
 - `PlanetData`(SO): 행성 = 씬 이름 + 표시 이름부터 시작. 보석·몬스터·행성 효과는 필요할 때 필드 추가.
 - `SpaceSkybox` 셰이더: 그라데이션 + 성운(3D 값 노이즈 fbm) + 해시 별, 텍스처 없음. 색이 전부 머티리얼 값이라 **Y2·Y3 하늘은 머티리얼만 추가**.
 - `PlayerMovementSettings`, `SessionSettings`: 수치는 SO. Y2 저속은 나중에 Modifier로 이 값 위에 얹는다.
-- 보이지 않는 경계: `PlayerBlocker` 레이어가 Player와만 충돌. 구슬은 통과해 우주로 날아간다 (연출 + 충돌 대상 감소).
+- 보이지 않는 경계: `PlayerBlocker` 레이어가 Player와만 충돌. 에너지탄은 통과해 우주로 날아간다 (연출 + 충돌 대상 감소).
 - **과설계를 피한 곳**: Editor asmdef는 넣을 코드가 생길 때까지 만들지 않음. PlanetData는 최소 필드로 시작.
 
 ## 10. 디버그 자동 시작
@@ -145,7 +145,7 @@ Bootstrap (항상)        NetworkManager, 세션 메뉴, 카메라
   - 애니메이션: 상태 머신은 `AC_Character` 하나, 캐릭터마다 Override Controller로 클립만 교체 (뼈 경로가 달라 클립 공유 불가). 속도는 `PlayerAnimationDriver`가 위치 변화로 구함 → 내 캐릭터·남의 캐릭터가 같은 코드, 동기화 값 추가 없음. `NetworkAnimator` 안 씀.
 - **대안**: 캐릭터마다 네트워크 프리팹(네트워크 컴포넌트 중복, 스킨마다 NGO 등록), `NetworkAnimator`(Idle/Run은 위치로 알 수 있어 대역폭 낭비).
 - **근거·검증**: `SkinAssignerTests`(첫 플레이어 0, 재접속이 빈자리 채움, 전부 차면 순환), `SkinCatalogTests`(Controller·Avatar 존재, Root Motion 꺼짐, 외형에 NetworkObject·Collider 없음, Player 프리팹 연결). 호스트 플레이: Pip(0) 스폰, 이동 시 Run(속도 4.9) → 멈추면 Idle.
-- **주의**: 구슬 발사 위치는 외형의 `Muzzle` 뼈가 아니라 게임 데이터로 정한다 (애니메이션은 화면마다 달라 결정성이 깨짐). 총구 뼈는 이펙트 위치에만.
+- **주의**: 에너지탄 발사 위치는 외형의 `Muzzle` 뼈가 아니라 게임 데이터로 정한다 (애니메이션은 화면마다 달라 결정성이 깨짐). 총구 뼈는 이펙트 위치에만.
 - 코드: `SkinAssigner.cs`, `PlayerSkin.cs`, `PlayerAnimationDriver.cs`, `SkinData.cs`, `SkinCatalog.cs`
 
 ## 14. 우주선 문: 클릭 → 서버 검증 → 소유자 순간이동
