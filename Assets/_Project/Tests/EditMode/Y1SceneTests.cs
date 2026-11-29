@@ -130,6 +130,35 @@ namespace Game.Tests.EditMode
             Assert.Less(t, 1f);
         }
 
+        [Test]
+        public void EnemySpawner_IsNetworked_AndPrefabSet()
+        {
+            Game.Combat.EnemySpawner[] spawners = LevelAssert.FindInScene<Game.Combat.EnemySpawner>(_scene);
+            Assert.AreEqual(1, spawners.Length);
+            Assert.IsNotNull(spawners[0].GetComponent<Unity.Netcode.NetworkObject>(), "씬 NetworkObject여야 서버에서 OnNetworkSpawn이 불린다");
+            Assert.IsNotNull(new SerializedObject(spawners[0]).FindProperty("_enemyPrefab").objectReferenceValue);
+            Assert.Greater(spawners[0].SpawnPoints.Count, 0);
+        }
+
+        [Test]
+        public void EnemySpawnPoints_OnNavMesh_AndReachLandingPoints()
+        {
+            // 몬스터가 스폰 지점에서 착륙 지점(플레이어가 내리는 곳)까지 걸어갈 수 있어야 한다
+            var spawner = LevelAssert.FindInScene<Game.Combat.EnemySpawner>(_scene)[0];
+            var path = new UnityEngine.AI.NavMeshPath();
+            foreach (Transform spawn in spawner.SpawnPoints)
+            {
+                Assert.IsTrue(UnityEngine.AI.NavMesh.SamplePosition(spawn.position, out UnityEngine.AI.NavMeshHit hit, 0.5f, UnityEngine.AI.NavMesh.AllAreas),
+                    $"{spawn.name}이 NavMesh 밖 (NavMesh를 다시 구웠는지 확인)");
+                foreach (Transform landing in Points())
+                {
+                    UnityEngine.AI.NavMesh.SamplePosition(landing.position, out UnityEngine.AI.NavMeshHit end, 1f, UnityEngine.AI.NavMesh.AllAreas);
+                    UnityEngine.AI.NavMesh.CalculatePath(hit.position, end.position, UnityEngine.AI.NavMesh.AllAreas, path);
+                    Assert.AreEqual(UnityEngine.AI.NavMeshPathStatus.PathComplete, path.status, $"{spawn.name} → {landing.name} 길 없음");
+                }
+            }
+        }
+
         private Transform[] Points() =>
             LevelAssert.FindInScene<LandingPoint>(_scene).Select(p => p.transform).ToArray();
     }
