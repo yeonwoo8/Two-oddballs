@@ -18,7 +18,7 @@ namespace Game.Combat
     ///   관찰자: 늦게 받은 만큼 틱을 앞당겨 시작 (결정적 시뮬레이션이라 쏜 쪽과 같은 궤적)
     /// 실행: 입력·예측은 소유자, 검증은 서버, 관찰 탄은 소유자·서버를 뺀 클라.
     /// </summary>
-    [RequireComponent(typeof(PlayerLocation), typeof(PlayerAim))]
+    [RequireComponent(typeof(PlayerLocation), typeof(PlayerAim), typeof(PlayerFusionAim))]
     public sealed class PlayerShooter : NetworkBehaviour
     {
         [SerializeField] private WeaponData _weapon;
@@ -28,6 +28,7 @@ namespace Game.Combat
 
         private PlayerLocation _location;
         private PlayerAim _aim;
+        private PlayerFusionAim _fusionAim;
         private BoltParams _params;
         private FireLimits _limits;
 
@@ -45,6 +46,7 @@ namespace Game.Combat
         {
             _location = GetComponent<PlayerLocation>();
             _aim = GetComponent<PlayerAim>();
+            _fusionAim = GetComponent<PlayerFusionAim>();
             enabled = false; // 입력은 소유자만
         }
 
@@ -79,6 +81,14 @@ namespace Game.Combat
             }
             if (_waitForRelease) return;
             if (place != PlayerPlace.OnPlanet) return; // 우주선 안: 같은 버튼이 상호작용
+
+            // 합체 구체가 떠 있으면 새로 누른 좌클릭은 발사 대신 유도탄 출발 (둘 중 누구든). 누르고 있던 연사는 해당 없음
+            if (_fireAction.action.WasPressedThisFrame() && FusionOrb.TryGetReady(out FusionOrb orb))
+            {
+                orb.RequestLaunch();
+                _waitForRelease = true;
+                return;
+            }
             if (Time.time < _nextFireTime) return;
             if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return;
             if (!_aim.TryGetDirection(out float2 direction)) return;
@@ -90,13 +100,14 @@ namespace Game.Combat
             double fireTime = NetworkManager.ServerTime.Time;
 
             // 예측: 서버 답을 기다리지 않고 바로 (호스트면 이 탄이 곧 서버의 정답)
+            // 우클릭 조준 중이면 융합 시도: 성공 여부는 서버가 정한다. 예측은 일반 탄으로 하고, 융합이 되면 서버가 이 탄을 지운다
             BoltRequests.Spawn(new BoltSpawn(OwnerClientId, shotId, origin, direction, p.y + _weapon.MuzzleHeight, _params, 0, _weapon.Damage));
-            FireServerRpc(shotId, origin, direction, fireTime);
+            FireServerRpc(shotId, origin, direction, fireTime, _fusionAim.IsAiming);
         }
 
         // 서버: 발사 검증 후 다른 클라에 알린다
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
-        private void FireServerRpc(ushort shotId, Vector2 origin, Vector2 direction, double fireTime)
+        private void FireServerRpc(ushort shotId, Vector2 origin, Vector2 direction, double fireTime, bool fusionAttempt)
         {
             var request = new FireRequest(origin, direction, fireTime);
             double now = NetworkManager.ServerTime.Time;
@@ -114,6 +125,13 @@ namespace Game.Combat
             _lastAcceptedFireTime = fireTime;
             float2 unitDirection = math.normalize(request.Direction);
 
+            // 융합 성공: 이 탄은 교차점 폭발로 바뀐다 → 쏜 사람의 예측 탄을 지우고 다른 클라에는 알리지 않는다
+            if (fusionAttempt && _fusionAim.ServerTryFuse(request.Origin, unitDirection))
+            {
+                RejectFireRpc(shotId);
+                return;
+            }
+
             // 클라가 쏜 탄: 서버(호스트) 화면이 곧 서버 시뮬레이션. 호스트가 쏜 탄은 이미 예측 탄으로 있다.
             if (!IsOwner)
                 BoltRequests.Spawn(new BoltSpawn(OwnerClientId, shotId, request.Origin, unitDirection, p.y + _weapon.MuzzleHeight,
@@ -125,7 +143,7 @@ namespace Game.Combat
             ObserveFireRpc(shotId, request.Origin, unitDirection, fireTime, RpcTarget.Not(_observerExcludes, RpcTargetUse.Temp));
         }
 
-        // 소유자: 서버가 거부한 예측 탄을 지운다
+        // 소유자: 서버가 거부했거나 융합으로 바뀐 예측 탄을 지운다
         [Rpc(SendTo.Owner)]
         private void RejectFireRpc(ushort shotId) => BoltRequests.Remove(OwnerClientId, shotId);
 

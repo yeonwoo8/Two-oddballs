@@ -24,6 +24,9 @@ namespace Game.Ship
         [Tooltip("열린 뒤 다시 닫힐 때까지 (초)")]
         [SerializeField, Min(0f)] private float _openHoldSeconds = 1.2f;
 
+        /// <summary>거리 검증 기준점 (테스트 봇이 문 앞으로 갈 때도 쓴다).</summary>
+        public Transform DoorPoint => _doorPoint;
+
         private readonly List<float3> _pointPositions = new List<float3>();
         private readonly List<float3> _occupants = new List<float3>();
 

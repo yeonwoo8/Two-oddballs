@@ -6,7 +6,7 @@
 진행 상황은 여기에만 적는다. (DEVLOG에 복사하지 않음)
 
 ## 🔥 지금
-- [ ] 융합 1단계: 동료 조준선 표시(Unreliable) + 서버 교차 판정 — 시작 전에 결정: 교차 판정 수치(최소 각도·사거리), 공명 게이지를 같이 넣을지
+- [ ] 두 색 반응: 스킨 색 탄 + 서버 색 표식 + 다른 색 명중 시 반응 폭발, 공명 게이지(반응으로만 충전) — 시작 전에 결정: `ReactionSettings` 초안 수치, 융합 쿨타임을 게이지로 바꿀 시점
 
 ## ⏭️ 다음
 - [ ] 세션 UI 남은 확인 (사람) — 완료 기준: 실제 다른 PC(빌드)에서 코드로 참가 + 호스트 Leave 시 클라에 "Host closed the session." 표시
@@ -21,6 +21,7 @@
 - [ ] 상점 판매 목록·가격 (프로토타입에서 조정)
 
 ## ✅ 완료
+- [x] 융합 1단계 (2026-11-29) — 조준선 공유(시작·끝 Reliable, 방향 15Hz Unreliable 2바이트), 서버 교차 판정(`FusionRules`, 최소 20°·사거리), 합체 구체(`FusionOrb`: 두 탄이 날아와 합체 → 3초 안에 누구든 좌클릭 → 가장 가까운 적에게 서버 유도 → 폭발), 교차 미리보기, 화면 밖 동료 표시, 테스트 봇(`DebugFusionPartnerBot`). EditMode 182개. 호스트 + 봇으로 확인
 - [x] 우클릭 조준 (로컬) (2026-11-29) — 조준 방향 시야 밀기 4m + 줌 인 0.85 + 이동 60%(`IMoveSpeedModifier`) + 내 조준선, `FusionSettings` SO, 프레임 무관 감쇠(`AimCamera`). 스포너가 디스폰 이벤트로 목록 관리. 기획 v7 반영(튕김 0, ROADMAP·CLAUDE.md 정리). EditMode 163개. 호스트 확인
 - [x] 에너지탄 3단계: 몬스터 명중 (2026-11-29) — `TargetField`(XZ 원 스윕), 장애물·표적 중 먼저 닿는 쪽, 튕긴 뒤 명중·catch-up 중 명중, 서버에서 맞으면 확인 RPC → 피해, 클라는 예측 소멸·깜빡임. EditMode 158개. 호스트 + MPPM 2인 확인
 - [x] 피해 기반 + 몬스터 1종 (2026-11-29) — `IDamageable`, `Health`, `EnemyData` SO, `Enemy_Blob`(체력 NetworkVariable, 서버 권한 NetworkTransform X·Z·Y회전), 경로는 NavMesh·이동은 직접(`EnemySteering`), `EnemySpawner`(행성에 누군가 있을 때 최대 3, 2초 간격). EditMode 149개. 호스트 + MPPM 2인 확인

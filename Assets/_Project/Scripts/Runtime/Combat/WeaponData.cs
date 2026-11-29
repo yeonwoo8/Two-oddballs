@@ -28,6 +28,7 @@ namespace Game.Combat
         public float MuzzleDistance => _muzzleDistance;
         public float MuzzleHeight => _muzzleHeight;
         public int Damage => _damage;
+        public float BoltSpeed => _speed;
         /// <summary>최대 사거리 (m, 튕김 없이 수명 동안 가는 거리). 조준선 길이.</summary>
         public float Range => _speed * _lifetimeSeconds;
 

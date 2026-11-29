@@ -13,7 +13,15 @@ MonoBehaviour:
   m_Name: FusionSettings
   m_EditorClassIdentifier: Game.Runtime::Game.Combat.FusionSettings
   _aimMoveMultiplier: 0.6
-  _lookAheadDistance: 4
-  _zoomScale: 0.85
+  _lookAheadDistance: 2
+  _zoomScale: 0.8
   _cameraSharpness: 6
-  _aimLineWidth: 0.06
+  _aimLineWidth: 0.4
+  _ownLineColor: {r: 0.6, g: 1, b: 0.9, a: 0.9}
+  _teammateLineColor: {r: 1, g: 0.7, b: 0.85, a: 0.9}
+  _aimSendRate: 15
+  _aimStaleSeconds: 0.5
+  _minCrossAngle: 20
+  _fusionCooldown: 1.5
+  _blastRadius: 3
+  _blastDamage: 40
