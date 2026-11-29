@@ -81,14 +81,6 @@ namespace Game.Combat
             }
             if (_waitForRelease) return;
             if (place != PlayerPlace.OnPlanet) return; // 우주선 안: 같은 버튼이 상호작용
-
-            // 합체 구체가 떠 있으면 새로 누른 좌클릭은 발사 대신 유도탄 출발 (둘 중 누구든). 누르고 있던 연사는 해당 없음
-            if (_fireAction.action.WasPressedThisFrame() && FusionOrb.TryGetReady(out FusionOrb orb))
-            {
-                orb.RequestLaunch();
-                _waitForRelease = true;
-                return;
-            }
             if (Time.time < _nextFireTime) return;
             if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return;
             if (!_aim.TryGetDirection(out float2 direction)) return;

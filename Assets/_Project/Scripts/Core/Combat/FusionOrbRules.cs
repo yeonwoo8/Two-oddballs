@@ -7,13 +7,12 @@ namespace Game.Combat
     public enum FusionOrbPhase : byte
     {
         Forming,   // 두 탄이 교차점으로 날아오는 중
-        Ready,     // 합체 완료: 누구든 좌클릭하면 발사
-        Expired,   // 아무도 안 쏴서 사라짐
-        Launched,  // 유도 중
+        Ready,     // 합체 완료: 잠깐 떠서 힘을 모은다
+        Launched,  // 스스로 출발해 유도 중
     }
 
     /// <summary>
-    /// 합체 구체 규칙: 언제 합체되고 언제 사라지는지, 누구를 쫓는지, 어떻게 꺾는지.
+    /// 합체 구체 규칙: 언제 합체되고 언제 출발하는지, 누구를 쫓는지, 어떻게 꺾는지.
     /// 합체까지(두 탄이 날아오는 구간)는 시각만으로 정해진다(결정적). 유도 구간은 적 위치에 의존해 서버가 돌린다.
     /// 실행: 서버(판정·유도), 모두(단계 표시). 순수 C#.
     /// </summary>
@@ -26,11 +25,11 @@ namespace Game.Combat
             return firedAt + farthest / boltSpeed;
         }
 
-        public static FusionOrbPhase PhaseAt(double now, double formedAt, double expiresAt, bool launched)
+        /// <summary>합체 시각·출발 시각만으로 단계가 정해진다 (서버·클라가 같은 시각으로 같은 단계를 본다).</summary>
+        public static FusionOrbPhase PhaseAt(double now, double formedAt, double launchAt)
         {
-            if (launched) return FusionOrbPhase.Launched;
             if (now < formedAt) return FusionOrbPhase.Forming;
-            return now < expiresAt ? FusionOrbPhase.Ready : FusionOrbPhase.Expired;
+            return now < launchAt ? FusionOrbPhase.Ready : FusionOrbPhase.Launched;
         }
 
         /// <summary>구체에서 가장 가까운 표적 번호 (탐색 반경 안). 없으면 -1.</summary>

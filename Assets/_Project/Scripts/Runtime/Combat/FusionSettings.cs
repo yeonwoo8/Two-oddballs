@@ -39,8 +39,8 @@ namespace Game.Combat
         [Header("합체 구체")]
         [Tooltip("구체 크기 (반지름, m). 탄 두 개를 합친 느낌")]
         [SerializeField, Min(0.05f)] private float _orbRadius = 0.35f;
-        [Tooltip("합체 후 아무도 안 쏘면 사라지기까지 (초)")]
-        [SerializeField, Min(0.1f)] private float _orbReadySeconds = 3f;
+        [Tooltip("합체 후 스스로 출발하기까지 (초)")]
+        [SerializeField, Range(0f, 3f)] private float _orbLaunchDelay = 1.5f;
 
         [Header("유도탄")]
         [SerializeField, Min(0.1f)] private float _homingSpeed = 14f;
@@ -67,7 +67,7 @@ namespace Game.Combat
         public float MinCrossAngle => _minCrossAngle;
         public float FusionCooldown => _fusionCooldown;
         public float OrbRadius => _orbRadius;
-        public float OrbReadySeconds => _orbReadySeconds;
+        public float OrbLaunchDelay => _orbLaunchDelay;
         public float HomingSpeed => _homingSpeed;
         public float HomingTurnRate => _homingTurnRate;
         public float HomingMaxSeconds => _homingMaxSeconds;

@@ -18,12 +18,13 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
-        public void Phase_FormingReadyExpired_LaunchedWins()
+        public void Phase_FormingThenReadyThenLaunchesByItself()
         {
-            Assert.AreEqual(FusionOrbPhase.Forming, FusionOrbRules.PhaseAt(0.5, 1.0, 4.0, false));
-            Assert.AreEqual(FusionOrbPhase.Ready, FusionOrbRules.PhaseAt(1.0, 1.0, 4.0, false));
-            Assert.AreEqual(FusionOrbPhase.Expired, FusionOrbRules.PhaseAt(4.0, 1.0, 4.0, false));
-            Assert.AreEqual(FusionOrbPhase.Launched, FusionOrbRules.PhaseAt(9.0, 1.0, 4.0, true));
+            // 합체 1.0초, 1.5초 떠 있다가 2.5초에 스스로 출발
+            Assert.AreEqual(FusionOrbPhase.Forming, FusionOrbRules.PhaseAt(0.5, 1.0, 2.5));
+            Assert.AreEqual(FusionOrbPhase.Ready, FusionOrbRules.PhaseAt(1.0, 1.0, 2.5));
+            Assert.AreEqual(FusionOrbPhase.Ready, FusionOrbRules.PhaseAt(2.4, 1.0, 2.5));
+            Assert.AreEqual(FusionOrbPhase.Launched, FusionOrbRules.PhaseAt(2.5, 1.0, 2.5));
         }
 
         [Test]
