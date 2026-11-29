@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./Library/**)",
+      "Read(./Temp/**)",
+      "Read(./Obj/**)",
+      "Read(./obj/**)",
+      "Read(./Build/**)",
+      "Read(./Builds/**)",
+      "Read(./Logs/**)",
+      "Read(./UserSettings/**)",
+      "Read(./.vs/**)",
+      "Read(./.idea/**)"
+    ]
+  }
+}
