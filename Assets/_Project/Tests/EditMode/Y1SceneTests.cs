@@ -88,6 +88,48 @@ namespace Game.Tests.EditMode
             Assert.IsTrue(Physics.GetIgnoreLayerCollision(blocker, 0), "경계가 Default 레이어까지 막음");
         }
 
+        [Test]
+        public void Obstacles_AreAxisAlignedBoxes_OnObstacleLayer()
+        {
+            // 에너지탄은 장애물을 XZ 축 정렬 사각형으로 본다. 회전된 박스가 섞이면 탄이 허공에서 튕긴다
+            int layer = LayerMask.NameToLayer(Game.Combat.ObstacleFieldBuilder.ObstacleLayer);
+            Assert.AreNotEqual(-1, layer, "Obstacle 레이어 없음");
+
+            BoxCollider[] boxes = LevelAssert.FindInScene<BoxCollider>(_scene).Where(b => b.gameObject.layer == layer).ToArray();
+            Assert.Greater(boxes.Length, 0, "Obstacle 레이어 장애물이 없음");
+            foreach (BoxCollider box in boxes)
+            {
+                Vector3 e = box.transform.eulerAngles;
+                Assert.AreEqual(0f, Mathf.DeltaAngle(e.x, 0f), 0.01f, $"{box.name} X 회전");
+                Assert.AreEqual(0f, Mathf.DeltaAngle(e.z, 0f), 0.01f, $"{box.name} Z 회전");
+                Assert.AreEqual(0f, Mathf.Repeat(e.y + 0.01f, 90f), 0.05f, $"{box.name} Y 회전이 90°의 배수가 아님");
+            }
+        }
+
+        [Test]
+        public void ObstacleField_HasOneBoxPerObstacle()
+        {
+            int layer = LayerMask.NameToLayer(Game.Combat.ObstacleFieldBuilder.ObstacleLayer);
+            int expected = LevelAssert.FindInScene<BoxCollider>(_scene).Count(b => b.gameObject.layer == layer && !b.isTrigger);
+            Assert.AreEqual(expected, Game.Combat.ObstacleFieldBuilder.Build(_scene).Count);
+        }
+
+        [Test]
+        public void Ship_BlocksBolts()
+        {
+            // 우주선 몸체(보이는 메시)를 에너지탄 장애물 사각형이 덮어야 탄이 통과하지 않는다
+            GameObject ship = _scene.GetRootGameObjects()
+                .SelectMany(r => r.GetComponentsInChildren<Transform>(true))
+                .First(t => t.name == "ShipBody_Placeholder").gameObject;
+            Bounds body = ship.GetComponent<Renderer>().bounds;
+
+            var field = Game.Combat.ObstacleFieldBuilder.Build(_scene);
+            var center = new Unity.Mathematics.float2(body.center.x, body.center.z);
+            var outside = center + new Unity.Mathematics.float2(0f, body.extents.z + 5f);
+            Assert.IsTrue(field.Sweep(outside, center, 0f, out float t, out _), "우주선 쪽으로 쏜 탄이 아무것도 맞지 않음");
+            Assert.Less(t, 1f);
+        }
+
         private Transform[] Points() =>
             LevelAssert.FindInScene<LandingPoint>(_scene).Select(p => p.transform).ToArray();
     }

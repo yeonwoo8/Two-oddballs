@@ -32,6 +32,25 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void Shooter_ReferencesAreSet()
+        {
+            var shooter = _prefab.GetComponent<Game.Combat.PlayerShooter>();
+            Assert.IsNotNull(shooter);
+            var so = new SerializedObject(shooter);
+            Assert.IsNotNull(so.FindProperty("_weapon").objectReferenceValue, "_weapon");
+            Assert.IsNotNull(so.FindProperty("_fireAction").objectReferenceValue, "_fireAction");
+        }
+
+        [Test]
+        public void Aim_ReferencesAreSet()
+        {
+            // 사격과 몸 방향이 같은 조준을 쓴다
+            var aim = _prefab.GetComponent<PlayerAim>();
+            Assert.IsNotNull(aim);
+            Assert.IsNotNull(new SerializedObject(aim).FindProperty("_pointAction").objectReferenceValue, "_pointAction");
+        }
+
+        [Test]
         public void PlaceStartsInShip()
         {
             // 첫 스폰은 우주선 안: 기본값이 InShip이어야 문으로 나갈 수 있다

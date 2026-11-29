@@ -1463,7 +1463,7 @@ GameObject:
   - component: {fileID: 671237371}
   - component: {fileID: 671237370}
   - component: {fileID: 671237369}
-  m_Layer: 0
+  m_Layer: 11
   m_Name: Obstacle_5
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2317,7 +2317,7 @@ GameObject:
   - component: {fileID: 1071104745}
   - component: {fileID: 1071104744}
   - component: {fileID: 1071104743}
-  m_Layer: 0
+  m_Layer: 11
   m_Name: Obstacle_4
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2429,7 +2429,7 @@ GameObject:
   - component: {fileID: 1130502015}
   - component: {fileID: 1130502014}
   - component: {fileID: 1130502013}
-  m_Layer: 0
+  m_Layer: 11
   m_Name: Obstacle_3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2647,7 +2647,7 @@ GameObject:
   - component: {fileID: 1328131377}
   - component: {fileID: 1328131376}
   - component: {fileID: 1328131375}
-  m_Layer: 0
+  m_Layer: 11
   m_Name: Obstacle_2
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2759,7 +2759,7 @@ GameObject:
   - component: {fileID: 1331061763}
   - component: {fileID: 1331061762}
   - component: {fileID: 1331061761}
-  m_Layer: 0
+  m_Layer: 11
   m_Name: Obstacle_7
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2891,6 +2891,7 @@ Transform:
   - {fileID: 1379097232}
   - {fileID: 1418685290}
   - {fileID: 109254782}
+  - {fileID: 1514399243}
   m_Father: {fileID: 208791852}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1379097231
@@ -3330,6 +3331,59 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 4.673249, y: 6, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!1 &1514399242
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1514399243}
+  - component: {fileID: 1514399244}
+  m_Layer: 11
+  m_Name: ShipBoltBlocker
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 2147483647
+  m_IsActive: 1
+--- !u!4 &1514399243
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1514399242}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 2.3999999, z: -1}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1359534420}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &1514399244
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1514399242}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 4, y: 4.3999996, z: 6}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &1589286976
 GameObject:
   m_ObjectHideFlags: 0
@@ -3375,7 +3429,7 @@ GameObject:
   - component: {fileID: 1613602147}
   - component: {fileID: 1613602146}
   - component: {fileID: 1613602145}
-  m_Layer: 0
+  m_Layer: 11
   m_Name: Obstacle_6
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4292,7 +4346,7 @@ GameObject:
   - component: {fileID: 1953978734}
   - component: {fileID: 1953978733}
   - component: {fileID: 1953978732}
-  m_Layer: 0
+  m_Layer: 11
   m_Name: Obstacle_0
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4457,7 +4511,7 @@ GameObject:
   - component: {fileID: 1966505415}
   - component: {fileID: 1966505414}
   - component: {fileID: 1966505413}
-  m_Layer: 0
+  m_Layer: 11
   m_Name: Obstacle_1
   m_TagString: Untagged
   m_Icon: {fileID: 0}

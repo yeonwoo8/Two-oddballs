@@ -20,6 +20,8 @@ namespace Game.Player
 
         private CharacterController _controller;
         private NetworkTransform _networkTransform;
+        private PlayerLocation _location;
+        private PlayerAim _aim;
         private Transform _cameraTransform;
         private float _verticalVelocity;
         private float _yaw;
@@ -31,6 +33,8 @@ namespace Game.Player
         {
             _controller = GetComponent<CharacterController>();
             _networkTransform = GetComponent<NetworkTransform>();
+            _location = GetComponent<PlayerLocation>();
+            _aim = GetComponent<PlayerAim>();
             enabled = false; // 소유자 확인 전까지는 움직이지 않는다
         }
 
@@ -98,12 +102,24 @@ namespace Game.Player
             var velocity = new Vector3(horizontal.x, _verticalVelocity, horizontal.z);
             _controller.Move(velocity * dt);
 
-            if (math.lengthsq(horizontal) > 1e-4f)
-            {
-                float targetYaw = QuarterViewMovement.YawOf(horizontal);
-                _yaw = QuarterViewMovement.RotateYawTowards(_yaw, targetYaw, _settings.TurnSpeedDegrees * dt);
-                transform.rotation = Quaternion.Euler(0f, _yaw, 0f);
-            }
+            UpdateFacing(horizontal, dt);
+        }
+
+        // 행성: 커서(조준) 방향, 우주선 안: 이동 방향 (FacingRule). 회전은 이 컴포넌트만 쓴다.
+        private void UpdateFacing(float3 horizontal, float dt)
+        {
+            PlayerPlace place = _location != null ? _location.Place : PlayerPlace.InShip;
+            float2 aim = float2.zero;
+            bool hasAim = _aim != null && _aim.TryGetDirection(out aim);
+
+            float2 move = math.lengthsq(horizontal) > 1e-4f ? horizontal.xz : float2.zero;
+            float2 facing = FacingRule.TargetDirection(place, move, hasAim, aim);
+            if (math.all(facing == float2.zero)) return;
+
+            float turnSpeed = FacingRule.UsesAimTurnSpeed(place, hasAim) ? _settings.AimTurnSpeedDegrees : _settings.TurnSpeedDegrees;
+            float targetYaw = QuarterViewMovement.YawOf(new float3(facing.x, 0f, facing.y));
+            _yaw = QuarterViewMovement.RotateYawTowards(_yaw, targetYaw, turnSpeed * dt);
+            transform.rotation = Quaternion.Euler(0f, _yaw, 0f);
         }
     }
 }
