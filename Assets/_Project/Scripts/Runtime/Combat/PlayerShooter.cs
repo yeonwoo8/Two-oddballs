@@ -10,35 +10,51 @@ namespace Game.Combat
     /// <summary>
     /// 사격: 행성에 있을 때 왼쪽 버튼을 누르고 있으면 조준(<see cref="PlayerAim"/>) 방향으로 연사한다 (우주선 안에서는 상호작용).
     /// 몸도 같은 조준 방향을 보므로(<see cref="FacingRule"/>) 탄은 항상 캐릭터 앞에서 나간다.
-    /// 1단계: 내 화면에만 탄을 띄운다. 2단계에서 발사 이벤트를 서버로 보낸다.
     /// 발사 위치는 외형의 총구 뼈가 아니라 게임 데이터(<see cref="WeaponData"/>)로 정한다 (결정성).
-    /// 실행: 소유자.
+    ///
+    /// 네트워크: 탄은 네트워크 오브젝트가 아니다. 발사 이벤트(번호, 원점, 방향, 발사 시각)만 보낸다.
+    ///   소유자: 내 화면에 바로 예측 탄 → 서버에 발사 요청
+    ///   서버: 검증(<see cref="FireRules"/>) → 승인하면 다른 클라에 알림 / 거부하면 소유자가 예측 탄을 지움
+    ///   관찰자: 늦게 받은 만큼 틱을 앞당겨 시작 (결정적 시뮬레이션이라 쏜 쪽과 같은 궤적)
+    /// 실행: 입력·예측은 소유자, 검증은 서버, 관찰 탄은 소유자·서버를 뺀 클라.
     /// </summary>
     [RequireComponent(typeof(PlayerLocation), typeof(PlayerAim))]
     public sealed class PlayerShooter : NetworkBehaviour
     {
         [SerializeField] private WeaponData _weapon;
+        [SerializeField] private CombatNetSettings _netSettings;
         [Tooltip("주 행동 버튼 (Player/Attack, 왼쪽 클릭)")]
         [SerializeField] private InputActionReference _fireAction;
 
         private PlayerLocation _location;
         private PlayerAim _aim;
         private BoltParams _params;
+        private FireLimits _limits;
+
+        // 소유자
         private float _nextFireTime;
         private bool _waitForRelease;
         private PlayerPlace _lastPlace;
+        private ushort _nextShotId;
+
+        // 서버
+        private double _lastAcceptedFireTime = double.NegativeInfinity;
+        private readonly ulong[] _observerExcludes = new ulong[2];
 
         private void Awake()
         {
             _location = GetComponent<PlayerLocation>();
             _aim = GetComponent<PlayerAim>();
-            enabled = false; // 소유자만
+            enabled = false; // 입력은 소유자만
         }
 
         public override void OnNetworkSpawn()
         {
-            if (!IsOwner) return;
+            // 서버(검증)와 관찰자(남의 탄)도 수치가 필요하다
             _params = _weapon.ToParams();
+            _limits = _netSettings.ToLimits();
+            if (!IsOwner) return;
+
             _fireAction.action.Enable();
             _lastPlace = _location.Place;
             enabled = true;
@@ -68,9 +84,58 @@ namespace Game.Combat
             if (!_aim.TryGetDirection(out float2 direction)) return;
 
             _nextFireTime = Time.time + _weapon.FireInterval;
+            ushort shotId = _nextShotId++;
             Vector3 p = transform.position;
             float2 origin = new float2(p.x, p.z) + direction * _weapon.MuzzleDistance;
-            LocalFireRequests.Raise(new BoltSpawn(origin, direction, p.y + _weapon.MuzzleHeight, _params));
+            double fireTime = NetworkManager.ServerTime.Time;
+
+            // 예측: 서버 답을 기다리지 않고 바로 (호스트면 이 탄이 곧 서버의 정답)
+            BoltRequests.Spawn(new BoltSpawn(OwnerClientId, shotId, origin, direction, p.y + _weapon.MuzzleHeight, _params, 0));
+            FireServerRpc(shotId, origin, direction, fireTime);
+        }
+
+        // 서버: 발사 검증 후 다른 클라에 알린다
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        private void FireServerRpc(ushort shotId, Vector2 origin, Vector2 direction, double fireTime)
+        {
+            var request = new FireRequest(origin, direction, fireTime);
+            double now = NetworkManager.ServerTime.Time;
+            Vector3 p = transform.position;
+            FireRejectReason reason = FireRules.Validate(
+                request, _location.Place, new float2(p.x, p.z), _lastAcceptedFireTime,
+                _weapon.FireInterval, _weapon.MuzzleDistance, now, _limits);
+            if (reason != FireRejectReason.None)
+            {
+                Debug.Log($"[PlayerShooter] client {OwnerClientId} 발사 #{shotId} 거부: {reason}");
+                RejectFireRpc(shotId);
+                return;
+            }
+
+            _lastAcceptedFireTime = fireTime;
+            float2 unitDirection = math.normalize(request.Direction);
+
+            // 클라가 쏜 탄: 서버(호스트) 화면이 곧 서버 시뮬레이션. 호스트가 쏜 탄은 이미 예측 탄으로 있다.
+            if (!IsOwner)
+                BoltRequests.Spawn(new BoltSpawn(OwnerClientId, shotId, request.Origin, unitDirection, p.y + _weapon.MuzzleHeight,
+                    _params, FireRules.CatchUpTicks(now, fireTime, _limits.MaxCatchUpSeconds)));
+
+            // 쏜 사람과 서버를 뺀 모두에게 (2인 게임에서 호스트가 쏘면 클라 1명, 클라가 쏘면 아무도 없음)
+            _observerExcludes[0] = OwnerClientId;
+            _observerExcludes[1] = NetworkManager.ServerClientId;
+            ObserveFireRpc(shotId, request.Origin, unitDirection, fireTime, RpcTarget.Not(_observerExcludes, RpcTargetUse.Temp));
+        }
+
+        // 소유자: 서버가 거부한 예측 탄을 지운다
+        [Rpc(SendTo.Owner)]
+        private void RejectFireRpc(ushort shotId) => BoltRequests.Remove(OwnerClientId, shotId);
+
+        // 관찰자: 남의 탄. 늦게 받은 만큼 앞당겨 시작한다.
+        [Rpc(SendTo.SpecifiedInParams)]
+        private void ObserveFireRpc(ushort shotId, Vector2 origin, Vector2 direction, double fireTime, RpcParams rpcParams)
+        {
+            int catchUp = FireRules.CatchUpTicks(NetworkManager.ServerTime.Time, fireTime, _limits.MaxCatchUpSeconds);
+            BoltRequests.Spawn(new BoltSpawn(OwnerClientId, shotId, origin, direction,
+                transform.position.y + _weapon.MuzzleHeight, _params, catchUp));
         }
     }
 }

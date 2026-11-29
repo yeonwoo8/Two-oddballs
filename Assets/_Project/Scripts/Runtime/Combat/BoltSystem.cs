@@ -6,28 +6,35 @@ using UnityEngine.SceneManagement;
 
 namespace Game.Combat
 {
-    /// <summary>발사 요청 하나: 어디서, 어느 방향으로, 어떤 탄을.</summary>
+    /// <summary>발사 요청 하나: 누가(몇 번째 발사), 어디서, 어느 방향으로, 어떤 탄을, 몇 틱 앞당겨.</summary>
     public readonly struct BoltSpawn
     {
+        public readonly ulong Shooter;
+        public readonly ushort ShotId;
         public readonly float2 Origin;
         public readonly float2 Direction;
         /// <summary>그려지는 높이 (시뮬레이션은 XZ 2D).</summary>
         public readonly float Height;
         public readonly BoltParams Params;
+        /// <summary>늦게 받은 만큼 바로 진행할 틱 수 (<see cref="FireRules.CatchUpTicks"/>).</summary>
+        public readonly int CatchUpTicks;
 
-        public BoltSpawn(float2 origin, float2 direction, float height, BoltParams p)
+        public BoltSpawn(ulong shooter, ushort shotId, float2 origin, float2 direction, float height, BoltParams p, int catchUpTicks)
         {
+            Shooter = shooter;
+            ShotId = shotId;
             Origin = origin;
             Direction = direction;
             Height = height;
             Params = p;
+            CatchUpTicks = catchUpTicks;
         }
     }
 
     /// <summary>
     /// 이 화면의 에너지탄들을 고정 틱으로 시뮬레이션하고 그린다. 탄은 네트워크 오브젝트가 아니라
     /// 상태 배열(struct) + 풀링한 겉모습이다. 장애물은 활성 씬(현재 행성)에서 한 번 뽑는다.
-    /// 1단계: 내가 쏜 탄만 (발사 요청은 <see cref="LocalFireRequests"/>). 2단계에서 네트워크 발사 이벤트도 여기로 온다.
+    /// 내 예측 탄, 서버가 승인한 남의 탄 모두 <see cref="BoltRequests"/>로 들어온다. 호스트에서는 이 시뮬레이션이 곧 서버의 정답.
     /// 실행: 각자 로컬. 탄이 있을 때만 Update.
     /// </summary>
     public sealed class BoltSystem : MonoBehaviour
@@ -40,6 +47,8 @@ namespace Game.Combat
         private BoltParams[] _params;
         private float[] _heights;
         private BoltView[] _views;
+        private ulong[] _shooters;
+        private ushort[] _shotIds;
         private int _count;
 
         private ObstacleField _field = ObstacleField.Empty;
@@ -58,6 +67,8 @@ namespace Game.Combat
             _params = new BoltParams[_capacity];
             _heights = new float[_capacity];
             _views = new BoltView[_capacity];
+            _shooters = new ulong[_capacity];
+            _shotIds = new ushort[_capacity];
             _clock = new FixedTickClock(CombatTick.Rate);
             _pool = new ObjectPool<BoltView>(
                 createFunc: () => Instantiate(_boltPrefab, transform),
@@ -70,7 +81,8 @@ namespace Game.Combat
 
             // 구독은 Awake에서: 아래에서 컴포넌트를 끄면 Start가 불리지 않는다
             SceneManager.activeSceneChanged += HandleActiveSceneChanged;
-            LocalFireRequests.Requested += Spawn;
+            BoltRequests.SpawnRequested += Spawn;
+            BoltRequests.RemoveRequested += Remove;
             _field = ObstacleFieldBuilder.Build(SceneManager.GetActiveScene());
             enabled = false; // 탄이 생기면 켠다 (Update는 탄이 있을 때만)
         }
@@ -78,7 +90,8 @@ namespace Game.Combat
         private void OnDestroy()
         {
             SceneManager.activeSceneChanged -= HandleActiveSceneChanged;
-            LocalFireRequests.Requested -= Spawn;
+            BoltRequests.SpawnRequested -= Spawn;
+            BoltRequests.RemoveRequested -= Remove;
         }
 
         // 행성이 바뀌면 장애물을 다시 뽑고 날던 탄은 지운다
@@ -94,13 +107,32 @@ namespace Game.Combat
         {
             if (_count >= _capacity) return;
 
+            // 늦게 받은 탄: 지난 틱만큼 바로 진행 (결정적이라 쏜 쪽과 같은 자리). 그 사이 사라졌으면 만들지 않는다.
+            BoltState bolt = BoltState.Spawn(spawn.Origin, spawn.Direction, spawn.Params);
+            if (!FireRules.Advance(ref bolt, spawn.Params, _field, spawn.CatchUpTicks)) return;
+            bolt.PreviousPosition = bolt.Position; // 원점에서 끌려오지 않게 보간 시작점도 맞춘다
+
             int i = _count++;
-            _bolts[i] = BoltState.Spawn(spawn.Origin, spawn.Direction, spawn.Params);
+            _bolts[i] = bolt;
             _params[i] = spawn.Params;
             _heights[i] = spawn.Height;
+            _shooters[i] = spawn.Shooter;
+            _shotIds[i] = spawn.ShotId;
             _views[i] = _pool.Get();
-            _views[i].Place(ToWorld(spawn.Origin, spawn.Height));
+            _views[i].Place(ToWorld(bolt.Position, spawn.Height));
             enabled = true;
+        }
+
+        /// <summary>탄 하나를 지운다 (서버가 거부한 예측 탄). 이미 사라졌으면 아무것도 안 함.</summary>
+        public void Remove(ulong shooter, ushort shotId)
+        {
+            for (int i = 0; i < _count; i++)
+            {
+                if (_shooters[i] != shooter || _shotIds[i] != shotId) continue;
+                _bolts[i].Alive = false;
+                RemoveDead();
+                return;
+            }
         }
 
         private void Update()
@@ -135,6 +167,8 @@ namespace Game.Combat
                 _params[i] = _params[last];
                 _heights[i] = _heights[last];
                 _views[i] = _views[last];
+                _shooters[i] = _shooters[last];
+                _shotIds[i] = _shotIds[last];
                 _views[last] = null;
             }
         }

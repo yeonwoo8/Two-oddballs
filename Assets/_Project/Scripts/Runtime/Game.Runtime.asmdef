@@ -4,6 +4,7 @@
     "references": [
         "Game.Core",
         "Unity.Mathematics",
+        "Unity.Collections",
         "Unity.Netcode.Runtime",
         "Unity.Networking.Transport",
         "Unity.Services.Multiplayer",

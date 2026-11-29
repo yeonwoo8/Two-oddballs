@@ -241,6 +241,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Runtime::Game.Combat.PlayerShooter
   ShowTopMostFoldoutHeaderGroup: 1
   _weapon: {fileID: 11400000, guid: d4da9ddc22d5b87418aee315d16c2e16, type: 2}
+  _netSettings: {fileID: 11400000, guid: a5cd1daf235369b42afbb7c0f1258b52, type: 2}
   _fireAction: {fileID: 1903506563957944628, guid: 052faaac586de48259a63d0c4782560b, type: 3}
 --- !u!114 &8474518354768785556
 MonoBehaviour:

@@ -39,6 +39,7 @@ namespace Game.Tests.EditMode
             var so = new SerializedObject(shooter);
             Assert.IsNotNull(so.FindProperty("_weapon").objectReferenceValue, "_weapon");
             Assert.IsNotNull(so.FindProperty("_fireAction").objectReferenceValue, "_fireAction");
+            Assert.IsNotNull(so.FindProperty("_netSettings").objectReferenceValue, "_netSettings");
         }
 
         [Test]
