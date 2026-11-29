@@ -64,6 +64,7 @@ namespace Game.Combat
         Bounced = 1,
         HitObstacle = 2, // 튕길 횟수를 다 써서 벽에 맞고 사라짐
         Expired = 4,     // 수명 끝
+        HitTarget = 8,   // 표적(몬스터)에 맞고 사라짐
     }
 
     /// <summary>
@@ -78,9 +79,18 @@ namespace Game.Combat
         // 반사 후 벽에서 띄우는 거리 (다음 스윕이 같은 면에서 바로 다시 맞지 않게)
         private const float Skin = 1e-3f;
 
-        /// <summary>한 틱 진행. 죽은 탄은 아무것도 하지 않는다.</summary>
-        public static BoltStepEvents Step(ref BoltState bolt, in BoltParams p, ObstacleField field)
+        /// <summary>한 틱 진행 (표적 없음). 죽은 탄은 아무것도 하지 않는다.</summary>
+        public static BoltStepEvents Step(ref BoltState bolt, in BoltParams p, ObstacleField field) =>
+            Step(ref bolt, p, field, null, out _);
+
+        /// <summary>
+        /// 한 틱 진행. 장애물과 표적 중 먼저 닿는 쪽이 이긴다: 장애물이면 튕기고, 표적이면 그 자리에서 사라진다
+        /// (몬스터에는 튕기지 않는다). 튕긴 뒤 같은 틱 안에서 표적에 맞을 수도 있다.
+        /// </summary>
+        /// <param name="hitTarget">맞은 표적 번호 (<see cref="TargetField"/> 추가 순서). 없으면 -1.</param>
+        public static BoltStepEvents Step(ref BoltState bolt, in BoltParams p, ObstacleField field, TargetField targets, out int hitTarget)
         {
+            hitTarget = -1;
             if (!bolt.Alive) return BoltStepEvents.None;
 
             BoltStepEvents events = BoltStepEvents.None;
@@ -90,7 +100,19 @@ namespace Game.Combat
             for (int i = 0; i < MaxSweepsPerTick && remaining > 0f; i++)
             {
                 float2 target = bolt.Position + bolt.Direction * remaining;
-                if (!field.Sweep(bolt.Position, target, p.Radius, out float t, out float2 normal))
+                bool hitWall = field.Sweep(bolt.Position, target, p.Radius, out float t, out float2 normal);
+
+                // 표적이 벽보다 가깝거나 같으면 표적 명중
+                if (targets != null && targets.Sweep(bolt.Position, target, p.Radius, out float targetT, out int index)
+                    && (!hitWall || targetT <= t))
+                {
+                    bolt.Position += bolt.Direction * (remaining * targetT);
+                    bolt.Alive = false;
+                    hitTarget = index;
+                    return events | BoltStepEvents.HitTarget;
+                }
+
+                if (!hitWall)
                 {
                     bolt.Position = target;
                     remaining = 0f;

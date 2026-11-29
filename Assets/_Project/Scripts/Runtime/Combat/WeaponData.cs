@@ -15,6 +15,8 @@ namespace Game.Combat
         [SerializeField, Min(0f)] private float _muzzleHeight = 1.0f;
 
         [Header("탄")]
+        [Tooltip("한 발 피해")]
+        [SerializeField, Min(0)] private int _damage = 10;
         [SerializeField, Min(0.1f)] private float _speed = 22f;
         [Tooltip("벽·장애물에 튕기는 횟수")]
         [SerializeField, Min(0)] private int _maxBounces = 1;
@@ -25,6 +27,7 @@ namespace Game.Combat
         public float FireInterval => _fireInterval;
         public float MuzzleDistance => _muzzleDistance;
         public float MuzzleHeight => _muzzleHeight;
+        public int Damage => _damage;
 
         /// <summary>시뮬레이션용 수치.</summary>
         public BoltParams ToParams() =>

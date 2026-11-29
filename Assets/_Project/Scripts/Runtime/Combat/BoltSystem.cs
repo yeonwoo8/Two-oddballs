@@ -18,9 +18,12 @@ namespace Game.Combat
         public readonly BoltParams Params;
         /// <summary>늦게 받은 만큼 바로 진행할 틱 수 (<see cref="FireRules.CatchUpTicks"/>).</summary>
         public readonly int CatchUpTicks;
+        /// <summary>맞혔을 때 피해 (서버에서만 적용).</summary>
+        public readonly int Damage;
 
-        public BoltSpawn(ulong shooter, ushort shotId, float2 origin, float2 direction, float height, BoltParams p, int catchUpTicks)
+        public BoltSpawn(ulong shooter, ushort shotId, float2 origin, float2 direction, float height, BoltParams p, int catchUpTicks, int damage)
         {
+            Damage = damage;
             Shooter = shooter;
             ShotId = shotId;
             Origin = origin;
@@ -42,6 +45,8 @@ namespace Game.Combat
         [SerializeField] private BoltView _boltPrefab;
         [Tooltip("동시에 날 수 있는 탄 수 (넘으면 새 발사를 무시)")]
         [SerializeField, Min(16)] private int _capacity = 256;
+        [Tooltip("한 번에 볼 수 있는 표적(몬스터) 수")]
+        [SerializeField, Min(1)] private int _targetCapacity = 64;
 
         private BoltState[] _bolts;
         private BoltParams[] _params;
@@ -49,6 +54,11 @@ namespace Game.Combat
         private BoltView[] _views;
         private ulong[] _shooters;
         private ushort[] _shotIds;
+        private int[] _damages;
+
+        private TargetField _targets;
+        private IBoltTarget[] _targetRefs;
+        private int _targetsFrame = -1;
         private int _count;
 
         private ObstacleField _field = ObstacleField.Empty;
@@ -69,6 +79,9 @@ namespace Game.Combat
             _views = new BoltView[_capacity];
             _shooters = new ulong[_capacity];
             _shotIds = new ushort[_capacity];
+            _damages = new int[_capacity];
+            _targets = new TargetField(_targetCapacity);
+            _targetRefs = new IBoltTarget[_targetCapacity];
             _clock = new FixedTickClock(CombatTick.Rate);
             _pool = new ObjectPool<BoltView>(
                 createFunc: () => Instantiate(_boltPrefab, transform),
@@ -108,8 +121,14 @@ namespace Game.Combat
             if (_count >= _capacity) return;
 
             // 늦게 받은 탄: 지난 틱만큼 바로 진행 (결정적이라 쏜 쪽과 같은 자리). 그 사이 사라졌으면 만들지 않는다.
+            // 앞당기는 사이 몬스터를 지나치면 그때 맞은 것으로 본다.
+            RefreshTargets();
             BoltState bolt = BoltState.Spawn(spawn.Origin, spawn.Direction, spawn.Params);
-            if (!FireRules.Advance(ref bolt, spawn.Params, _field, spawn.CatchUpTicks)) return;
+            if (!FireRules.Advance(ref bolt, spawn.Params, _field, _targets, spawn.CatchUpTicks, out int hit))
+            {
+                if (hit >= 0) ReportHit(hit, spawn.Shooter, spawn.ShotId, spawn.Damage, bolt.Position, spawn.Height);
+                return;
+            }
             bolt.PreviousPosition = bolt.Position; // 원점에서 끌려오지 않게 보간 시작점도 맞춘다
 
             int i = _count++;
@@ -118,6 +137,7 @@ namespace Game.Combat
             _heights[i] = spawn.Height;
             _shooters[i] = spawn.Shooter;
             _shotIds[i] = spawn.ShotId;
+            _damages[i] = spawn.Damage;
             _views[i] = _pool.Get();
             _views[i].Place(ToWorld(bolt.Position, spawn.Height));
             enabled = true;
@@ -138,9 +158,14 @@ namespace Game.Combat
         private void Update()
         {
             int ticks = _clock.Advance(Time.deltaTime);
+            if (ticks > 0) RefreshTargets();
             for (int tick = 0; tick < ticks; tick++)
             {
-                for (int i = 0; i < _count; i++) BoltSimulation.Step(ref _bolts[i], _params[i], _field);
+                for (int i = 0; i < _count; i++)
+                {
+                    BoltSimulation.Step(ref _bolts[i], _params[i], _field, _targets, out int hit);
+                    if (hit >= 0) ReportHit(hit, _shooters[i], _shotIds[i], _damages[i], _bolts[i].Position, _heights[i]);
+                }
                 RemoveDead();
             }
 
@@ -171,6 +196,29 @@ namespace Game.Combat
                 _shotIds[i] = _shotIds[last];
                 _views[last] = null;
             }
+        }
+
+        // 몬스터는 움직이므로 프레임마다 위치를 다시 모은다 (한 프레임 안의 틱 동안은 멈춰 있다고 본다)
+        private void RefreshTargets()
+        {
+            if (_targetsFrame == Time.frameCount) return;
+            _targetsFrame = Time.frameCount;
+            _targets.Clear();
+            foreach (IBoltTarget target in BoltTargets.All)
+            {
+                if (!target.IsBoltTargetActive) continue;
+                int index = _targets.Count;
+                if (!_targets.Add(target.BoltTargetPosition, target.BoltTargetRadius)) break;
+                _targetRefs[index] = target;
+            }
+        }
+
+        // 맞은 표적에 알린다. 그 피해로 죽었으면 이번 프레임 남은 틱에서 시체에 탄이 막히지 않게 뺀다.
+        private void ReportHit(int targetIndex, ulong shooter, ushort shotId, int damage, float2 position, float height)
+        {
+            IBoltTarget target = _targetRefs[targetIndex];
+            target.HandleBoltHit(new BoltHit(shooter, shotId, damage, ToWorld(position, height)));
+            if (!target.IsBoltTargetActive) _targets.Disable(targetIndex);
         }
 
         private void Clear()

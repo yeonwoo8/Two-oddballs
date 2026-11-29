@@ -90,7 +90,7 @@ namespace Game.Combat
             double fireTime = NetworkManager.ServerTime.Time;
 
             // 예측: 서버 답을 기다리지 않고 바로 (호스트면 이 탄이 곧 서버의 정답)
-            BoltRequests.Spawn(new BoltSpawn(OwnerClientId, shotId, origin, direction, p.y + _weapon.MuzzleHeight, _params, 0));
+            BoltRequests.Spawn(new BoltSpawn(OwnerClientId, shotId, origin, direction, p.y + _weapon.MuzzleHeight, _params, 0, _weapon.Damage));
             FireServerRpc(shotId, origin, direction, fireTime);
         }
 
@@ -117,7 +117,7 @@ namespace Game.Combat
             // 클라가 쏜 탄: 서버(호스트) 화면이 곧 서버 시뮬레이션. 호스트가 쏜 탄은 이미 예측 탄으로 있다.
             if (!IsOwner)
                 BoltRequests.Spawn(new BoltSpawn(OwnerClientId, shotId, request.Origin, unitDirection, p.y + _weapon.MuzzleHeight,
-                    _params, FireRules.CatchUpTicks(now, fireTime, _limits.MaxCatchUpSeconds)));
+                    _params, FireRules.CatchUpTicks(now, fireTime, _limits.MaxCatchUpSeconds), _weapon.Damage));
 
             // 쏜 사람과 서버를 뺀 모두에게 (2인 게임에서 호스트가 쏘면 클라 1명, 클라가 쏘면 아무도 없음)
             _observerExcludes[0] = OwnerClientId;
@@ -135,7 +135,7 @@ namespace Game.Combat
         {
             int catchUp = FireRules.CatchUpTicks(NetworkManager.ServerTime.Time, fireTime, _limits.MaxCatchUpSeconds);
             BoltRequests.Spawn(new BoltSpawn(OwnerClientId, shotId, origin, direction,
-                transform.position.y + _weapon.MuzzleHeight, _params, catchUp));
+                transform.position.y + _weapon.MuzzleHeight, _params, catchUp, _weapon.Damage));
         }
     }
 }

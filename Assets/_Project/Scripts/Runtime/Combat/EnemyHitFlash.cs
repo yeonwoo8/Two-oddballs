@@ -11,24 +11,44 @@ namespace Game.Combat
         [SerializeField] private Renderer[] _renderers;
         [SerializeField] private Color _flashColor = Color.white;
         [SerializeField, Min(0.01f)] private float _duration = 0.1f;
+        [Tooltip("예측 깜빡임 뒤 이 시간 안에 온 서버 체력 변화는 다시 깜빡이지 않는다 (같은 명중, 초)")]
+        [SerializeField, Min(0f)] private float _confirmWindow = 0.5f;
 
         private Enemy _enemy;
         private MaterialPropertyBlock _block;
         private float _endTime;
+        private float _lastPredictedTime = float.NegativeInfinity;
 
         private void Awake()
         {
             _enemy = GetComponent<Enemy>();
             _block = new MaterialPropertyBlock();
             _enemy.HealthChanged += HandleHealthChanged;
+            _enemy.PredictedHit += HandlePredictedHit;
             enabled = false;
         }
 
-        private void OnDestroy() => _enemy.HealthChanged -= HandleHealthChanged;
+        private void OnDestroy()
+        {
+            _enemy.HealthChanged -= HandleHealthChanged;
+            _enemy.PredictedHit -= HandlePredictedHit;
+        }
+
+        private void HandlePredictedHit()
+        {
+            _lastPredictedTime = Time.time;
+            Flash();
+        }
 
         private void HandleHealthChanged(int previous, int current)
         {
             if (current >= previous) return;
+            if (Time.time - _lastPredictedTime < _confirmWindow) return; // 이미 예측으로 깜빡였다
+            Flash();
+        }
+
+        private void Flash()
+        {
             _block.SetColor(BaseColorId, _flashColor);
             Apply(_block);
             _endTime = Time.time + _duration;

@@ -103,9 +103,17 @@ namespace Game.Combat
         }
 
         /// <summary>탄을 <paramref name="ticks"/>틱 진행한다 (중간에 죽으면 멈춤). 살아 있으면 true.</summary>
-        public static bool Advance(ref BoltState bolt, in BoltParams p, ObstacleField field, int ticks)
+        public static bool Advance(ref BoltState bolt, in BoltParams p, ObstacleField field, int ticks) =>
+            Advance(ref bolt, p, field, null, ticks, out _);
+
+        /// <summary>
+        /// 표적까지 보며 진행한다. 늦게 받은 탄을 앞당기는 사이 몬스터를 지나치면 그때 맞은 것으로 본다.
+        /// </summary>
+        /// <param name="hitTarget">앞당기는 중 맞은 표적 번호. 없으면 -1.</param>
+        public static bool Advance(ref BoltState bolt, in BoltParams p, ObstacleField field, TargetField targets, int ticks, out int hitTarget)
         {
-            for (int i = 0; i < ticks && bolt.Alive; i++) BoltSimulation.Step(ref bolt, p, field);
+            hitTarget = -1;
+            for (int i = 0; i < ticks && bolt.Alive; i++) BoltSimulation.Step(ref bolt, p, field, targets, out hitTarget);
             return bolt.Alive;
         }
     }
