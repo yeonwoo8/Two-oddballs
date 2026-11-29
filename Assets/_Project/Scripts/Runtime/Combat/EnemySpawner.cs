@@ -45,7 +45,7 @@ namespace Game.Combat
         {
             enabled = false;
             foreach (Enemy e in _alive)
-                if (e != null) e.ServerDied -= HandleDied;
+                if (e != null) e.ServerDespawned -= HandleDespawned;
             _alive.Clear();
         }
 
@@ -71,15 +71,16 @@ namespace Game.Combat
 
             Enemy enemy = Instantiate(_enemyPrefab, point.position, point.rotation);
             enemy.GetComponent<EnemyMover>().ServerInit(_positions, _frozen);
-            enemy.ServerDied += HandleDied;
+            enemy.ServerDespawned += HandleDespawned;
             enemy.NetworkObject.Spawn(destroyWithScene: true);
             _alive.Add(enemy);
             _nextSpawnTime = Time.timeAsDouble + _spawnInterval;
         }
 
-        private void HandleDied(Enemy enemy)
+        // 죽음뿐 아니라 어떤 이유로든 디스폰되면 목록에서 뺀다
+        private void HandleDespawned(Enemy enemy)
         {
-            enemy.ServerDied -= HandleDied;
+            enemy.ServerDespawned -= HandleDespawned;
             _alive.Remove(enemy);
             _nextSpawnTime = math.max(_nextSpawnTime, Time.timeAsDouble + _spawnInterval);
         }

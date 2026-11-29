@@ -22,6 +22,7 @@ namespace Game.Player
         private NetworkTransform _networkTransform;
         private PlayerLocation _location;
         private PlayerAim _aim;
+        private IMoveSpeedModifier[] _speedModifiers;
         private Transform _cameraTransform;
         private float _verticalVelocity;
         private float _yaw;
@@ -35,6 +36,7 @@ namespace Game.Player
             _networkTransform = GetComponent<NetworkTransform>();
             _location = GetComponent<PlayerLocation>();
             _aim = GetComponent<PlayerAim>();
+            _speedModifiers = GetComponents<IMoveSpeedModifier>();
             enabled = false; // 소유자 확인 전까지는 움직이지 않는다
         }
 
@@ -93,7 +95,7 @@ namespace Game.Player
             Vector2 input = _moveAction.action.ReadValue<Vector2>();
             float cameraYaw = _cameraTransform != null ? _cameraTransform.eulerAngles.y : 0f;
 
-            float3 horizontal = QuarterViewMovement.HorizontalVelocity(input, cameraYaw, _settings.MoveSpeed);
+            float3 horizontal = QuarterViewMovement.HorizontalVelocity(input, cameraYaw, _settings.MoveSpeed * SpeedMultiplier());
 
             _verticalVelocity = _controller.isGrounded
                 ? _settings.GroundedStickVelocity
@@ -103,6 +105,14 @@ namespace Game.Player
             _controller.Move(velocity * dt);
 
             UpdateFacing(horizontal, dt);
+        }
+
+        // 조준 중 느려짐 등 (나중에 Y2 저속·늪도 여기로). 할당 없이 곱한다.
+        private float SpeedMultiplier()
+        {
+            float multiplier = 1f;
+            foreach (IMoveSpeedModifier modifier in _speedModifiers) multiplier *= modifier.SpeedMultiplier;
+            return multiplier;
         }
 
         // 행성: 커서(조준) 방향, 우주선 안: 이동 방향 (FacingRule). 회전은 이 컴포넌트만 쓴다.

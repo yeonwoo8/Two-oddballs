@@ -52,6 +52,16 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void FusionAim_ReferencesAreSet()
+        {
+            var aim = _prefab.GetComponent<Game.Combat.PlayerFusionAim>();
+            Assert.IsNotNull(aim);
+            var so = new SerializedObject(aim);
+            foreach (string field in new[] { "_settings", "_weapon", "_aimAction", "_line" })
+                Assert.IsNotNull(so.FindProperty(field).objectReferenceValue, field);
+        }
+
+        [Test]
         public void PlaceStartsInShip()
         {
             // 첫 스폰은 우주선 안: 기본값이 InShip이어야 문으로 나갈 수 있다

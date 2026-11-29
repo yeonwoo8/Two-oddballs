@@ -21,6 +21,12 @@ namespace Game.Combat
         /// <summary>죽음. 디스폰 직전. 실행: 서버.</summary>
         public event Action<Enemy> ServerDied;
 
+        /// <summary>
+        /// 디스폰됨 (죽음, 씬 언로드, 직접 디스폰 모두). 스포너는 이걸로 목록에서 뺀다 — 죽음만 들으면 다른 경로로 사라진 몬스터를 계속 붙잡는다.
+        /// 실행: 서버.
+        /// </summary>
+        public event Action<Enemy> ServerDespawned;
+
         /// <summary>체력이 바뀜 (이전, 현재). 실행: 모두, 로컬.</summary>
         public event Action<int, int> HealthChanged;
 
@@ -47,6 +53,7 @@ namespace Game.Combat
         {
             _health.OnValueChanged -= HandleHealthChanged;
             BoltTargets.Unregister(this);
+            if (IsServer) ServerDespawned?.Invoke(this);
         }
 
         public void HandleBoltHit(in BoltHit hit)

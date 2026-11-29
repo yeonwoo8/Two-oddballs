@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ce5091f2ee05af644a7eee2d68e7f493, type: 3}
+  m_Name: FusionSettings
+  m_EditorClassIdentifier: Game.Runtime::Game.Combat.FusionSettings
+  _aimMoveMultiplier: 0.6
+  _lookAheadDistance: 4
+  _zoomScale: 0.85
+  _cameraSharpness: 6
+  _aimLineWidth: 0.06
