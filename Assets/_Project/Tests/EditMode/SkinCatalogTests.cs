@@ -28,6 +28,25 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void FirstTwoSkins_HaveDistinctEnergyColors()
+        {
+            // 두 사람의 탄을 화면에서 구분해야 하고, 나중에 두 색 반응이 이 색으로 갈린다
+            Color a = _catalog.Get(0).EnergyColor, b = _catalog.Get(1).EnergyColor;
+            float diff = Mathf.Abs(a.r - b.r) + Mathf.Abs(a.g - b.g) + Mathf.Abs(a.b - b.b);
+            Assert.Greater(diff, 0.5f, $"{a} vs {b}");
+            Assert.AreNotEqual(Color.white, a, "에너지 색이 기본값(흰색)");
+            Assert.AreNotEqual(Color.white, b, "에너지 색이 기본값(흰색)");
+        }
+
+        [Test]
+        public void BoltPrefab_HeadIsSet()
+        {
+            var bolt = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Combat/Bolt.prefab");
+            var so = new SerializedObject(bolt.GetComponent<Game.Combat.BoltView>());
+            Assert.IsNotNull(so.FindProperty("_head").objectReferenceValue, "탄 머리에 색을 칠할 Renderer");
+        }
+
+        [Test]
         public void EverySkin_HasAnimatedVisual()
         {
             for (int i = 0; i < _catalog.Count; i++)

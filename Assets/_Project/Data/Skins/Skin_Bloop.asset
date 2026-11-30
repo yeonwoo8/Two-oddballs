@@ -14,3 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Runtime::Game.Player.SkinData
   _displayName: Bloop
   _visualPrefab: {fileID: 7798629086247144897, guid: ebc7eda5515d4544da607c204a68868a, type: 3}
+  _energyColor: {r: 0.35, g: 1, b: 0.5, a: 1}

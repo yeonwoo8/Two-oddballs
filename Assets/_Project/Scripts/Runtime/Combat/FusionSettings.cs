@@ -23,8 +23,6 @@ namespace Game.Combat
 
         [Header("조준선")]
         [SerializeField, Min(0.005f)] private float _aimLineWidth = 0.06f;
-        [SerializeField] private Color _ownLineColor = new Color(0.6f, 1f, 0.9f, 0.9f);
-        [SerializeField] private Color _teammateLineColor = new Color(1f, 0.7f, 0.85f, 0.9f);
         [Tooltip("조준 중 동료에게 조준 방향을 보내는 횟수 (초당, Unreliable)")]
         [SerializeField, Range(1f, 60f)] private float _aimSendRate = 15f;
         [Tooltip("이 시간 동안 조준 방향을 못 받으면 조준 안 하는 것으로 본다 (초)")]
@@ -60,8 +58,6 @@ namespace Game.Combat
         public float ZoomScale => _zoomScale;
         public float CameraSharpness => _cameraSharpness;
         public float AimLineWidth => _aimLineWidth;
-        public Color OwnLineColor => _ownLineColor;
-        public Color TeammateLineColor => _teammateLineColor;
         public float AimSendInterval => 1f / _aimSendRate;
         public float AimStaleSeconds => _aimStaleSeconds;
         public float MinCrossAngle => _minCrossAngle;

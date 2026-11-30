@@ -33,6 +33,8 @@ namespace Game.Combat
 
         private PlayerLocation _location;
         private PlayerAim _aim;
+        private PlayerSkin _skin;
+        private Color _lineColor = Color.clear;
 
         // 소유자
         private bool _sentAiming;
@@ -67,6 +69,7 @@ namespace Game.Combat
         private void Awake()
         {
             _location = GetComponent<PlayerLocation>();
+            _skin = GetComponent<PlayerSkin>();
             _aim = GetComponent<PlayerAim>();
             _line.useWorldSpace = true;
             _line.positionCount = 2;
@@ -79,9 +82,6 @@ namespace Game.Combat
         public override void OnNetworkSpawn()
         {
             _all.Add(this);
-            Color color = IsOwner ? _settings.OwnLineColor : _settings.TeammateLineColor;
-            _line.startColor = color;
-            _line.endColor = new Color(color.r, color.g, color.b, 0f);
             if (IsOwner) _aimAction.action.Enable();
             enabled = true; // 소유자: 입력, 다른 컴퓨터: 동료 조준선 표시
         }
@@ -101,7 +101,9 @@ namespace Game.Combat
             else RemoteUpdate();
 
             _line.enabled = IsAiming;
-            if (IsAiming) DrawLine(_line, AimDirection);
+            if (!IsAiming) return;
+            ApplyLineColor();
+            DrawLine(_line, AimDirection);
         }
 
         /// <summary>
@@ -214,6 +216,17 @@ namespace Game.Combat
             FusionOrb orb = Instantiate(_orbPrefab, position, Quaternion.identity);
             orb.ServerInit(mine.Origin, theirs.Origin, mine.Direction + theirs.Direction, NetworkManager.ServerTime.Time);
             orb.NetworkObject.Spawn(destroyWithScene: true); // 활성 씬(행성)에 생겨 행성을 떠나면 함께 사라진다
+        }
+
+        // 조준선 색 = 이 플레이어의 스킨 에너지 색 (Pip 분홍, Bloop 초록). 내 화면이든 동료 화면이든 같은 사람은 같은 색.
+        // 스킨 번호는 스폰 직후 정해질 수 있어 그릴 때 확인한다 (바뀔 때만 적용).
+        private void ApplyLineColor()
+        {
+            Color color = _skin != null ? _skin.EnergyColor : Color.white;
+            if (color == _lineColor) return;
+            _lineColor = color;
+            _line.startColor = new Color(color.r, color.g, color.b, 0.9f);
+            _line.endColor = new Color(color.r, color.g, color.b, 0f);
         }
 
         private void DrawLine(LineRenderer line, float2 direction)

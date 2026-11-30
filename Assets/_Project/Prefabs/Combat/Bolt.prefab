@@ -224,3 +224,4 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Game.Runtime::Game.Combat.BoltView
   _trail: {fileID: 7336622651785418964}
+  _head: {fileID: 4386150982071570659}

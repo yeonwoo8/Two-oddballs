@@ -12,8 +12,11 @@ namespace Game.Player
         [SerializeField] private string _displayName;
         [Tooltip("Player의 VisualRoot 밑에 생성된다. 원점 = 발 중앙, 정면 = +Z. 로직·콜라이더 없이 보이는 것만.")]
         [SerializeField] private GameObject _visualPrefab;
+        [Tooltip("이 캐릭터의 에너지 색 (탄·궤적, 나중에 두 색 반응의 표식)")]
+        [SerializeField] private Color _energyColor = Color.white;
 
         public string DisplayName => _displayName;
         public GameObject VisualPrefab => _visualPrefab;
+        public Color EnergyColor => _energyColor;
     }
 }

@@ -27,6 +27,16 @@ namespace Game.Player
         /// <summary>지금 스킨 번호. 서버가 다른 플레이어와 겹치지 않게 고를 때 읽는다.</summary>
         public int SkinIndex => _skinIndex.Value;
 
+        /// <summary>지금 스킨의 에너지 색 (스킨이 아직 없으면 흰색).</summary>
+        public Color EnergyColor
+        {
+            get
+            {
+                SkinData skin = _catalog.Get(_skinIndex.Value);
+                return skin != null ? skin.EnergyColor : Color.white;
+            }
+        }
+
         /// <summary>지금 외형 (없으면 null).</summary>
         public GameObject Visual => _visual;
 

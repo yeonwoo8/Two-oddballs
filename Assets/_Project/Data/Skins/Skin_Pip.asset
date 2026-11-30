@@ -14,3 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Runtime::Game.Player.SkinData
   _displayName: Pip
   _visualPrefab: {fileID: 557372286098893833, guid: a1af734cb0eb86b41bf54da06518879b, type: 3}
+  _energyColor: {r: 1, g: 0.45, b: 0.75, a: 1}

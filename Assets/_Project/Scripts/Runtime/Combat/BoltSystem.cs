@@ -20,10 +20,13 @@ namespace Game.Combat
         public readonly int CatchUpTicks;
         /// <summary>맞혔을 때 피해 (서버에서만 적용).</summary>
         public readonly int Damage;
+        /// <summary>겉모습 색 (쏜 사람의 스킨 에너지 색). 시뮬레이션과 무관.</summary>
+        public readonly Color Color;
 
-        public BoltSpawn(ulong shooter, ushort shotId, float2 origin, float2 direction, float height, BoltParams p, int catchUpTicks, int damage)
+        public BoltSpawn(ulong shooter, ushort shotId, float2 origin, float2 direction, float height, BoltParams p, int catchUpTicks, int damage, Color color)
         {
             Damage = damage;
+            Color = color;
             Shooter = shooter;
             ShotId = shotId;
             Origin = origin;
@@ -139,6 +142,7 @@ namespace Game.Combat
             _shotIds[i] = spawn.ShotId;
             _damages[i] = spawn.Damage;
             _views[i] = _pool.Get();
+            _views[i].SetColor(spawn.Color);
             _views[i].Place(ToWorld(bolt.Position, spawn.Height));
             enabled = true;
         }
