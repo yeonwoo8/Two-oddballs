@@ -22,11 +22,14 @@ namespace Game.Combat
         public readonly int Damage;
         /// <summary>겉모습 색 (쏜 사람의 스킨 에너지 색). 시뮬레이션과 무관.</summary>
         public readonly Color Color;
+        /// <summary>반응 색 = 쏜 사람의 스킨 번호 (두 색 반응 판정, 서버).</summary>
+        public readonly int ColorIndex;
 
-        public BoltSpawn(ulong shooter, ushort shotId, float2 origin, float2 direction, float height, BoltParams p, int catchUpTicks, int damage, Color color)
+        public BoltSpawn(ulong shooter, ushort shotId, float2 origin, float2 direction, float height, BoltParams p, int catchUpTicks, int damage, Color color, int colorIndex)
         {
             Damage = damage;
             Color = color;
+            ColorIndex = colorIndex;
             Shooter = shooter;
             ShotId = shotId;
             Origin = origin;
@@ -58,6 +61,7 @@ namespace Game.Combat
         private ulong[] _shooters;
         private ushort[] _shotIds;
         private int[] _damages;
+        private int[] _colorIndices;
 
         private TargetField _targets;
         private IBoltTarget[] _targetRefs;
@@ -83,6 +87,7 @@ namespace Game.Combat
             _shooters = new ulong[_capacity];
             _shotIds = new ushort[_capacity];
             _damages = new int[_capacity];
+            _colorIndices = new int[_capacity];
             _targets = new TargetField(_targetCapacity);
             _targetRefs = new IBoltTarget[_targetCapacity];
             _clock = new FixedTickClock(CombatTick.Rate);
@@ -129,7 +134,7 @@ namespace Game.Combat
             BoltState bolt = BoltState.Spawn(spawn.Origin, spawn.Direction, spawn.Params);
             if (!FireRules.Advance(ref bolt, spawn.Params, _field, _targets, spawn.CatchUpTicks, out int hit))
             {
-                if (hit >= 0) ReportHit(hit, spawn.Shooter, spawn.ShotId, spawn.Damage, bolt.Position, spawn.Height);
+                if (hit >= 0) ReportHit(hit, spawn.Shooter, spawn.ShotId, spawn.Damage, spawn.ColorIndex, bolt.Position, spawn.Height);
                 return;
             }
             bolt.PreviousPosition = bolt.Position; // 원점에서 끌려오지 않게 보간 시작점도 맞춘다
@@ -141,6 +146,7 @@ namespace Game.Combat
             _shooters[i] = spawn.Shooter;
             _shotIds[i] = spawn.ShotId;
             _damages[i] = spawn.Damage;
+            _colorIndices[i] = spawn.ColorIndex;
             _views[i] = _pool.Get();
             _views[i].SetColor(spawn.Color);
             _views[i].Place(ToWorld(bolt.Position, spawn.Height));
@@ -168,7 +174,7 @@ namespace Game.Combat
                 for (int i = 0; i < _count; i++)
                 {
                     BoltSimulation.Step(ref _bolts[i], _params[i], _field, _targets, out int hit);
-                    if (hit >= 0) ReportHit(hit, _shooters[i], _shotIds[i], _damages[i], _bolts[i].Position, _heights[i]);
+                    if (hit >= 0) ReportHit(hit, _shooters[i], _shotIds[i], _damages[i], _colorIndices[i], _bolts[i].Position, _heights[i]);
                 }
                 RemoveDead();
             }
@@ -198,6 +204,8 @@ namespace Game.Combat
                 _views[i] = _views[last];
                 _shooters[i] = _shooters[last];
                 _shotIds[i] = _shotIds[last];
+                _damages[i] = _damages[last];
+                _colorIndices[i] = _colorIndices[last];
                 _views[last] = null;
             }
         }
@@ -218,10 +226,10 @@ namespace Game.Combat
         }
 
         // 맞은 표적에 알린다. 그 피해로 죽었으면 이번 프레임 남은 틱에서 시체에 탄이 막히지 않게 뺀다.
-        private void ReportHit(int targetIndex, ulong shooter, ushort shotId, int damage, float2 position, float height)
+        private void ReportHit(int targetIndex, ulong shooter, ushort shotId, int damage, int colorIndex, float2 position, float height)
         {
             IBoltTarget target = _targetRefs[targetIndex];
-            target.HandleBoltHit(new BoltHit(shooter, shotId, damage, ToWorld(position, height)));
+            target.HandleBoltHit(new BoltHit(shooter, shotId, damage, colorIndex, ToWorld(position, height)));
             if (!target.IsBoltTargetActive) _targets.Disable(targetIndex);
         }
 

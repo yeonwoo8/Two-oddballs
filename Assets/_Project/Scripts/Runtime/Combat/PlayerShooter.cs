@@ -30,6 +30,9 @@ namespace Game.Combat
         private PlayerAim _aim;
         private PlayerFusionAim _fusionAim;
         private PlayerSkin _skin;
+        private bool _botControlled;
+        private bool _botFiring;
+        private float2 _botDirection;
         private BoltParams _params;
         private FireLimits _limits;
 
@@ -66,6 +69,17 @@ namespace Game.Combat
 
         public override void OnNetworkDespawn() => enabled = false;
 
+        /// <summary>
+        /// 테스트 봇 전용: 좌클릭·커서 대신 이 값으로 쏜다. 이후 예측·서버 검증·명중 경로는 사람이 쏠 때와 같다.
+        /// 실행: 소유자 (<see cref="Game.Net.DebugFusionPartnerBot"/>, 에디터 전용).
+        /// </summary>
+        public void DebugSetBotFire(bool firing, float2 direction)
+        {
+            _botControlled = true;
+            _botFiring = firing;
+            if (firing) _botDirection = math.normalizesafe(direction);
+        }
+
         private void Update()
         {
             // 문을 누른 클릭이 착륙 직후 사격으로 이어지지 않게, 장소가 바뀌면 버튼을 한 번 뗄 때까지 쏘지 않는다
@@ -76,7 +90,8 @@ namespace Game.Combat
                 _waitForRelease = true;
             }
 
-            if (!_fireAction.action.IsPressed())
+            bool pressed = _botControlled ? _botFiring : _fireAction.action.IsPressed();
+            if (!pressed)
             {
                 _waitForRelease = false;
                 return;
@@ -85,7 +100,8 @@ namespace Game.Combat
             if (place != PlayerPlace.OnPlanet) return; // 우주선 안: 같은 버튼이 상호작용
             if (Time.time < _nextFireTime) return;
             if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return;
-            if (!_aim.TryGetDirection(out float2 direction)) return;
+            float2 direction = _botDirection;
+            if (!_botControlled && !_aim.TryGetDirection(out direction)) return;
 
             _nextFireTime = Time.time + _weapon.FireInterval;
             ushort shotId = _nextShotId++;
@@ -95,7 +111,7 @@ namespace Game.Combat
 
             // 예측: 서버 답을 기다리지 않고 바로 (호스트면 이 탄이 곧 서버의 정답)
             // 우클릭 조준 중이면 융합 시도: 성공 여부는 서버가 정한다. 예측은 일반 탄으로 하고, 융합이 되면 서버가 이 탄을 지운다
-            BoltRequests.Spawn(new BoltSpawn(OwnerClientId, shotId, origin, direction, p.y + _weapon.MuzzleHeight, _params, 0, _weapon.Damage, _skin.EnergyColor));
+            BoltRequests.Spawn(new BoltSpawn(OwnerClientId, shotId, origin, direction, p.y + _weapon.MuzzleHeight, _params, 0, _weapon.Damage, _skin.EnergyColor, _skin.SkinIndex));
             FireServerRpc(shotId, origin, direction, fireTime, _fusionAim.IsAiming);
         }
 
@@ -129,7 +145,7 @@ namespace Game.Combat
             // 클라가 쏜 탄: 서버(호스트) 화면이 곧 서버 시뮬레이션. 호스트가 쏜 탄은 이미 예측 탄으로 있다.
             if (!IsOwner)
                 BoltRequests.Spawn(new BoltSpawn(OwnerClientId, shotId, request.Origin, unitDirection, p.y + _weapon.MuzzleHeight,
-                    _params, FireRules.CatchUpTicks(now, fireTime, _limits.MaxCatchUpSeconds), _weapon.Damage, _skin.EnergyColor));
+                    _params, FireRules.CatchUpTicks(now, fireTime, _limits.MaxCatchUpSeconds), _weapon.Damage, _skin.EnergyColor, _skin.SkinIndex));
 
             // 쏜 사람과 서버를 뺀 모두에게 (2인 게임에서 호스트가 쏘면 클라 1명, 클라가 쏘면 아무도 없음)
             _observerExcludes[0] = OwnerClientId;
@@ -147,7 +163,7 @@ namespace Game.Combat
         {
             int catchUp = FireRules.CatchUpTicks(NetworkManager.ServerTime.Time, fireTime, _limits.MaxCatchUpSeconds);
             BoltRequests.Spawn(new BoltSpawn(OwnerClientId, shotId, origin, direction,
-                transform.position.y + _weapon.MuzzleHeight, _params, catchUp, _weapon.Damage, _skin.EnergyColor));
+                transform.position.y + _weapon.MuzzleHeight, _params, catchUp, _weapon.Damage, _skin.EnergyColor, _skin.SkinIndex));
         }
     }
 }

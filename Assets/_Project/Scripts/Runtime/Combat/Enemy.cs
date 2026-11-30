@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using Unity.Mathematics;
 using Unity.Netcode;
@@ -9,14 +10,26 @@ namespace Game.Combat
     /// 몬스터 한 마리: 체력(서버가 <see cref="Health"/>로 계산, NetworkVariable로 동기화)과 피해 받기.
     /// 체력이 0이 되면 서버가 디스폰한다. 이동은 <see cref="EnemyMover"/>, 맞을 때 연출은 <see cref="EnemyHitFlash"/>.
     /// 에너지탄 표적(<see cref="IBoltTarget"/>): 서버 시뮬레이션에서 맞으면 피해 + 클라에 확인, 클라 시뮬레이션에서 맞으면 예측 연출만.
+    /// 두 색 반응(<see cref="ReactionRules"/>): 맞으면 쏜 사람 색 표식, 다른 색 표식이 있으면 반응 폭발 + 공명 게이지 충전.
     /// 실행: 판정 서버, 체력 표시·표적 등록 모두.
     /// </summary>
     public sealed class Enemy : NetworkBehaviour, IDamageable, IBoltTarget
     {
+        private static readonly List<Enemy> _active = new List<Enemy>();
+
+        /// <summary>이 컴퓨터에 스폰된 몬스터들 (체력 바 등 HUD가 읽는다).</summary>
+        public static IReadOnlyList<Enemy> Active => _active;
+
         [SerializeField] private EnemyData _data;
+        [SerializeField] private ReactionSettings _reaction;
+        [SerializeField] private FusionBlastView _reactionBlastPrefab;
 
         private readonly NetworkVariable<int> _health = new NetworkVariable<int>();
         private Health _serverHealth;
+        // 표식: 색은 모두에게(몸의 고리 표시), 반응 쿨타임은 서버만
+        private readonly NetworkVariable<int> _markColor = new NetworkVariable<int>(ReactionRules.NoColor);
+        private readonly NetworkVariable<double> _markExpiresAt = new NetworkVariable<double>();
+        private ReactionMark _serverMark = ReactionMark.None;
 
         /// <summary>죽음. 디스폰 직전. 실행: 서버.</summary>
         public event Action<Enemy> ServerDied;
@@ -35,6 +48,15 @@ namespace Game.Combat
 
         public EnemyData Data => _data;
         public int CurrentHealth => _health.Value;
+        public int MaxHealth => _data.MaxHealth;
+
+        /// <summary>지금 표식 색(스킨 번호, 없으면 <see cref="ReactionRules.NoColor"/>)과 사라지는 서버 시각. 표시용.</summary>
+        public int MarkColor => _markColor.Value;
+        public double MarkExpiresAt => _markExpiresAt.Value;
+
+        /// <summary>지금 보이는 표식 색 (만료됐으면 <see cref="ReactionRules.NoColor"/>). 표시용, 서버 시각 기준.</summary>
+        public int VisibleMarkColor(double serverTime) =>
+            _markColor.Value != ReactionRules.NoColor && serverTime < _markExpiresAt.Value ? _markColor.Value : ReactionRules.NoColor;
 
         public float2 BoltTargetPosition => new float2(transform.position.x, transform.position.z);
         public float BoltTargetRadius => _data.Radius;
@@ -44,6 +66,7 @@ namespace Game.Combat
         {
             _health.OnValueChanged += HandleHealthChanged;
             BoltTargets.Register(this);
+            _active.Add(this);
             if (!IsServer) return;
             _serverHealth = new Health(_data.MaxHealth);
             _health.Value = _serverHealth.Current;
@@ -53,6 +76,7 @@ namespace Game.Combat
         {
             _health.OnValueChanged -= HandleHealthChanged;
             BoltTargets.Unregister(this);
+            _active.Remove(this);
             if (IsServer) ServerDespawned?.Invoke(this);
         }
 
@@ -66,8 +90,27 @@ namespace Game.Combat
 
             // 확인을 먼저 보낸다: 이 피해로 죽으면 디스폰돼서 RPC를 못 보낸다
             ConfirmHitRpc(hit.Shooter, hit.ShotId, hit.Point);
-            ServerApplyDamage(new DamageInfo(hit.Damage, hit.Shooter, hit.Point));
+
+            ReactionOutcome outcome = ReactionRules.OnHit(ref _serverMark, hit.ColorIndex, NetworkManager.ServerTime.Time, _reaction.ToParams());
+            _markColor.Value = _serverMark.Color;
+            _markExpiresAt.Value = _serverMark.ExpiresAt;
+            if (outcome == ReactionOutcome.Reacted) ServerReact(hit);
+
+            ServerApplyDamage(new DamageInfo(hit.Damage, hit.Shooter, hit.Point)); // 반응 폭발로 이미 죽었으면 무시된다
         }
+
+        // 반응 폭발: 연출 RPC(디스폰 전에) → 게이지 알림 → 주변 피해(이 몬스터 포함)
+        private void ServerReact(in BoltHit hit)
+        {
+            Vector3 center = new Vector3(transform.position.x, hit.Point.y, transform.position.z);
+            ReactionBlastRpc(center);
+            ReactionEvents.RaiseServerReacted(center, hit.Shooter);
+            AreaDamage.ServerApply(BoltTargetPosition, center.y, _reaction.BlastRadius, _reaction.BlastDamage, hit.Shooter);
+        }
+
+        [Rpc(SendTo.Everyone)]
+        private void ReactionBlastRpc(Vector3 center) =>
+            Instantiate(_reactionBlastPrefab, center, Quaternion.identity).Play(_reaction.BlastRadius, _reaction.BlastColor);
 
         // 클라: 서버에서 맞은 탄을 그 자리에서 끝낸다 (예측으로 이미 끝났으면 아무 일 없음)
         [Rpc(SendTo.NotServer)]

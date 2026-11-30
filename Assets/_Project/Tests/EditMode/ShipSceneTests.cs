@@ -86,6 +86,16 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void ResonanceMeter_OnePerSession_Networked()
+        {
+            // 공용 게이지는 세션 동안 상주하는 Ship 씬에 하나 (행성을 오가도 유지)
+            var meters = LevelAssert.FindInScene<Game.Combat.ResonanceMeter>(_scene);
+            Assert.AreEqual(1, meters.Length);
+            Assert.IsNotNull(meters[0].GetComponent<Unity.Netcode.NetworkObject>());
+            Assert.IsNotNull(new UnityEditor.SerializedObject(meters[0]).FindProperty("_settings").objectReferenceValue);
+        }
+
+        [Test]
         public void ExitDoor_IsClickableNetworkObject_AtRoomEdge()
         {
             ShipDoor door = LevelAssert.FindInScene<ShipDoor>(_scene).Single();

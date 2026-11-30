@@ -124,6 +124,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Runtime::Game.Combat.Enemy
   ShowTopMostFoldoutHeaderGroup: 1
   _data: {fileID: 11400000, guid: ea284b094d51c884085e852555d5250d, type: 2}
+  _reaction: {fileID: 11400000, guid: 226057dc42ff1354e948200162ab7be8, type: 2}
+  _reactionBlastPrefab: {fileID: 7301035864858756569, guid: 7b947a3cde58d104392de982a7f73448, type: 3}
 --- !u!114 &7679196005183187442
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -153,6 +155,7 @@ MonoBehaviour:
   - {fileID: 266080790225086734}
   _flashColor: {r: 1, g: 1, b: 1, a: 1}
   _duration: 0.1
+  _confirmWindow: 0.5
 --- !u!1 &7394418606360883411
 GameObject:
   m_ObjectHideFlags: 0

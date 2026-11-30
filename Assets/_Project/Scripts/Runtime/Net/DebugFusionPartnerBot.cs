@@ -14,6 +14,7 @@ namespace Game.Net
     /// 에디터 전용 테스트 봇: MPPM 가상 플레이어(클라이언트)가 융합 동료 역할을 혼자 한다.
     ///   1) 착륙: 문 앞으로 순간이동해 문 상호작용을 요청 (사람이 클릭하는 것과 같은 서버 검증 경로)
     ///   2) 조준: 호스트가 우클릭 조준 중이면, 그 조준선 위 한 점을 겨눠 두 선이 교차하게 만든다
+    ///   3) 사격: 호스트가 조준 중이 아니면 가장 가까운 몬스터를 쏜다 → 호스트도 같은 몬스터를 쏘면 두 색 반응 → 공명 게이지
     /// 봇이 보내는 조준은 사람 입력과 같은 RPC·서버 판정을 지난다. 그래서 2인 경로를 혼자 확인할 수 있다.
     /// 실행: 가상 플레이어(클라이언트)에서만. 메인 에디터·호스트·빌드에서는 아무것도 하지 않는다.
     /// </summary>
@@ -22,6 +23,10 @@ namespace Game.Net
         [SerializeField] private NetworkManager _networkManager;
         [Tooltip("가상 플레이어에서 봇을 켠다")]
         [SerializeField] private bool _enabledOnVirtualPlayers = true;
+        [Tooltip("호스트가 조준 중이 아닐 때 가장 가까운 몬스터를 쏜다 (두 색 반응 확인)")]
+        [SerializeField] private bool _shootEnemies = true;
+        [Tooltip("이 거리 안의 몬스터만 쏜다 (m)")]
+        [SerializeField, Min(1f)] private float _shootRange = 20f;
         [Tooltip("교차를 만들 때 원하는 최소 각도 여유 (도, 판정 최소 각도에 더함)")]
         [SerializeField, Min(0f)] private float _angleMargin = 10f;
         [Tooltip("착륙 요청을 다시 보내는 간격 (초)")]
@@ -56,7 +61,8 @@ namespace Game.Net
                 return;
             }
 
-            AimAtPartnerLine(me, myAim);
+            bool aimingWithPartner = AimAtPartnerLine(me, myAim);
+            ShootNearestEnemy(me, !aimingWithPartner && _shootEnemies);
         }
 
         // 사람처럼 문을 누른다: 문 앞으로 가서 같은 상호작용 RPC (서버가 거리·상태를 다시 확인)
@@ -74,7 +80,7 @@ namespace Game.Net
         }
 
         // 호스트(사람)가 조준 중이면, 그 선 위 한 점을 겨눠 교차를 만든다. 아니면 조준을 푼다.
-        private void AimAtPartnerLine(NetworkObject me, PlayerFusionAim myAim)
+        private bool AimAtPartnerLine(NetworkObject me, PlayerFusionAim myAim)
         {
             PlayerFusionAim partner = null;
             foreach (PlayerFusionAim p in PlayerFusionAim.All)
@@ -83,7 +89,7 @@ namespace Game.Net
             if (partner == null || !partner.TryGetAimLine(out AimLine theirs))
             {
                 myAim.DebugSetBotAim(false, float2.zero);
-                return;
+                return false;
             }
 
             float2 here = new float2(me.transform.position.x, me.transform.position.z);
@@ -97,10 +103,35 @@ namespace Game.Net
                 var mine = new AimLine(here, dir, theirs.Range); // 같은 무기
                 if (FusionRules.TryCross(mine, theirs, minAngle, out _) != FusionRejectReason.None) continue;
                 myAim.DebugSetBotAim(true, dir);
-                return;
+                return true;
             }
             myAim.DebugSetBotAim(false, float2.zero); // 각도가 안 나오는 배치 (거의 일직선)
+            return false;
         }
+
+        // 가장 가까운 몬스터 쪽으로 연사 (표적 목록은 이 컴퓨터가 아는 몬스터 위치)
+        private void ShootNearestEnemy(NetworkObject me, bool allowed)
+        {
+            if (!me.TryGetComponent(out PlayerShooter shooter)) return;
+            float2 here = new float2(me.transform.position.x, me.transform.position.z);
+            float bestSq = _shootRange * _shootRange;
+            bool found = false;
+            float2 best = float2.zero;
+            if (allowed)
+            {
+                foreach (IBoltTarget t in BoltTargets.All)
+                {
+                    if (!t.IsBoltTargetActive) continue;
+                    float d = math.distancesq(t.BoltTargetPosition, here);
+                    if (d >= bestSq) continue;
+                    bestSq = d;
+                    best = t.BoltTargetPosition;
+                    found = true;
+                }
+            }
+            shooter.DebugSetBotFire(found, found ? best - here : float2.zero);
+        }
+
 
         // 봇 플레이어의 융합 설정 (판정 최소 각도). 프리팹 연결을 그대로 읽는다
         private static FusionSettings GetSettings(PlayerFusionAim aim) => aim.Settings;

@@ -31,8 +31,6 @@ namespace Game.Combat
         [Header("교차 판정")]
         [Tooltip("두 조준선 사이 최소 각도 (도). 거의 평행하면 교차점이 멀고 불안정")]
         [SerializeField, Range(1f, 89f)] private float _minCrossAngle = 20f;
-        [Tooltip("융합 후 다시 융합할 수 있을 때까지 (초). 공명 게이지가 생기면 게이지가 대신한다")]
-        [SerializeField, Min(0f)] private float _fusionCooldown = 1.5f;
 
         [Header("합체 구체")]
         [Tooltip("구체 크기 (반지름, m). 탄 두 개를 합친 느낌")]
@@ -49,9 +47,11 @@ namespace Game.Combat
         [Tooltip("구체에서 목표를 찾는 반경 (m)")]
         [SerializeField, Min(1f)] private float _targetSearchRadius = 30f;
 
-        [Header("폭발")]
-        [SerializeField, Min(0.1f)] private float _blastRadius = 3f;
-        [SerializeField, Min(0)] private int _blastDamage = 40;
+        [Header("폭발 (궁극기급)")]
+        [SerializeField, Min(0.1f)] private float _blastRadius = 5f;
+        [SerializeField, Min(0)] private int _blastDamage = 120;
+        [Tooltip("화면 흔들림 세기")]
+        [SerializeField, Min(0f)] private float _shakeForce = 1.2f;
 
         public float AimMoveMultiplier => _aimMoveMultiplier;
         public float LookAheadDistance => _lookAheadDistance;
@@ -61,7 +61,6 @@ namespace Game.Combat
         public float AimSendInterval => 1f / _aimSendRate;
         public float AimStaleSeconds => _aimStaleSeconds;
         public float MinCrossAngle => _minCrossAngle;
-        public float FusionCooldown => _fusionCooldown;
         public float OrbRadius => _orbRadius;
         public float OrbLaunchDelay => _orbLaunchDelay;
         public float HomingSpeed => _homingSpeed;
@@ -70,5 +69,6 @@ namespace Game.Combat
         public float TargetSearchRadius => _targetSearchRadius;
         public float BlastRadius => _blastRadius;
         public int BlastDamage => _blastDamage;
+        public float ShakeForce => _shakeForce;
     }
 }

@@ -20,6 +20,5 @@ MonoBehaviour:
   _aimSendRate: 15
   _aimStaleSeconds: 0.5
   _minCrossAngle: 20
-  _fusionCooldown: 1.5
-  _blastRadius: 3
-  _blastDamage: 40
+  _blastRadius: 5
+  _blastDamage: 120

@@ -48,8 +48,6 @@ namespace Game.Combat
         private float2 _remoteDirection;
         private float _remoteReceivedTime = float.NegativeInfinity;
 
-        // 서버
-        private double _nextFusionTime;
 
         /// <summary>스폰된 모든 플레이어의 융합 조준 (동료 찾기용).</summary>
         public static IReadOnlyList<PlayerFusionAim> All => _all;
@@ -158,7 +156,9 @@ namespace Game.Combat
         private void UpdateCrossPreview()
         {
             bool show = false;
-            if (IsAiming && TryGetAimLine(out AimLine mine))
+            ResonanceMeter meter = ResonanceMeter.Current;
+            bool charged = meter != null && meter.IsFull; // 게이지가 없으면 교차해도 융합이 안 되므로 표시하지 않는다
+            if (charged && IsAiming && TryGetAimLine(out AimLine mine))
             {
                 foreach (PlayerFusionAim other in _all)
                 {
@@ -185,12 +185,17 @@ namespace Game.Combat
         /// <summary>
         /// 서버: 이 플레이어가 조준 중에 쏜 탄으로 융합을 시도한다. 쏜 사람의 선은 발사 요청 값,
         /// 동료의 선은 서버가 받은 최신 조준선. 성공하면 합체 구체를 띄우고 true (그 탄은 일반 탄으로 나가지 않는다).
-        /// 구체는 한 번에 하나: 떠 있는 동안은 융합되지 않는다.
+        /// 공명 게이지가 가득 차 있어야 하고(성공하면 전부 쓴다), 구체는 한 번에 하나.
         /// </summary>
         public bool ServerTryFuse(float2 origin, float2 direction)
         {
-            if (!IsServer || !IsAiming) return false;
-            if (NetworkManager.ServerTime.Time < _nextFusionTime || FusionOrb.Active.Count > 0) return false;
+            if (!IsServer || !IsAiming || FusionOrb.Active.Count > 0) return false;
+            ResonanceMeter meter = ResonanceMeter.Current;
+            if (meter == null || !meter.IsFull)
+            {
+                Debug.Log($"[Fusion] client {OwnerClientId} 융합 불가: 공명 게이지 부족 → 일반 탄");
+                return false;
+            }
 
             var mine = new AimLine(origin, direction, _weapon.Range);
             FusionRejectReason last = FusionRejectReason.PartnerNotAiming;
@@ -200,7 +205,7 @@ namespace Game.Combat
                 last = FusionRules.TryCross(mine, theirs, _settings.MinCrossAngle, out float2 point);
                 if (last != FusionRejectReason.None) continue;
 
-                _nextFusionTime = NetworkManager.ServerTime.Time + _settings.FusionCooldown;
+                if (!meter.ServerTrySpendAll()) return false;
                 SpawnOrb(point, mine, theirs);
                 Debug.Log($"[Fusion] client {OwnerClientId} + {partner.OwnerClientId} → {point}");
                 return true;

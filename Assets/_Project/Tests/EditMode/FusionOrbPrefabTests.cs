@@ -32,7 +32,7 @@ namespace Game.Tests.EditMode
         public void References_AreSet()
         {
             var so = new SerializedObject(_prefab.GetComponent<FusionOrb>());
-            foreach (string field in new[] { "_settings", "_weapon", "_body", "_tracerA", "_tracerB", "_blastPrefab" })
+            foreach (string field in new[] { "_settings", "_weapon", "_body", "_tracerA", "_tracerB", "_blastPrefab", "_shake" })
                 Assert.IsNotNull(so.FindProperty(field).objectReferenceValue, field);
         }
 

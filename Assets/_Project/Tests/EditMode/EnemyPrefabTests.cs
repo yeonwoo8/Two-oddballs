@@ -43,6 +43,15 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void ReactionParts_ReferencesAreSet()
+        {
+            var so = new SerializedObject(_prefab.GetComponent<Enemy>());
+            Assert.IsNotNull(so.FindProperty("_reaction").objectReferenceValue, "_reaction");
+            Assert.IsNotNull(so.FindProperty("_reactionBlastPrefab").objectReferenceValue, "_reactionBlastPrefab");
+            Assert.IsNull(_prefab.transform.Find("MarkRing"), "표식은 머리 위 체력 바의 증표로 (발밑 고리 폐기)");
+        }
+
+        [Test]
         public void NoNavMeshAgent()
         {
             // 이동은 EnemyMover가 직접 한다 (경로만 NavMesh에 묻는다)

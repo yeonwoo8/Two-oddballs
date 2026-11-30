@@ -3,7 +3,8 @@ using UnityEngine;
 namespace Game.Combat
 {
     /// <summary>
-    /// 융합 1단계 임시 폭발 연출: 구가 반경까지 커지며 사라진다. 융합은 드물어서(쿨타임) 풀링하지 않는다.
+    /// 폭발 연출 (반응 폭발, 합체 구체 폭발): 구가 반경까지 커지며 사라진다.
+    /// 반응은 적당 쿨타임, 합체 구체는 게이지가 있어 자주 생기지 않아 풀링하지 않는다 (잦아지면 풀링).
     /// 실행: 각자 로컬.
     /// </summary>
     public sealed class FusionBlastView : MonoBehaviour
@@ -19,8 +20,12 @@ namespace Game.Combat
         private float _startTime;
 
         /// <summary>폭발을 시작한다. 끝나면 스스로 지운다.</summary>
-        public void Play(float radius)
+        public void Play(float radius) => Play(radius, _color);
+
+        /// <summary>색을 정해 폭발 (반응 폭발과 합체 구체 폭발이 같은 연출을 다른 색으로 쓴다).</summary>
+        public void Play(float radius, Color color)
         {
+            _color = color;
             _radius = radius;
             _startTime = Time.time;
             _block = new MaterialPropertyBlock();

@@ -11,7 +11,7 @@ namespace Game.Combat
     ///   Ready:   합체 완료. 잠깐(초안 1.5초) 떠서 힘을 모은다
     ///   Launched: 스스로 출발. 서버가 구체에서 가장 가까운 적을 골라 유도 (적 위치에 의존 → 결정적이지 않아 서버 권한,
     ///            위치는 NetworkTransform으로 동기화). 맞거나 시간이 다 되면 폭발
-    /// 융합은 드물고(한 번에 하나, 쿨타임) 상태가 있어 에너지탄과 달리 네트워크 오브젝트로 둔다.
+    /// 융합은 드물고(한 번에 하나, 공명 게이지) 상태가 있어 에너지탄과 달리 네트워크 오브젝트로 둔다.
     /// 실행: 상태·유도·피해 서버, 표시 모두.
     /// </summary>
     public sealed class FusionOrb : NetworkBehaviour
@@ -24,6 +24,8 @@ namespace Game.Combat
         [SerializeField] private Transform _tracerA;
         [SerializeField] private Transform _tracerB;
         [SerializeField] private FusionBlastView _blastPrefab;
+        [Tooltip("폭발 때 화면 흔들림 (카메라에 CinemachineImpulseListener)")]
+        [SerializeField] private Unity.Cinemachine.CinemachineImpulseSource _shake;
 
         private readonly NetworkVariable<Vector2> _originA = new NetworkVariable<Vector2>();
         private readonly NetworkVariable<Vector2> _originB = new NetworkVariable<Vector2>();
@@ -39,7 +41,6 @@ namespace Game.Combat
         private IBoltTarget _target;
         private readonly List<IBoltTarget> _candidates = new List<IBoltTarget>();
         private readonly List<float2> _candidatePositions = new List<float2>();
-        private readonly List<IBoltTarget> _blastTargets = new List<IBoltTarget>();
 
         /// <summary>지금 떠 있는 구체들 (보통 0~1개).</summary>
         public static IReadOnlyList<FusionOrb> Active => _active;
@@ -127,22 +128,18 @@ namespace Game.Combat
 
         private void Explode(float2 point)
         {
-            _blastTargets.Clear();
-            _blastTargets.AddRange(BoltTargets.All); // 피해로 죽으면 목록이 바뀌므로 복사해서 돈다
-            Vector3 center = new Vector3(point.x, transform.position.y, point.y);
-            foreach (IBoltTarget target in _blastTargets)
-            {
-                if (!target.IsBoltTargetActive || !(target is IDamageable damageable)) continue;
-                float reach = _settings.BlastRadius + target.BoltTargetRadius;
-                if (math.distancesq(target.BoltTargetPosition, point) > reach * reach) continue;
-                damageable.ServerApplyDamage(new DamageInfo(_settings.BlastDamage, OwnerClientId, center));
-            }
-            BlastRpc(center); // 디스폰 전에 보낸다
+            AreaDamage.ServerApply(point, transform.position.y, _settings.BlastRadius, _settings.BlastDamage, OwnerClientId);
+            BlastRpc(new Vector3(point.x, transform.position.y, point.y)); // 디스폰 전에 보낸다
             NetworkObject.Despawn(destroy: true);
         }
 
+        // 궁극기급 폭발: 크게 터지고 화면이 흔들린다 (각자 로컬)
         [Rpc(SendTo.Everyone)]
-        private void BlastRpc(Vector3 center) => Instantiate(_blastPrefab, center, Quaternion.identity).Play(_settings.BlastRadius);
+        private void BlastRpc(Vector3 center)
+        {
+            Instantiate(_blastPrefab, center, Quaternion.identity).Play(_settings.BlastRadius);
+            if (_shake != null) _shake.GenerateImpulseWithForce(_settings.ShakeForce);
+        }
 
         // 단계별 겉모습: 날아오는 두 탄 → 합체 구체(사라지기 직전 깜빡임) → 유도 중 구체
         private void UpdateView()

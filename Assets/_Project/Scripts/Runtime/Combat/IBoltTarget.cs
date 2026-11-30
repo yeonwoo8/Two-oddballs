@@ -10,10 +10,13 @@ namespace Game.Combat
         public readonly ulong Shooter;
         public readonly ushort ShotId;
         public readonly int Damage;
+        /// <summary>반응 색 = 쏜 사람의 스킨 번호.</summary>
+        public readonly int ColorIndex;
         public readonly Vector3 Point;
 
-        public BoltHit(ulong shooter, ushort shotId, int damage, Vector3 point)
+        public BoltHit(ulong shooter, ushort shotId, int damage, int colorIndex, Vector3 point)
         {
+            ColorIndex = colorIndex;
             Shooter = shooter;
             ShotId = shotId;
             Damage = damage;
