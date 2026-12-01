@@ -9,12 +9,11 @@ namespace Game.Combat
 {
     /// <summary>
     /// 우클릭(누르고 있기) 융합 조준.
-    ///   소유자: 조준 중 느려짐(<see cref="IMoveSpeedModifier"/>), 내 조준선, 동료 조준선과의 교차 미리보기,
+    ///   소유자: 조준 중 느려짐(<see cref="IMoveSpeedModifier"/>), 내 조준선, 교차점 고리
+    ///           (빈 고리 = 내 화면 계산, 채운 고리 = 서버 승인 <see cref="FusionCoordinator"/>),
     ///           조준 시작/끝(Reliable)과 방향(초당 15회, Unreliable, 2바이트)을 다른 컴퓨터에 보낸다.
-    ///   다른 컴퓨터: 받은 방향으로 동료 조준선을 그린다. 표시용이며 판정 근거가 아니다.
-    ///   서버: 쏜 사람의 발사 요청 + 서버가 받은 동료의 최신 조준선으로 교차 판정(<see cref="FusionRules"/>),
-    ///         성공하면 교차점에 합체 구체(<see cref="FusionOrb"/>)를 띄운다.
-    /// 실행: 입력·미리보기 소유자, 표시 모두, 판정 서버.
+    ///   다른 컴퓨터: 받은 방향으로 동료 조준선을 그린다. 서버는 이 입력으로 교차를 승인한다(판정은 Coordinator).
+    /// 실행: 입력·고리 표시 소유자, 조준선 표시 모두.
     /// </summary>
     [RequireComponent(typeof(PlayerLocation), typeof(PlayerAim))]
     public sealed class PlayerFusionAim : NetworkBehaviour, IMoveSpeedModifier
@@ -27,9 +26,10 @@ namespace Game.Combat
         [Tooltip("융합 조준 버튼 (Player/FusionAim, 우클릭)")]
         [SerializeField] private InputActionReference _aimAction;
         [SerializeField] private LineRenderer _line;
-        [Tooltip("두 조준선이 만나는 자리 표시 (소유자 화면)")]
-        [SerializeField] private Transform _crossMarker;
-        [SerializeField] private FusionOrb _orbPrefab;
+        [Tooltip("교차점 고리: 빈 고리 = 내 화면 계산, 채운 고리 = 서버 승인")]
+        [SerializeField] private FusionRingView _ring;
+        [Tooltip("승인 순간 효과음 (없으면 소리 없이)")]
+        [SerializeField] private AudioSource _approvedSound;
 
         private PlayerLocation _location;
         private PlayerAim _aim;
@@ -73,7 +73,6 @@ namespace Game.Combat
             _line.positionCount = 2;
             _line.widthMultiplier = _settings.AimLineWidth;
             _line.enabled = false;
-            _crossMarker.gameObject.SetActive(false);
             enabled = false;
         }
 
@@ -90,7 +89,7 @@ namespace Game.Combat
             enabled = false;
             IsAiming = false;
             _line.enabled = false;
-            _crossMarker.gameObject.SetActive(false);
+            _ring.Show(FusionRingState.Hidden, Vector3.zero);
         }
 
         private void Update()
@@ -152,24 +151,50 @@ namespace Game.Combat
             AimDirection = _remoteDirection;
         }
 
-        // 내 조준선과 동료 조준선이 만나면 그 자리를 보여 준다 (서버와 같은 계산)
+        // 교차점 고리: 서버 승인이 있으면 채운 고리(확정), 없으면 내 화면 계산으로 빈 고리(예측).
+        // "채운 고리가 보이면 반드시 융합"이 되도록 채움은 서버 값만 쓴다.
         private void UpdateCrossPreview()
         {
-            bool show = false;
-            ResonanceMeter meter = ResonanceMeter.Current;
-            bool charged = meter != null && meter.IsFull; // 게이지가 없으면 교차해도 융합이 안 되므로 표시하지 않는다
-            if (charged && IsAiming && TryGetAimLine(out AimLine mine))
+            float height = transform.position.y + _weapon.MuzzleHeight;
+            FusionRingState state = FusionRingState.Hidden;
+            float2 at = float2.zero;
+
+            FusionCoordinator coordinator = FusionCoordinator.Current;
+            if (IsAiming && coordinator != null && coordinator.TryGetApproval(out _, out float2 approved))
+            {
+                state = FusionRingState.Filled;
+                at = approved;
+            }
+            else if (IsAiming && IsCharged() && TryGetAimLine(out AimLine mine))
             {
                 foreach (PlayerFusionAim other in _all)
                 {
                     if (other == this || !other.TryGetAimLine(out AimLine theirs)) continue;
-                    if (FusionRules.TryCross(mine, theirs, _settings.MinCrossAngle, out float2 point) != FusionRejectReason.None) continue;
-                    _crossMarker.position = new Vector3(point.x, transform.position.y + _weapon.MuzzleHeight, point.y);
-                    show = true;
+                    if (FusionRules.TryCross(mine, theirs, _settings.MinCrossAngle, out at) != FusionRejectReason.None) continue;
+                    state = FusionRingState.Empty;
                     break;
                 }
             }
-            if (_crossMarker.gameObject.activeSelf != show) _crossMarker.gameObject.SetActive(show);
+
+            if (state == FusionRingState.Filled && _ring.State != FusionRingState.Filled && _approvedSound != null) _approvedSound.Play();
+            _ring.Show(state, new Vector3(at.x, height, at.y));
+        }
+
+        // 공명이 가득 차지 않으면 교차해도 융합이 안 되므로 빈 고리도 보이지 않는다
+        private static bool IsCharged()
+        {
+            ResonanceMeter meter = ResonanceMeter.Current;
+            return meter != null && meter.IsFull;
+        }
+
+        /// <summary>
+        /// 소유자: 좌클릭에 실을 승인 번호 (조준 중이고 서버 승인이 있을 때). 없으면 0 → 일반 탄.
+        /// 쏘는 쪽(<see cref="PlayerShooter"/>)은 새로 누른 클릭에만 이 값을 싣는다 (연사 중 승인이 들어와도 게이지를 날리지 않게).
+        /// </summary>
+        public uint ApprovalIdForFire()
+        {
+            FusionCoordinator coordinator = FusionCoordinator.Current;
+            return IsAiming && coordinator != null && coordinator.TryGetApproval(out uint id, out _) ? id : 0u;
         }
 
         /// <summary>지금 조준선 (이 컴퓨터가 아는 값). 조준 중이 아니면 false.</summary>
@@ -180,47 +205,6 @@ namespace Game.Combat
             Vector3 p = transform.position;
             line = new AimLine(new float2(p.x, p.z) + AimDirection * _weapon.MuzzleDistance, AimDirection, _weapon.Range);
             return true;
-        }
-
-        /// <summary>
-        /// 서버: 이 플레이어가 조준 중에 쏜 탄으로 융합을 시도한다. 쏜 사람의 선은 발사 요청 값,
-        /// 동료의 선은 서버가 받은 최신 조준선. 성공하면 합체 구체를 띄우고 true (그 탄은 일반 탄으로 나가지 않는다).
-        /// 공명 게이지가 가득 차 있어야 하고(성공하면 전부 쓴다), 구체는 한 번에 하나.
-        /// </summary>
-        public bool ServerTryFuse(float2 origin, float2 direction)
-        {
-            if (!IsServer || !IsAiming || FusionOrb.Active.Count > 0) return false;
-            ResonanceMeter meter = ResonanceMeter.Current;
-            if (meter == null || !meter.IsFull)
-            {
-                Debug.Log($"[Fusion] client {OwnerClientId} 융합 불가: 공명 게이지 부족 → 일반 탄");
-                return false;
-            }
-
-            var mine = new AimLine(origin, direction, _weapon.Range);
-            FusionRejectReason last = FusionRejectReason.PartnerNotAiming;
-            foreach (PlayerFusionAim partner in _all)
-            {
-                if (partner == this || !partner.TryGetAimLine(out AimLine theirs)) continue;
-                last = FusionRules.TryCross(mine, theirs, _settings.MinCrossAngle, out float2 point);
-                if (last != FusionRejectReason.None) continue;
-
-                if (!meter.ServerTrySpendAll()) return false;
-                SpawnOrb(point, mine, theirs);
-                Debug.Log($"[Fusion] client {OwnerClientId} + {partner.OwnerClientId} → {point}");
-                return true;
-            }
-            Debug.Log($"[Fusion] client {OwnerClientId} 융합 실패: {last} → 일반 탄");
-            return false;
-        }
-
-        // 서버: 교차점에 합체 구체. 두 탄은 각자 총구에서 출발해 날아온다 (모두 같은 시각으로 그린다)
-        private void SpawnOrb(float2 point, in AimLine mine, in AimLine theirs)
-        {
-            Vector3 position = new Vector3(point.x, transform.position.y + _weapon.MuzzleHeight, point.y);
-            FusionOrb orb = Instantiate(_orbPrefab, position, Quaternion.identity);
-            orb.ServerInit(mine.Origin, theirs.Origin, mine.Direction + theirs.Direction, NetworkManager.ServerTime.Time);
-            orb.NetworkObject.Spawn(destroyWithScene: true); // 활성 씬(행성)에 생겨 행성을 떠나면 함께 사라진다
         }
 
         // 조준선 색 = 이 플레이어의 스킨 에너지 색 (Pip 분홍, Bloop 초록). 내 화면이든 동료 화면이든 같은 사람은 같은 색.

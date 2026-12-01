@@ -57,7 +57,7 @@ namespace Game.Tests.EditMode
             var aim = _prefab.GetComponent<Game.Combat.PlayerFusionAim>();
             Assert.IsNotNull(aim);
             var so = new SerializedObject(aim);
-            foreach (string field in new[] { "_settings", "_weapon", "_aimAction", "_line", "_crossMarker", "_orbPrefab" })
+            foreach (string field in new[] { "_settings", "_weapon", "_aimAction", "_line", "_ring" })
                 Assert.IsNotNull(so.FindProperty(field).objectReferenceValue, field);
         }
 

@@ -32,6 +32,8 @@ namespace Game.Combat
         private PlayerSkin _skin;
         private bool _botControlled;
         private bool _botFiring;
+        // 새로 누른 좌클릭: 연사 간격 때문에 그 프레임에 못 쏴도 다음 발사까지 기억한다 (융합은 새 클릭으로만)
+        private bool _freshPress;
         private float2 _botDirection;
         private BoltParams _params;
         private FireLimits _limits;
@@ -91,9 +93,11 @@ namespace Game.Combat
             }
 
             bool pressed = _botControlled ? _botFiring : _fireAction.action.IsPressed();
+            if (!_botControlled && _fireAction.action.WasPressedThisFrame()) _freshPress = true;
             if (!pressed)
             {
                 _waitForRelease = false;
+                _freshPress = false;
                 return;
             }
             if (_waitForRelease) return;
@@ -112,12 +116,15 @@ namespace Game.Combat
             // 예측: 서버 답을 기다리지 않고 바로 (호스트면 이 탄이 곧 서버의 정답)
             // 우클릭 조준 중이면 융합 시도: 성공 여부는 서버가 정한다. 예측은 일반 탄으로 하고, 융합이 되면 서버가 이 탄을 지운다
             BoltRequests.Spawn(new BoltSpawn(OwnerClientId, shotId, origin, direction, p.y + _weapon.MuzzleHeight, _params, 0, _weapon.Damage, _skin.EnergyColor, _skin.SkinIndex));
-            FireServerRpc(shotId, origin, direction, fireTime, _fusionAim.IsAiming);
+            // 융합은 승인이 뜬 뒤 "새로 누른" 좌클릭으로만: 누르고 있던 연사는 계속 일반 탄 (무심코 게이지를 날리지 않게)
+            uint approvalId = _freshPress ? _fusionAim.ApprovalIdForFire() : 0u;
+            _freshPress = false;
+            FireServerRpc(shotId, origin, direction, fireTime, approvalId);
         }
 
         // 서버: 발사 검증 후 다른 클라에 알린다
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
-        private void FireServerRpc(ushort shotId, Vector2 origin, Vector2 direction, double fireTime, bool fusionAttempt)
+        private void FireServerRpc(ushort shotId, Vector2 origin, Vector2 direction, double fireTime, uint fusionApprovalId)
         {
             var request = new FireRequest(origin, direction, fireTime);
             double now = NetworkManager.ServerTime.Time;
@@ -135,8 +142,10 @@ namespace Game.Combat
             _lastAcceptedFireTime = fireTime;
             float2 unitDirection = math.normalize(request.Direction);
 
-            // 융합 성공: 이 탄은 교차점 폭발로 바뀐다 → 쏜 사람의 예측 탄을 지우고 다른 클라에는 알리지 않는다
-            if (fusionAttempt && _fusionAim.ServerTryFuse(request.Origin, unitDirection))
+            // 승인 번호가 실려 오면 융합 시도 (판단은 FusionCoordinator 한 곳, 같은 번호는 한 번만).
+            // 성공하면 이 탄은 합체 구체가 된다 → 쏜 사람의 예측 탄을 지우고 다른 클라에는 알리지 않는다
+            FusionCoordinator coordinator = FusionCoordinator.Current;
+            if (fusionApprovalId != 0 && coordinator != null && coordinator.ServerTryConsume(fusionApprovalId, OwnerClientId))
             {
                 RejectFireRpc(shotId);
                 return;

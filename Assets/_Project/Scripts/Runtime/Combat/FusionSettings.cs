@@ -31,6 +31,12 @@ namespace Game.Combat
         [Header("교차 판정")]
         [Tooltip("두 조준선 사이 최소 각도 (도). 거의 평행하면 교차점이 멀고 불안정")]
         [SerializeField, Range(1f, 89f)] private float _minCrossAngle = 20f;
+        [Tooltip("서버가 교차를 다시 확인하는 간격 (초). 조준 입력 전송(초당 15회)과 비슷하게")]
+        [SerializeField, Range(0.02f, 0.2f)] private float _approvalInterval = 0.05f;
+        [Tooltip("교차가 잠깐 깨져도 승인을 유지하는 시간 (초). 손 떨림에 끊기지 않게")]
+        [SerializeField, Range(0f, 0.5f)] private float _approvalHoldSeconds = 0.15f;
+        [Tooltip("교차점이 이만큼 넘게 움직일 때만 다시 보낸다 (m)")]
+        [SerializeField, Min(0.01f)] private float _approvalPointEpsilon = 0.1f;
 
         [Header("합체 구체")]
         [Tooltip("구체 크기 (반지름, m). 탄 두 개를 합친 느낌")]
@@ -61,6 +67,9 @@ namespace Game.Combat
         public float AimSendInterval => 1f / _aimSendRate;
         public float AimStaleSeconds => _aimStaleSeconds;
         public float MinCrossAngle => _minCrossAngle;
+        public float ApprovalInterval => _approvalInterval;
+        public float ApprovalHoldSeconds => _approvalHoldSeconds;
+        public float ApprovalPointEpsilon => _approvalPointEpsilon;
         public float OrbRadius => _orbRadius;
         public float OrbLaunchDelay => _orbLaunchDelay;
         public float HomingSpeed => _homingSpeed;

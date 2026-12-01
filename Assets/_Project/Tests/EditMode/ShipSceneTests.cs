@@ -86,6 +86,18 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void FusionCoordinator_OnePerSession_Networked()
+        {
+            // 융합 승인은 한 곳에서: 세션 동안 상주하는 Ship 씬에 하나
+            var coordinators = LevelAssert.FindInScene<Game.Combat.FusionCoordinator>(_scene);
+            Assert.AreEqual(1, coordinators.Length);
+            Assert.IsNotNull(coordinators[0].GetComponent<Unity.Netcode.NetworkObject>());
+            var so = new UnityEditor.SerializedObject(coordinators[0]);
+            foreach (string field in new[] { "_settings", "_weapon", "_orbPrefab" })
+                Assert.IsNotNull(so.FindProperty(field).objectReferenceValue, field);
+        }
+
+        [Test]
         public void ResonanceMeter_OnePerSession_Networked()
         {
             // 공용 게이지는 세션 동안 상주하는 Ship 씬에 하나 (행성을 오가도 유지)
