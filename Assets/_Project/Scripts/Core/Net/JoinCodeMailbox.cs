@@ -1,6 +1,8 @@
 using System;
 using System.Globalization;
 using System.IO;
+using System.Text;
+using System.Threading;
 
 namespace Game.Net
 {
@@ -20,15 +22,37 @@ namespace Game.Net
 
         public string FilePath => _filePath;
 
-        /// <summary>호스트가 코드를 올린다. 같은 파일을 덮어쓴다.</summary>
-        public void Publish(string code, DateTime writtenAtUtc)
+        private const int PublishAttempts = 3;
+        private const int PublishRetryDelayMs = 30;
+
+        /// <summary>
+        /// 호스트가 코드를 올린다 (같은 파일을 제자리에서 덮어쓴다). 실패하면 false — 예외를 던지지 않는다.
+        /// 예전에는 "임시 파일 → 기존 파일 삭제 → 이름 바꾸기"였는데, 윈도우는 다른 인스턴스가 읽는 중인 파일을 지울 수 없어
+        /// 그 순간 예외로 게시가 통째로 실패했다. 지금은 지우지 않고 덮어쓰며, 읽는 쪽도 쓰기를 막지 않는 공유 모드로 연다.
+        /// 덮어쓰는 도중 읽힌 반쪽 내용은 <see cref="TryParse"/>가 걸러내고 다음 폴링에서 다시 읽는다.
+        /// </summary>
+        public bool Publish(string code, DateTime writtenAtUtc)
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(_filePath));
-            // 쓰는 도중 읽히지 않게 임시 파일에 쓰고 교체
-            string temp = _filePath + ".tmp";
-            File.WriteAllText(temp, Format(code, writtenAtUtc));
-            if (File.Exists(_filePath)) File.Delete(_filePath);
-            File.Move(temp, _filePath);
+            byte[] bytes = Encoding.UTF8.GetBytes(Format(code, writtenAtUtc));
+            for (int attempt = 0; attempt < PublishAttempts; attempt++)
+            {
+                try
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(_filePath));
+                    using (var stream = new FileStream(_filePath, FileMode.Create, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete))
+                        stream.Write(bytes, 0, bytes.Length);
+                    return true;
+                }
+                catch (IOException)
+                {
+                    if (attempt < PublishAttempts - 1) Thread.Sleep(PublishRetryDelayMs); // 디버그 전용, 아주 짧게
+                }
+                catch (UnauthorizedAccessException)
+                {
+                    return false;
+                }
+            }
+            return false;
         }
 
         /// <summary>notBeforeUtc보다 늦게(초과) 쓰인 유효한 코드가 있으면 true.</summary>
@@ -41,11 +65,18 @@ namespace Game.Net
             string content;
             try
             {
-                content = File.ReadAllText(_filePath);
+                // 호스트의 덮어쓰기를 막지 않는 공유 모드로 읽는다
+                using (var stream = new FileStream(_filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                using (var reader = new StreamReader(stream, Encoding.UTF8))
+                    content = reader.ReadToEnd();
             }
             catch (IOException)
             {
                 return false; // 호스트가 쓰는 중. 다음 폴링에서 다시 읽는다.
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return false;
             }
 
             return TryParse(content, notBeforeUtc, out code, out writtenAtUtc);

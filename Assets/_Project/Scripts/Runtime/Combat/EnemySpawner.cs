@@ -85,14 +85,11 @@ namespace Game.Combat
             _nextSpawnTime = math.max(_nextSpawnTime, Time.timeAsDouble + _spawnInterval);
         }
 
-        private bool AnyPlayerOnPlanet()
+        // 매 프레임 불리므로 GetComponent 없이 캐싱된 플레이어 목록을 읽는다
+        private static bool AnyPlayerOnPlanet()
         {
-            foreach (NetworkClient client in NetworkManager.ConnectedClientsList)
-            {
-                if (client.PlayerObject == null) continue;
-                if (client.PlayerObject.TryGetComponent(out PlayerLocation location) && location.Place == PlayerPlace.OnPlanet)
-                    return true;
-            }
+            foreach (PlayerAvatar player in PlayerAvatar.All)
+                if (player.Location.Place == PlayerPlace.OnPlanet) return true;
             return false;
         }
     }

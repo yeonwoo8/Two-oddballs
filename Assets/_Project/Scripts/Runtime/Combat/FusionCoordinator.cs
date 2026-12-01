@@ -119,35 +119,45 @@ namespace Game.Combat
         }
 
         /// <summary>
-        /// 서버: 승인 번호로 온 발사 요청. 번호가 살아 있으면 한 번만 소모해 공명을 쓰고 구체를 만든다.
-        /// 실패(지난 번호, 이미 쓴 번호, 게이지 부족)면 false → 호출한 쪽이 일반 탄으로 처리.
+        /// 서버: 승인 번호로 온 발사 요청. 실패(지난·이미 쓴 번호, 승인받지 않은 사람, 조준 해제, 게이지 부족, 구체가 이미 있음)면
+        /// 아무 상태도 바꾸지 않고 false → 호출한 쪽이 일반 탄으로 처리.
+        /// 확인을 모두 먼저 하고 통과했을 때만 번호 소모·공명 사용·구체 생성을 한꺼번에 한다
+        /// (예전엔 번호부터 소모해, 뒤 확인이 실패하면 고리만 사라지고 구체는 안 생길 수 있었다).
         /// </summary>
-        public bool ServerTryConsume(uint approvalId, ulong requesterClientId)
+        public bool ServerTryConsume(uint approvalId, PlayerFusionAim shooter)
         {
-            if (!IsServer) return false;
-            if (!FusionApprovalRules.TryConsume(ref _approval, approvalId))
-            {
-                Debug.Log($"[Fusion] client {requesterClientId} 승인 #{approvalId} 무효(지났거나 이미 씀) → 일반 탄");
-                return false;
-            }
-            Publish(); // 승인 사라짐 → 두 화면의 고리도 비움
+            if (!IsServer || shooter == null) return false;
+            ulong requester = shooter.OwnerClientId;
 
             ResonanceMeter meter = ResonanceMeter.Current;
-            if (meter == null || !meter.ServerTrySpendAll()) return false;
+            FusionFireReject reject = FusionApprovalRules.CheckFire(_approval, approvalId,
+                shooterIsApproved: shooter == _approvedA || shooter == _approvedB,
+                shooterIsAiming: shooter.IsAiming,
+                gaugeFull: meter != null && meter.IsFull,
+                orbActive: FusionOrb.Active.Count > 0);
+            if (reject != FusionFireReject.None)
+            {
+                Debug.Log($"[Fusion] client {requester} 승인 #{approvalId} 거부: {reject} → 일반 탄");
+                return false;
+            }
 
-            SpawnOrb(_approval.Point);
-            Debug.Log($"[Fusion] client {requesterClientId} 승인 #{approvalId} 사용 → 구체 {_approval.Point}");
+            // 여기부터는 실패하지 않는다
+            FusionApprovalRules.TryConsume(ref _approval, approvalId);
+            meter.ServerTrySpendAll();
+            Publish(); // 승인 사라짐 → 두 화면의 고리도 비움
+            SpawnOrb(_approval.Point, requester);
+            Debug.Log($"[Fusion] client {requester} 승인 #{approvalId} 사용 → 구체 {_approval.Point}");
             return true;
         }
 
         // 교차점에 합체 구체. 두 탄은 승인된 두 사람의 총구에서 날아온다
-        private void SpawnOrb(float2 point)
+        private void SpawnOrb(float2 point, ulong fuserClientId)
         {
             float2 originA = Muzzle(_approvedA, point);
             float2 originB = Muzzle(_approvedB, point);
             float height = (_approvedA != null ? _approvedA.transform.position.y : 0f) + _weapon.MuzzleHeight;
             FusionOrb orb = Instantiate(_orbPrefab, new Vector3(point.x, height, point.y), Quaternion.identity);
-            orb.ServerInit(originA, originB, (point - originA) + (point - originB), NetworkManager.ServerTime.Time);
+            orb.ServerInit(originA, originB, (point - originA) + (point - originB), NetworkManager.ServerTime.Time, fuserClientId);
             orb.NetworkObject.Spawn(destroyWithScene: true); // 활성 씬(행성)에 생겨 행성을 떠나면 함께 사라진다
         }
 

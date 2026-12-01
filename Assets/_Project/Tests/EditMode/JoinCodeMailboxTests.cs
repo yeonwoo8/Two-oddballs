@@ -87,6 +87,29 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void Publish_WhileAnotherInstanceIsReading_Succeeds()
+        {
+            // 윈도우: 클라가 파일을 열고 읽는 순간 호스트가 게시해도 예외 없이 성공해야 한다 (예전엔 삭제에서 실패)
+            Assert.IsTrue(_mailbox.Publish("AAAAAA", T0));
+            using (new FileStream(_mailbox.FilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            {
+                Assert.IsTrue(_mailbox.Publish("BBBBBB", T0.AddSeconds(5)), "읽는 중에도 덮어쓰기");
+            }
+            Assert.IsTrue(_mailbox.TryRead(T0, out string code, out _));
+            Assert.AreEqual("BBBBBB", code);
+        }
+
+        [Test]
+        public void Read_WhileHostIsWriting_DoesNotThrow()
+        {
+            Assert.IsTrue(_mailbox.Publish("AAAAAA", T0));
+            using (new FileStream(_mailbox.FilePath, FileMode.Open, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete))
+            {
+                Assert.DoesNotThrow(() => _mailbox.TryRead(DateTime.MinValue, out _, out _));
+            }
+        }
+
+        [Test]
         public void TryParse_NormalizesLowercaseAndCrLf()
         {
             string content = "abc123\r\n" + T0.Ticks;

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -11,6 +12,14 @@ namespace Game.Player
     /// </summary>
     public sealed class PlayerAvatar : NetworkBehaviour
     {
+        private static readonly List<PlayerAvatar> _all = new List<PlayerAvatar>();
+
+        /// <summary>
+        /// 이 컴퓨터에 스폰된 모든 플레이어 (서버에서는 접속한 전원). 위치 상태(<see cref="Location"/>)가 캐싱돼 있어
+        /// 매 프레임 플레이어를 훑는 코드가 GetComponent 없이 읽을 수 있다.
+        /// </summary>
+        public static IReadOnlyList<PlayerAvatar> All => _all;
+
         /// <summary>이 클라이언트가 조종하는 플레이어가 스폰됨.</summary>
         public static event Action<PlayerAvatar> LocalPlayerSpawned;
         /// <summary>이 클라이언트가 조종하는 플레이어가 사라짐.</summary>
@@ -30,12 +39,14 @@ namespace Game.Player
 
         public override void OnNetworkSpawn()
         {
+            _all.Add(this);
             Debug.Log($"[PlayerAvatar] spawn owner={OwnerClientId} isOwner={IsOwner} scene={gameObject.scene.name}");
             if (IsOwner) LocalPlayerSpawned?.Invoke(this);
         }
 
         public override void OnNetworkDespawn()
         {
+            _all.Remove(this);
             if (IsOwner) LocalPlayerDespawned?.Invoke(this);
         }
     }

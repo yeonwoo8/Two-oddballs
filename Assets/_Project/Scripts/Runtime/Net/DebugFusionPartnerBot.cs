@@ -38,6 +38,13 @@ namespace Game.Net
         private float _nextLandTime;
         private FusionSettings _settings;
 
+        // 내 플레이어의 컴포넌트는 플레이어가 바뀔 때만 다시 찾는다 (매 프레임 GetComponent 금지)
+        private NetworkObject _me;
+        private PlayerFusionAim _myAim;
+        private PlayerAvatar _avatar;
+        private PlayerInteractor _interactor;
+        private PlayerShooter _shooter;
+
         private void Start()
         {
 #if UNITY_EDITOR
@@ -52,17 +59,27 @@ namespace Game.Net
             if (_networkManager == null || !_networkManager.IsClient || _networkManager.IsServer) return;
             NetworkObject me = _networkManager.LocalClient?.PlayerObject;
             if (me == null) return;
-            if (!me.TryGetComponent(out PlayerFusionAim myAim) || !me.TryGetComponent(out PlayerAvatar avatar)) return;
-            if (_settings == null) _settings = GetSettings(myAim);
+            if (me != _me) CacheParts(me);
+            if (_myAim == null || _avatar == null) return;
 
-            if (avatar.Location.Place == PlayerPlace.InShip)
+            if (_avatar.Location.Place == PlayerPlace.InShip)
             {
-                TryLand(me, avatar);
+                TryLand(me, _avatar);
                 return;
             }
 
-            bool aimingWithPartner = AimAtPartnerLine(me, myAim);
+            bool aimingWithPartner = AimAtPartnerLine(me, _myAim);
             ShootNearestEnemy(me, !aimingWithPartner && _shootEnemies);
+        }
+
+        private void CacheParts(NetworkObject me)
+        {
+            _me = me;
+            _myAim = me.GetComponent<PlayerFusionAim>();
+            _avatar = me.GetComponent<PlayerAvatar>();
+            _interactor = me.GetComponent<PlayerInteractor>();
+            _shooter = me.GetComponent<PlayerShooter>();
+            _settings = _myAim != null ? _myAim.Settings : null;
         }
 
         // 사람처럼 문을 누른다: 문 앞으로 가서 같은 상호작용 RPC (서버가 거리·상태를 다시 확인)
@@ -72,7 +89,8 @@ namespace Game.Net
             _nextLandTime = Time.time + _landRetrySeconds;
 
             ShipDoor door = FindFirstObjectByType<ShipDoor>();
-            if (door == null || !me.TryGetComponent(out PlayerInteractor interactor)) return;
+            if (door == null || _interactor == null) return;
+            PlayerInteractor interactor = _interactor;
             Vector3 p = door.DoorPoint.position;
             avatar.Movement.Warp(new Vector3(p.x, me.transform.position.y, p.z), me.transform.rotation);
             interactor.RequestInteractRpc(door.NetworkObject);
@@ -112,7 +130,8 @@ namespace Game.Net
         // 가장 가까운 몬스터 쪽으로 연사 (표적 목록은 이 컴퓨터가 아는 몬스터 위치)
         private void ShootNearestEnemy(NetworkObject me, bool allowed)
         {
-            if (!me.TryGetComponent(out PlayerShooter shooter)) return;
+            if (_shooter == null) return;
+            PlayerShooter shooter = _shooter;
             float2 here = new float2(me.transform.position.x, me.transform.position.z);
             float bestSq = _shootRange * _shootRange;
             bool found = false;
@@ -133,7 +152,5 @@ namespace Game.Net
         }
 
 
-        // 봇 플레이어의 융합 설정 (판정 최소 각도). 프리팹 연결을 그대로 읽는다
-        private static FusionSettings GetSettings(PlayerFusionAim aim) => aim.Settings;
     }
 }

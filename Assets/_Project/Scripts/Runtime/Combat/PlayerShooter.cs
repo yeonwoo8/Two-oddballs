@@ -145,7 +145,7 @@ namespace Game.Combat
             // 승인 번호가 실려 오면 융합 시도 (판단은 FusionCoordinator 한 곳, 같은 번호는 한 번만).
             // 성공하면 이 탄은 합체 구체가 된다 → 쏜 사람의 예측 탄을 지우고 다른 클라에는 알리지 않는다
             FusionCoordinator coordinator = FusionCoordinator.Current;
-            if (fusionApprovalId != 0 && coordinator != null && coordinator.ServerTryConsume(fusionApprovalId, OwnerClientId))
+            if (fusionApprovalId != 0 && coordinator != null && coordinator.ServerTryConsume(fusionApprovalId, _fusionAim))
             {
                 RejectFireRpc(shotId);
                 return;

@@ -14,6 +14,17 @@ namespace Game.Combat
         public bool Active;
     }
 
+    /// <summary>승인 번호로 온 융합 발사를 거절하는 이유.</summary>
+    public enum FusionFireReject : byte
+    {
+        None,
+        InvalidId,      // 지났거나 이미 쓴 번호
+        NotApproved,    // 승인받은 두 사람이 아님
+        NotAiming,      // 조준을 풀었음
+        GaugeNotFull,   // 공명 게이지 부족
+        OrbActive,      // 구체가 이미 떠 있음
+    }
+
     /// <summary>
     /// 융합 승인 규칙. 서버가 조준 입력으로 교차·사거리·공명을 계속 확인해 승인을 주고, 발사 요청은 그 번호로만 받는다.
     ///   - 조건이 새로 맞으면 새 번호 (같은 승인 안에서는 번호 유지, 교차점만 갱신)
@@ -56,10 +67,29 @@ namespace Game.Combat
             return false;
         }
 
+        /// <summary>번호가 지금 승인과 같고 살아 있는가 (상태를 바꾸지 않는다). 다른 조건을 다 확인한 뒤에 소모하기 위해.</summary>
+        public static bool CanConsume(in FusionApproval approval, uint requestedId) =>
+            approval.Active && requestedId != 0 && requestedId == approval.Id;
+
+        /// <summary>
+        /// 융합 발사 요청을 받아도 되는지 (상태를 바꾸지 않는다). 모두 통과했을 때만 호출한 쪽이 번호 소모·공명 사용·구체 생성을 한꺼번에 한다
+        /// → 뒤 조건이 실패해 "번호만 쓰이고 구체는 없는" 상태가 생기지 않는다.
+        /// </summary>
+        public static FusionFireReject CheckFire(in FusionApproval approval, uint requestedId,
+            bool shooterIsApproved, bool shooterIsAiming, bool gaugeFull, bool orbActive)
+        {
+            if (!CanConsume(approval, requestedId)) return FusionFireReject.InvalidId;
+            if (!shooterIsApproved) return FusionFireReject.NotApproved;
+            if (!shooterIsAiming) return FusionFireReject.NotAiming;
+            if (!gaugeFull) return FusionFireReject.GaugeNotFull;
+            if (orbActive) return FusionFireReject.OrbActive;
+            return FusionFireReject.None;
+        }
+
         /// <summary>발사 요청: 번호가 지금 승인과 같고 살아 있으면 소모하고 true. 같은 번호의 두 번째 요청은 false.</summary>
         public static bool TryConsume(ref FusionApproval approval, uint requestedId)
         {
-            if (!approval.Active || requestedId == 0 || requestedId != approval.Id) return false;
+            if (!CanConsume(approval, requestedId)) return false;
             approval.Active = false;
             return true;
         }

@@ -75,6 +75,25 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void CheckFire_AnyFailure_LeavesApprovalUntouched()
+        {
+            // 게이지 부족 등으로 거부되면 번호가 그대로 살아 있어야 한다 (고리만 사라지고 구체는 없는 상태 방지)
+            var a = new FusionApproval();
+            uint lastId = 0;
+            Step(ref a, ref lastId, true, 1.0);
+
+            Assert.AreEqual(FusionFireReject.GaugeNotFull, FusionApprovalRules.CheckFire(a, 1u, true, true, gaugeFull: false, orbActive: false));
+            Assert.AreEqual(FusionFireReject.NotApproved, FusionApprovalRules.CheckFire(a, 1u, shooterIsApproved: false, true, true, false));
+            Assert.AreEqual(FusionFireReject.NotAiming, FusionApprovalRules.CheckFire(a, 1u, true, shooterIsAiming: false, true, false));
+            Assert.AreEqual(FusionFireReject.OrbActive, FusionApprovalRules.CheckFire(a, 1u, true, true, true, orbActive: true));
+            Assert.AreEqual(FusionFireReject.InvalidId, FusionApprovalRules.CheckFire(a, 9u, true, true, true, false));
+            Assert.IsTrue(a.Active, "확인만 했으므로 승인 유지");
+            Assert.IsTrue(FusionApprovalRules.CanConsume(a, 1u));
+
+            Assert.AreEqual(FusionFireReject.None, FusionApprovalRules.CheckFire(a, 1u, true, true, true, false));
+        }
+
+        [Test]
         public void ConsumeDuringHold_Allowed()
         {
             // 교차가 막 흔들린 순간 눌렀어도 유지 시간 안이면 성공 (보여 준 고리를 믿게)

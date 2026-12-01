@@ -96,11 +96,10 @@ namespace Game.Combat
         private void Repath()
         {
             _candidates.Clear();
-            foreach (NetworkClient client in NetworkManager.ConnectedClientsList)
+            foreach (PlayerAvatar player in PlayerAvatar.All)
             {
-                if (client.PlayerObject == null) continue;
-                if (!client.PlayerObject.TryGetComponent(out PlayerLocation location) || location.Place != PlayerPlace.OnPlanet) continue;
-                _candidates.Add(client.PlayerObject.transform.position);
+                if (player.Location.Place != PlayerPlace.OnPlanet) continue;
+                _candidates.Add(player.transform.position);
             }
 
             int index = ChaseTargetPicker.PickNearest(transform.position, _candidates);

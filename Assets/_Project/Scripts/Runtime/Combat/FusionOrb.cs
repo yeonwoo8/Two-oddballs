@@ -36,6 +36,7 @@ namespace Game.Combat
         // 서버: 스폰 전에 받아 두었다가 OnNetworkSpawn에서 NetworkVariable에 쓴다 (스폰 전 쓰기는 NGO 경고)
         private float2 _pendingOriginA, _pendingOriginB, _fallbackDirection;
         private double _pendingFiredAt;
+        private ulong _fuserClientId; // 융합한 사람 (폭발 피해의 출처. 구체는 서버 소유라 OwnerClientId는 호스트)
         private float2 _direction;
         private bool _homingStarted;
         private IBoltTarget _target;
@@ -49,8 +50,9 @@ namespace Game.Combat
             FusionOrbRules.PhaseAt(NetworkManager.ServerTime.Time, _formedAt.Value, _launchAt.Value);
 
         /// <summary>서버: 스폰 직전에 부른다.</summary>
-        public void ServerInit(float2 originA, float2 originB, float2 fallbackDirection, double firedAt)
+        public void ServerInit(float2 originA, float2 originB, float2 fallbackDirection, double firedAt, ulong fuserClientId)
         {
+            _fuserClientId = fuserClientId;
             _pendingOriginA = originA;
             _pendingOriginB = originB;
             _fallbackDirection = math.normalizesafe(fallbackDirection, new float2(0f, 1f));
@@ -88,6 +90,7 @@ namespace Game.Combat
         private void Update()
         {
             if (IsServer) ServerUpdate();
+            if (!IsSpawned) return; // 이번 프레임에 폭발해 디스폰됐으면 겉모습은 더 만지지 않는다
             UpdateView();
         }
 
@@ -128,7 +131,7 @@ namespace Game.Combat
 
         private void Explode(float2 point)
         {
-            AreaDamage.ServerApply(point, transform.position.y, _settings.BlastRadius, _settings.BlastDamage, OwnerClientId);
+            AreaDamage.ServerApply(point, transform.position.y, _settings.BlastRadius, _settings.BlastDamage, _fuserClientId);
             BlastRpc(new Vector3(point.x, transform.position.y, point.y)); // 디스폰 전에 보낸다
             NetworkObject.Despawn(destroy: true);
         }

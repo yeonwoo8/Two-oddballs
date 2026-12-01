@@ -128,8 +128,25 @@ namespace Game.Net
             if (phase != SessionPhase.InSession || !_session.IsHost) return;
 
             string code = _session.Code;
-            _mailbox.Publish(code, DateTime.UtcNow);
             GUIUtility.systemCopyBuffer = code; // 다른 PC로 수동 참가할 때 바로 붙여넣기
+            StartCoroutine(PublishCodeLoop(code));
+        }
+
+        // 우편함 게시는 실패할 수 있다(다른 인스턴스와 파일 경합) → 클라가 기다리는 동안 몇 번 더 시도한다
+        private IEnumerator PublishCodeLoop(string code)
+        {
+            var wait = new WaitForSecondsRealtime(_pollIntervalSeconds);
+            float deadline = Time.realtimeSinceStartup + _clientWaitSeconds;
+            while (!_mailbox.Publish(code, DateTime.UtcNow))
+            {
+                if (Time.realtimeSinceStartup > deadline)
+                {
+                    Debug.LogWarning($"[DebugAutoStart] 참가 코드 {code}를 우편함에 쓰지 못함 ({_mailbox.FilePath}). 클립보드로 수동 참가하세요.");
+                    yield break;
+                }
+                Debug.LogWarning("[DebugAutoStart] 우편함 쓰기 실패, 다시 시도");
+                yield return wait;
+            }
             Debug.Log($"[DebugAutoStart] Relay Host 코드 {code} 전달 (우편함 + 클립보드)");
         }
 
