@@ -15,7 +15,15 @@ namespace Game.Combat
         /// <summary>탄 하나를 제거 (쏜 사람, 발사 번호). 서버가 거부한 예측 탄.</summary>
         public static event Action<ulong, ushort> RemoveRequested;
 
+        /// <summary>
+        /// 이 화면의 시뮬레이션에서 탄이 표적에 맞음 (내 탄이면 히트 마커·명중 불꽃 등 로컬 연출).
+        /// 클라에서는 예측, 서버(호스트)에서는 정답. 피해는 표적이 서버에서만 적용한다.
+        /// </summary>
+        public static event Action<BoltHit> HitSimulated;
+
         public static void Spawn(in BoltSpawn spawn) => SpawnRequested?.Invoke(spawn);
+
+        public static void RaiseHit(in BoltHit hit) => HitSimulated?.Invoke(hit);
 
         public static void Remove(ulong shooter, ushort shotId) => RemoveRequested?.Invoke(shooter, shotId);
     }

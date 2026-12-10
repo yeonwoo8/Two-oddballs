@@ -61,6 +61,7 @@ namespace Game.Combat
         public float2 BoltTargetPosition => new float2(transform.position.x, transform.position.z);
         public float BoltTargetRadius => _data.Radius;
         public bool IsBoltTargetActive => IsSpawned && _health.Value > 0;
+        public ulong BoltTargetId => NetworkObjectId;
 
         public override void OnNetworkSpawn()
         {

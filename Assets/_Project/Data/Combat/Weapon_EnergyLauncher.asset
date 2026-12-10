@@ -15,7 +15,15 @@ MonoBehaviour:
   _fireInterval: 0.2
   _muzzleDistance: 0.7
   _muzzleHeight: 1
-  _speed: 15
+  _damage: 10
+  _speed: 20
   _maxBounces: 0
-  _lifetimeSeconds: 1.75
+  _lifetimeSeconds: 1
   _radius: 0.15
+  _headshotMultiplier: 2
+  _recoilForce: 0.15
+  _heatPerShot: 10
+  _heatMax: 100
+  _heatUnlockAt: 60
+  _heatCoolDelay: 0.5
+  _heatCoolPerSecond: 50

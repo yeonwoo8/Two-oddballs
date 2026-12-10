@@ -25,6 +25,8 @@ namespace Game.Combat
         [SerializeField] private CombatNetSettings _netSettings;
         [Tooltip("주 행동 버튼 (Player/Attack, 왼쪽 클릭)")]
         [SerializeField] private InputActionReference _fireAction;
+        [Tooltip("쏠 때 화면 반동 (소유자 화면만). 비워 두면 반동 없음")]
+        [SerializeField] private Unity.Cinemachine.CinemachineImpulseSource _recoil;
 
         private PlayerLocation _location;
         private PlayerAim _aim;
@@ -121,6 +123,8 @@ namespace Game.Combat
             if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return;
             float2 direction = _botDirection;
             if (!_botControlled && !_aim.TryGetDirection(out direction)) return;
+            // 커서로 머리를 가리켰으면 그 몬스터 번호를 싣는다 (그 몬스터를 맞히면 헤드샷, 판정은 서버 시뮬레이션)
+            ulong headTarget = !_botControlled && _aim.HoverZone == AimZone.Head ? _aim.HoverTargetId : 0UL;
 
             _nextFireTime = Time.time + _weapon.FireInterval;
             ushort shotId = _nextShotId++;
@@ -131,16 +135,19 @@ namespace Game.Combat
 
             // 예측: 서버 답을 기다리지 않고 바로 (호스트면 이 탄이 곧 서버의 정답)
             // 우클릭 조준 중이면 융합 시도: 성공 여부는 서버가 정한다. 예측은 일반 탄으로 하고, 융합이 되면 서버가 이 탄을 지운다
-            BoltRequests.Spawn(new BoltSpawn(OwnerClientId, shotId, origin, direction, p.y + _weapon.MuzzleHeight, _params, 0, _weapon.Damage, _skin.EnergyColor, _skin.SkinIndex));
+            BoltRequests.Spawn(new BoltSpawn(OwnerClientId, shotId, origin, direction, p.y + _weapon.MuzzleHeight, _params, 0,
+                _weapon.Damage, _skin.EnergyColor, _skin.SkinIndex, headTarget, _weapon.HeadshotDamage));
+            // 반동: 조준 반대쪽으로 살짝 (로컬 연출, 내 카메라만)
+            if (_recoil != null) _recoil.GenerateImpulseWithVelocity(new Vector3(-direction.x, 0f, -direction.y) * _weapon.RecoilForce);
             // 융합은 승인이 뜬 뒤 "새로 누른" 좌클릭으로만: 누르고 있던 연사는 계속 일반 탄 (무심코 게이지를 날리지 않게)
             uint approvalId = _freshPress ? _fusionAim.ApprovalIdForFire() : 0u;
             _freshPress = false;
-            FireServerRpc(shotId, origin, direction, fireTime, approvalId);
+            FireServerRpc(shotId, origin, direction, fireTime, approvalId, headTarget);
         }
 
         // 서버: 발사 검증 후 다른 클라에 알린다
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
-        private void FireServerRpc(ushort shotId, Vector2 origin, Vector2 direction, double fireTime, uint fusionApprovalId)
+        private void FireServerRpc(ushort shotId, Vector2 origin, Vector2 direction, double fireTime, uint fusionApprovalId, ulong headTarget)
         {
             var request = new FireRequest(origin, direction, fireTime);
             double now = NetworkManager.ServerTime.Time;
@@ -158,6 +165,7 @@ namespace Game.Combat
             }
 
             _lastAcceptedFireTime = fireTime;
+            headTarget = ServerValidHeadTarget(headTarget, request.Origin);
             HeatRules.OnFire(ref _serverHeat, fireTime, _heatParams);
             float2 unitDirection = math.normalize(request.Direction);
 
@@ -173,12 +181,24 @@ namespace Game.Combat
             // 클라가 쏜 탄: 서버(호스트) 화면이 곧 서버 시뮬레이션. 호스트가 쏜 탄은 이미 예측 탄으로 있다.
             if (!IsOwner)
                 BoltRequests.Spawn(new BoltSpawn(OwnerClientId, shotId, request.Origin, unitDirection, p.y + _weapon.MuzzleHeight,
-                    _params, FireRules.CatchUpTicks(now, fireTime, _limits.MaxCatchUpSeconds), _weapon.Damage, _skin.EnergyColor, _skin.SkinIndex));
+                    _params, FireRules.CatchUpTicks(now, fireTime, _limits.MaxCatchUpSeconds), _weapon.Damage, _skin.EnergyColor, _skin.SkinIndex,
+                    headTarget, _weapon.HeadshotDamage));
 
             // 쏜 사람과 서버를 뺀 모두에게 (2인 게임에서 호스트가 쏘면 클라 1명, 클라가 쏘면 아무도 없음)
             _observerExcludes[0] = OwnerClientId;
             _observerExcludes[1] = NetworkManager.ServerClientId;
             ObserveFireRpc(shotId, request.Origin, unitDirection, fireTime, RpcTarget.Not(_observerExcludes, RpcTargetUse.Temp));
+        }
+
+        // 서버: 머리를 노렸다는 몬스터가 실제로 살아 있고 사거리 안인지. 아니면 일반 탄으로 (발사 자체는 허용).
+        // "머리를 가리켰다"는 주장 자체는 믿는다 — 이동을 소유자 권한으로 둔 것과 같은 판단(친구 2인 협동).
+        private ulong ServerValidHeadTarget(ulong headTarget, float2 origin)
+        {
+            if (headTarget == 0) return 0;
+            if (!NetworkManager.SpawnManager.SpawnedObjects.TryGetValue(headTarget, out NetworkObject obj)) return 0;
+            if (!obj.TryGetComponent(out Enemy enemy) || !enemy.IsBoltTargetActive) return 0;
+            float reach = _weapon.Range + enemy.BoltTargetRadius;
+            return math.distancesq(enemy.BoltTargetPosition, origin) <= reach * reach ? headTarget : 0UL;
         }
 
         // 소유자: 서버가 거부했거나 융합으로 바뀐 예측 탄을 지운다

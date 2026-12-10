@@ -13,9 +13,12 @@ namespace Game.Combat
         /// <summary>반응 색 = 쏜 사람의 스킨 번호.</summary>
         public readonly int ColorIndex;
         public readonly Vector3 Point;
+        /// <summary>머리를 노린 바로 그 몬스터를 맞혔나 (<see cref="HeadshotRules"/>). <see cref="Damage"/>에 이미 배율이 들어 있다.</summary>
+        public readonly bool Headshot;
 
-        public BoltHit(ulong shooter, ushort shotId, int damage, int colorIndex, Vector3 point)
+        public BoltHit(ulong shooter, ushort shotId, int damage, int colorIndex, Vector3 point, bool headshot)
         {
+            Headshot = headshot;
             ColorIndex = colorIndex;
             Shooter = shooter;
             ShotId = shotId;
@@ -34,6 +37,8 @@ namespace Game.Combat
         float BoltTargetRadius { get; }
         /// <summary>지금 맞을 수 있는가 (죽었거나 디스폰되면 false).</summary>
         bool IsBoltTargetActive { get; }
+        /// <summary>네트워크 전체에서 같은 번호 (헤드샷 대상 비교). 몬스터는 NetworkObjectId.</summary>
+        ulong BoltTargetId { get; }
         /// <summary>이 컴퓨터의 시뮬레이션에서 탄이 맞음. 실행: 모두, 로컬.</summary>
         void HandleBoltHit(in BoltHit hit);
     }

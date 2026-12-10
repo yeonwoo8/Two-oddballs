@@ -23,6 +23,10 @@ namespace Game.Combat
         [Tooltip("수명 (초). 시뮬레이션 틱으로 바뀐다")]
         [SerializeField, Min(0.05f)] private float _lifetimeSeconds = 1.2f;
         [SerializeField, Min(0f)] private float _radius = 0.15f;
+        [Tooltip("머리를 노리고 그 몬스터를 맞히면 피해 배율")]
+        [SerializeField, Min(1f)] private float _headshotMultiplier = 2f;
+        [Tooltip("쏠 때 화면 반동 세기 (Cinemachine Impulse)")]
+        [SerializeField, Min(0f)] private float _recoilForce = 0.15f;
 
         [Header("과열 (탄약 대신)")]
         [Tooltip("한 발에 오르는 열")]
@@ -39,6 +43,9 @@ namespace Game.Combat
         public float MuzzleDistance => _muzzleDistance;
         public float MuzzleHeight => _muzzleHeight;
         public int Damage => _damage;
+        /// <summary>헤드샷 피해 (<see cref="HeadshotRules"/>).</summary>
+        public int HeadshotDamage => HeadshotRules.Damage(_damage, _headshotMultiplier, true);
+        public float RecoilForce => _recoilForce;
         public float BoltSpeed => _speed;
         /// <summary>최대 사거리 (m, 튕김 없이 수명 동안 가는 거리). 조준선 길이.</summary>
         public float Range => _speed * _lifetimeSeconds;

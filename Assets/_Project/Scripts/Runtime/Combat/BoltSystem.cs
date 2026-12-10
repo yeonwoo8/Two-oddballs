@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Game.Core;
 using Unity.Mathematics;
 using UnityEngine;
@@ -24,9 +25,16 @@ namespace Game.Combat
         public readonly Color Color;
         /// <summary>반응 색 = 쏜 사람의 스킨 번호 (두 색 반응 판정, 서버).</summary>
         public readonly int ColorIndex;
+        /// <summary>쏠 때 커서로 머리를 노린 몬스터 번호 (없으면 0). 그 몬스터를 맞히면 헤드샷.</summary>
+        public readonly ulong HeadTarget;
+        /// <summary>헤드샷일 때 피해.</summary>
+        public readonly int HeadshotDamage;
 
-        public BoltSpawn(ulong shooter, ushort shotId, float2 origin, float2 direction, float height, BoltParams p, int catchUpTicks, int damage, Color color, int colorIndex)
+        public BoltSpawn(ulong shooter, ushort shotId, float2 origin, float2 direction, float height, BoltParams p, int catchUpTicks,
+            int damage, Color color, int colorIndex, ulong headTarget = 0, int headshotDamage = 0)
         {
+            HeadTarget = headTarget;
+            HeadshotDamage = headshotDamage;
             Damage = damage;
             Color = color;
             ColorIndex = colorIndex;
@@ -62,6 +70,8 @@ namespace Game.Combat
         private ushort[] _shotIds;
         private int[] _damages;
         private int[] _colorIndices;
+        private ulong[] _headTargets;
+        private int[] _headshotDamages;
 
         private TargetField _targets;
         private IBoltTarget[] _targetRefs;
@@ -88,6 +98,8 @@ namespace Game.Combat
             _shotIds = new ushort[_capacity];
             _damages = new int[_capacity];
             _colorIndices = new int[_capacity];
+            _headTargets = new ulong[_capacity];
+            _headshotDamages = new int[_capacity];
             _targets = new TargetField(_targetCapacity);
             _targetRefs = new IBoltTarget[_targetCapacity];
             _clock = new FixedTickClock(CombatTick.Rate);
@@ -134,7 +146,7 @@ namespace Game.Combat
             BoltState bolt = BoltState.Spawn(spawn.Origin, spawn.Direction, spawn.Params);
             if (!FireRules.Advance(ref bolt, spawn.Params, _field, _targets, spawn.CatchUpTicks, out int hit))
             {
-                if (hit >= 0) ReportHit(hit, spawn.Shooter, spawn.ShotId, spawn.Damage, spawn.ColorIndex, bolt.Position, spawn.Height);
+                if (hit >= 0) ReportHit(hit, spawn.Shooter, spawn.ShotId, spawn.Damage, spawn.HeadTarget, spawn.HeadshotDamage, spawn.ColorIndex, bolt.Position, spawn.Height);
                 return;
             }
             bolt.PreviousPosition = bolt.Position; // 원점에서 끌려오지 않게 보간 시작점도 맞춘다
@@ -147,6 +159,8 @@ namespace Game.Combat
             _shotIds[i] = spawn.ShotId;
             _damages[i] = spawn.Damage;
             _colorIndices[i] = spawn.ColorIndex;
+            _headTargets[i] = spawn.HeadTarget;
+            _headshotDamages[i] = spawn.HeadshotDamage;
             _views[i] = _pool.Get();
             _views[i].SetColor(spawn.Color);
             _views[i].Place(ToWorld(bolt.Position, spawn.Height));
@@ -174,7 +188,7 @@ namespace Game.Combat
                 for (int i = 0; i < _count; i++)
                 {
                     BoltSimulation.Step(ref _bolts[i], _params[i], _field, _targets, out int hit);
-                    if (hit >= 0) ReportHit(hit, _shooters[i], _shotIds[i], _damages[i], _colorIndices[i], _bolts[i].Position, _heights[i]);
+                    if (hit >= 0) ReportHit(hit, _shooters[i], _shotIds[i], _damages[i], _headTargets[i], _headshotDamages[i], _colorIndices[i], _bolts[i].Position, _heights[i]);
                 }
                 RemoveDead();
             }
@@ -206,6 +220,8 @@ namespace Game.Combat
                 _shotIds[i] = _shotIds[last];
                 _damages[i] = _damages[last];
                 _colorIndices[i] = _colorIndices[last];
+                _headTargets[i] = _headTargets[last];
+                _headshotDamages[i] = _headshotDamages[last];
                 _views[last] = null;
             }
         }
@@ -216,8 +232,10 @@ namespace Game.Combat
             if (_targetsFrame == Time.frameCount) return;
             _targetsFrame = Time.frameCount;
             _targets.Clear();
-            foreach (IBoltTarget target in BoltTargets.All)
+            IReadOnlyList<IBoltTarget> all = BoltTargets.All;
+            for (int t = 0; t < all.Count; t++) // foreach는 인터페이스 열거자를 박싱해 매 프레임 할당
             {
+                IBoltTarget target = all[t];
                 if (!target.IsBoltTargetActive) continue;
                 int index = _targets.Count;
                 if (!_targets.Add(target.BoltTargetPosition, target.BoltTargetRadius)) break;
@@ -226,10 +244,15 @@ namespace Game.Combat
         }
 
         // 맞은 표적에 알린다. 그 피해로 죽었으면 이번 프레임 남은 틱에서 시체에 탄이 막히지 않게 뺀다.
-        private void ReportHit(int targetIndex, ulong shooter, ushort shotId, int damage, int colorIndex, float2 position, float height)
+        // 헤드샷: 머리를 노린 바로 그 몬스터를 맞혔을 때만 (호스트에서는 이 판정이 곧 서버 판정)
+        private void ReportHit(int targetIndex, ulong shooter, ushort shotId, int damage, ulong headTarget, int headshotDamage,
+            int colorIndex, float2 position, float height)
         {
             IBoltTarget target = _targetRefs[targetIndex];
-            target.HandleBoltHit(new BoltHit(shooter, shotId, damage, colorIndex, ToWorld(position, height)));
+            bool headshot = HeadshotRules.IsHeadshot(headTarget, target.BoltTargetId);
+            var boltHit = new BoltHit(shooter, shotId, headshot ? headshotDamage : damage, colorIndex, ToWorld(position, height), headshot);
+            target.HandleBoltHit(boltHit);
+            BoltRequests.RaiseHit(boltHit);
             if (!target.IsBoltTargetActive) _targets.Disable(targetIndex);
         }
 
