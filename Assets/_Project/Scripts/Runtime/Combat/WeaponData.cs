@@ -24,6 +24,17 @@ namespace Game.Combat
         [SerializeField, Min(0.05f)] private float _lifetimeSeconds = 1.2f;
         [SerializeField, Min(0f)] private float _radius = 0.15f;
 
+        [Header("과열 (탄약 대신)")]
+        [Tooltip("한 발에 오르는 열")]
+        [SerializeField, Min(0f)] private float _heatPerShot = 10f;
+        [SerializeField, Min(1f)] private float _heatMax = 100f;
+        [Tooltip("최대에 닿아 잠긴 뒤 이 열까지 식으면 풀린다")]
+        [SerializeField, Min(0f)] private float _heatUnlockAt = 60f;
+        [Tooltip("마지막 발사 후 이 시간(초)이 지나야 식기 시작")]
+        [SerializeField, Min(0f)] private float _heatCoolDelay = 0.5f;
+        [Tooltip("초당 식는 열")]
+        [SerializeField, Min(0.1f)] private float _heatCoolPerSecond = 50f;
+
         public float FireInterval => _fireInterval;
         public float MuzzleDistance => _muzzleDistance;
         public float MuzzleHeight => _muzzleHeight;
@@ -31,6 +42,10 @@ namespace Game.Combat
         public float BoltSpeed => _speed;
         /// <summary>최대 사거리 (m, 튕김 없이 수명 동안 가는 거리). 조준선 길이.</summary>
         public float Range => _speed * _lifetimeSeconds;
+
+        /// <summary>과열 규칙 수치.</summary>
+        public HeatParams ToHeatParams() =>
+            new HeatParams(_heatPerShot, _heatMax, Mathf.Min(_heatUnlockAt, _heatMax), _heatCoolDelay, _heatCoolPerSecond);
 
         /// <summary>시뮬레이션용 수치.</summary>
         public BoltParams ToParams() =>

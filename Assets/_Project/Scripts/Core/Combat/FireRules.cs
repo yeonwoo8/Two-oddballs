@@ -13,6 +13,7 @@ namespace Game.Combat
         BadDirection,   // 방향이 단위 벡터가 아님 (NaN 포함)
         TimeInFuture,   // 발사 시각이 서버 시각보다 앞섬
         TimeTooOld,     // 발사 시각이 너무 오래됨
+        Overheated,     // 과열로 잠긴 동안 쏨 (정상 클라는 미리 막으므로 조작·버전 차이 신호)
     }
 
     /// <summary>발사 검증 허용치 (설정 SO에서 만든다).</summary>

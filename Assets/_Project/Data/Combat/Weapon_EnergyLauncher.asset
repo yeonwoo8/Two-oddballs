@@ -12,10 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 74c4b47a976b95c428c08a217c5b14bb, type: 3}
   m_Name: Weapon_EnergyLauncher
   m_EditorClassIdentifier: Game.Runtime::Game.Combat.WeaponData
-  _fireInterval: 0.12
+  _fireInterval: 0.2
   _muzzleDistance: 0.7
   _muzzleHeight: 1
-  _speed: 22
+  _speed: 15
   _maxBounces: 0
-  _lifetimeSeconds: 1.2
+  _lifetimeSeconds: 1.75
   _radius: 0.15

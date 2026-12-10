@@ -37,15 +37,18 @@ namespace Game.Combat
         private float2 _botDirection;
         private BoltParams _params;
         private FireLimits _limits;
+        private HeatParams _heatParams;
 
         // 소유자
         private float _nextFireTime;
         private bool _waitForRelease;
         private PlayerPlace _lastPlace;
         private ushort _nextShotId;
+        private HeatState _heat;        // 과열 예측 (내 화면에서 바로 막고 보여 주기)
 
         // 서버
         private double _lastAcceptedFireTime = double.NegativeInfinity;
+        private HeatState _serverHeat;  // 과열 판정 (호스트는 소유자이자 서버라 _heat과 따로 둔다)
         private readonly ulong[] _observerExcludes = new ulong[2];
 
         private void Awake()
@@ -62,6 +65,7 @@ namespace Game.Combat
             // 서버(검증)와 관찰자(남의 탄)도 수치가 필요하다
             _params = _weapon.ToParams();
             _limits = _netSettings.ToLimits();
+            _heatParams = _weapon.ToHeatParams();
             if (!IsOwner) return;
 
             _fireAction.action.Enable();
@@ -70,6 +74,15 @@ namespace Game.Combat
         }
 
         public override void OnNetworkDespawn() => enabled = false;
+
+        /// <summary>과열 수치 (UI의 눈금 등).</summary>
+        public HeatParams HeatParams => _heatParams;
+
+        /// <summary>소유자: 지금 내 열 (0~최대). UI용.</summary>
+        public float CurrentHeat => HeatRules.HeatAt(_heat, NetworkManager.ServerTime.Time, _heatParams);
+
+        /// <summary>소유자: 과열로 잠겨 있나. UI용.</summary>
+        public bool IsOverheated => HeatRules.IsLocked(_heat, NetworkManager.ServerTime.Time);
 
         /// <summary>
         /// 테스트 봇 전용: 좌클릭·커서 대신 이 값으로 쏜다. 이후 예측·서버 검증·명중 경로는 사람이 쏠 때와 같다.
@@ -103,6 +116,8 @@ namespace Game.Combat
             if (_waitForRelease) return;
             if (place != PlayerPlace.OnPlanet) return; // 우주선 안: 같은 버튼이 상호작용
             if (Time.time < _nextFireTime) return;
+            double fireTime = NetworkManager.ServerTime.Time;
+            if (!HeatRules.CanFire(_heat, fireTime)) return; // 과열: 60까지 식을 때까지 못 쏨
             if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return;
             float2 direction = _botDirection;
             if (!_botControlled && !_aim.TryGetDirection(out direction)) return;
@@ -111,7 +126,8 @@ namespace Game.Combat
             ushort shotId = _nextShotId++;
             Vector3 p = transform.position;
             float2 origin = new float2(p.x, p.z) + direction * _weapon.MuzzleDistance;
-            double fireTime = NetworkManager.ServerTime.Time;
+            // 서버도 같은 발사 시각으로 같은 계산을 한다 (열은 보내지 않는다)
+            HeatRules.OnFire(ref _heat, fireTime, _heatParams);
 
             // 예측: 서버 답을 기다리지 않고 바로 (호스트면 이 탄이 곧 서버의 정답)
             // 우클릭 조준 중이면 융합 시도: 성공 여부는 서버가 정한다. 예측은 일반 탄으로 하고, 융합이 되면 서버가 이 탄을 지운다
@@ -132,6 +148,8 @@ namespace Game.Combat
             FireRejectReason reason = FireRules.Validate(
                 request, _location.Place, new float2(p.x, p.z), _lastAcceptedFireTime,
                 _weapon.FireInterval, _weapon.MuzzleDistance, now, _limits);
+            // 과열: 소유자와 같은 발사 시각·같은 식으로 다시 계산 (정상 클라는 미리 막으므로 여기서 걸리면 조작·버전 차이)
+            if (reason == FireRejectReason.None && !HeatRules.CanFire(_serverHeat, fireTime)) reason = FireRejectReason.Overheated;
             if (reason != FireRejectReason.None)
             {
                 Debug.Log($"[PlayerShooter] client {OwnerClientId} 발사 #{shotId} 거부: {reason}");
@@ -140,6 +158,7 @@ namespace Game.Combat
             }
 
             _lastAcceptedFireTime = fireTime;
+            HeatRules.OnFire(ref _serverHeat, fireTime, _heatParams);
             float2 unitDirection = math.normalize(request.Direction);
 
             // 승인 번호가 실려 오면 융합 시도 (판단은 FusionCoordinator 한 곳, 같은 번호는 한 번만).
