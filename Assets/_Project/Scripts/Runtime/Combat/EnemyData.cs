@@ -11,6 +11,16 @@ namespace Game.Combat
         [Tooltip("몸 반지름 (m). 탄 명중 판정 원")]
         [SerializeField, Min(0.05f)] private float _radius = 0.5f;
 
+        [Header("공격 (예고 후 근접)")]
+        [Tooltip("한 번 칠 때 피해")]
+        [SerializeField, Min(0)] private int _attackDamage = 10;
+        [Tooltip("공격 범위 (m, 몸 중심 사이 XZ 거리). 멈추는 거리보다 조금 길게")]
+        [SerializeField, Min(0.1f)] private float _attackRange = 1.6f;
+        [Tooltip("예고 시간 (초). 몸을 뒤로 젖히고, 끝나는 순간 범위 안이면 맞는다")]
+        [SerializeField, Min(0.05f)] private float _attackWindup = 0.5f;
+        [Tooltip("친 뒤 쉬는 시간 (초)")]
+        [SerializeField, Min(0f)] private float _attackRecover = 1.5f;
+
         [Header("이동")]
         [SerializeField, Min(0f)] private float _moveSpeed = 2.5f;
         [Tooltip("대상과 이 거리 안이면 멈춘다 (m)")]
@@ -24,6 +34,9 @@ namespace Game.Combat
         public int MaxHealth => _maxHealth;
         public float Radius => _radius;
         public float RepathInterval => _repathInterval;
+
+        /// <summary>공격 수치 (<see cref="EnemyAttackRules"/>).</summary>
+        public EnemyAttackParams ToAttackParams() => new EnemyAttackParams(_attackRange, _attackWindup, _attackRecover, _attackDamage);
 
         public SteeringParams ToSteering() => new SteeringParams(_moveSpeed, _stopDistance, _separationRadius, _separationWeight);
     }

@@ -5,6 +5,9 @@ namespace Game.Combat
     /// <summary>피해 한 번의 정보.</summary>
     public readonly struct DamageInfo
     {
+        /// <summary>플레이어가 아닌 피해 출처 (몬스터 공격 등).</summary>
+        public const ulong NoPlayerSource = ulong.MaxValue;
+
         public readonly int Amount;
         /// <summary>때린 플레이어 (공명 게이지·기여도 계산용).</summary>
         public readonly ulong SourceClientId;

@@ -14,6 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Runtime::Game.Combat.EnemyData
   _maxHealth: 30
   _radius: 0.5
+  _attackDamage: 10
+  _attackRange: 1.6
+  _attackWindup: 0.5
+  _attackRecover: 1.5
   _moveSpeed: 2.5
   _stopDistance: 1.2
   _separationRadius: 1.2

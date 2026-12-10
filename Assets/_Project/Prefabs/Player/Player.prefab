@@ -22,6 +22,7 @@ GameObject:
   - component: {fileID: 8474518354768785556}
   - component: {fileID: 7739573683750297198}
   - component: {fileID: 6476293881066976747}
+  - component: {fileID: 7482535131723178773}
   m_Layer: 8
   m_Name: Player
   m_TagString: Untagged
@@ -339,6 +340,20 @@ MonoBehaviour:
     DissipationDistance: 100
     PropagationSpeed: 343
   DefaultVelocity: {x: 0, y: -1, z: 0}
+--- !u!114 &7482535131723178773
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1342746575822400841}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9ae66730852851b44b6f62d62cd9ff65, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game.Runtime::Game.Player.PlayerHealth
+  ShowTopMostFoldoutHeaderGroup: 1
+  _settings: {fileID: 11400000, guid: a819af12cab38ec449ce6574edbefe71, type: 2}
 --- !u!1 &4957361016220142774
 GameObject:
   m_ObjectHideFlags: 0

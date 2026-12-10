@@ -23,6 +23,7 @@ namespace Game.Combat
         private const float SampleRadius = 2f;
 
         private Enemy _enemy;
+        private EnemyAttack _attack;
         private SteeringParams _steering;
         private NavMeshPath _path;
         private readonly Vector3[] _corners = new Vector3[MaxCorners];
@@ -39,6 +40,7 @@ namespace Game.Combat
         private void Awake()
         {
             _enemy = GetComponent<Enemy>();
+            _attack = GetComponent<EnemyAttack>();
             enabled = false;
         }
 
@@ -62,6 +64,7 @@ namespace Game.Combat
         private void Update()
         {
             if (_frozen) return;
+            if (_attack != null && _attack.IsWindingUp) return; // 예고 중엔 제자리 (피할 틈, 젖히는 동작이 읽히게)
 
             if (Time.time >= _nextRepathTime)
             {
@@ -98,7 +101,7 @@ namespace Game.Combat
             _candidates.Clear();
             foreach (PlayerAvatar player in PlayerAvatar.All)
             {
-                if (player.Location.Place != PlayerPlace.OnPlanet) continue;
+                if (player.Location.Place != PlayerPlace.OnPlanet || player.Health.IsDead) continue;
                 _candidates.Add(player.transform.position);
             }
 

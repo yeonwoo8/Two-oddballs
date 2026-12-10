@@ -31,10 +31,14 @@ namespace Game.Player
         /// <summary>이동 (순간이동 이벤트를 카메라가 구독).</summary>
         public PlayerMovement Movement { get; private set; }
 
+        /// <summary>체력·사망·부활 (몬스터 공격·HUD가 매 프레임 GetComponent 없이 읽는다).</summary>
+        public PlayerHealth Health { get; private set; }
+
         private void Awake()
         {
             Location = GetComponent<PlayerLocation>();
             Movement = GetComponent<PlayerMovement>();
+            Health = GetComponent<PlayerHealth>();
         }
 
         public override void OnNetworkSpawn()

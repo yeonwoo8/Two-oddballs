@@ -9,6 +9,8 @@ namespace Game.Ship
         Ok,
         NotInShip,
         TooFar,
+        /// <summary>죽은 뒤 부활 대기 중 (아직 출격 불가).</summary>
+        RespawnWait,
     }
 
     /// <summary>
@@ -17,10 +19,12 @@ namespace Game.Ship
     /// </summary>
     public static class ExitRequestRules
     {
-        /// <summary>요청자의 위치 상태와 문까지 거리로 나가도 되는지 판정한다.</summary>
-        public static ExitRequestResult Validate(PlayerPlace place, float3 playerPosition, float3 doorPosition, float interactRange)
+        /// <summary>요청자의 위치 상태, 부활 대기 여부, 문까지 거리로 나가도 되는지 판정한다.</summary>
+        public static ExitRequestResult Validate(PlayerPlace place, float3 playerPosition, float3 doorPosition, float interactRange,
+            bool waitingRespawn = false)
         {
             if (place != PlayerPlace.InShip) return ExitRequestResult.NotInShip;
+            if (waitingRespawn) return ExitRequestResult.RespawnWait;
 
             float3 offset = playerPosition - doorPosition;
             offset.y = 0f; // 키 차이(문 중심 높이)는 거리에 넣지 않는다

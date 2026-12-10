@@ -46,5 +46,12 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(ExitRequestResult.Ok,
                 ExitRequestRules.Validate(PlayerPlace.InShip, new float3(0, 0, 7f - Range), Door, Range));
         }
-    }
+    
+        [Test]
+        public void WaitingRespawn_Rejected_EvenAtDoor()
+        {
+            Assert.AreEqual(ExitRequestResult.RespawnWait,
+                ExitRequestRules.Validate(PlayerPlace.InShip, new float3(0, 0, 7f), Door, Range, waitingRespawn: true));
+        }
+}
 }

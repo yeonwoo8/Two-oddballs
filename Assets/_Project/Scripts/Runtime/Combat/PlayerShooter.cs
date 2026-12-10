@@ -190,6 +190,18 @@ namespace Game.Combat
             ObserveFireRpc(shotId, request.Origin, unitDirection, fireTime, RpcTarget.Not(_observerExcludes, RpcTargetUse.Temp));
         }
 
+        /// <summary>서버: 과열을 0으로 (사망 시). 소유자 예측도 함께 지운다.</summary>
+        public void ServerResetHeat()
+        {
+            if (!IsServer) return;
+            HeatRules.Reset(ref _serverHeat);
+            ResetHeatOwnerRpc();
+        }
+
+        // 소유자: 과열 예측을 지운다
+        [Rpc(SendTo.Owner)]
+        private void ResetHeatOwnerRpc() => HeatRules.Reset(ref _heat);
+
         // 서버: 머리를 노렸다는 몬스터가 실제로 살아 있고 사거리 안인지. 아니면 일반 탄으로 (발사 자체는 허용).
         // "머리를 가리켰다"는 주장 자체는 믿는다 — 이동을 소유자 권한으로 둔 것과 같은 판단(친구 2인 협동).
         private ulong ServerValidHeadTarget(ulong headTarget, float2 origin)
