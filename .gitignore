@@ -52,3 +52,7 @@ Thumbs.db
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# Blender 생성 스크립트
+__pycache__/
+*.blend1
