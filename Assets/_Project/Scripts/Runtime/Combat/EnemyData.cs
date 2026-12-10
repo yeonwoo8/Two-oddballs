@@ -30,10 +30,16 @@ namespace Game.Combat
         [SerializeField, Min(0f)] private float _separationWeight = 1.5f;
         [Tooltip("경로를 다시 계산하는 간격 (초)")]
         [SerializeField, Min(0.05f)] private float _repathInterval = 0.25f;
+        [Tooltip("걸림 판정: 이 시간(초) 동안")]
+        [SerializeField, Min(0.1f)] private float _stuckWindow = 0.5f;
+        [Tooltip("걸림 판정: 이 거리(m)도 못 움직이면 → 다음 꺾이는 점으로 넘기고 경로 다시")]
+        [SerializeField, Min(0.01f)] private float _stuckMinDistance = 0.2f;
 
         public int MaxHealth => _maxHealth;
         public float Radius => _radius;
         public float RepathInterval => _repathInterval;
+        public float StuckWindow => _stuckWindow;
+        public float StuckMinDistance => _stuckMinDistance;
 
         /// <summary>공격 수치 (<see cref="EnemyAttackRules"/>).</summary>
         public EnemyAttackParams ToAttackParams() => new EnemyAttackParams(_attackRange, _attackWindup, _attackRecover, _attackDamage);

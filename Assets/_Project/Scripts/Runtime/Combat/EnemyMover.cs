@@ -21,6 +21,8 @@ namespace Game.Combat
         private const float CornerReachDistance = 0.3f;
         // 대상 위치를 NavMesh 위로 옮길 때 찾는 반경 (m)
         private const float SampleRadius = 2f;
+        // 벽에서 미끄러질 때 경계에서 살짝 떨어져 다시 검사한다 (경계 위에서 쏘면 바로 막힘으로 나온다)
+        private const float WallSkin = 0.01f;
 
         private Enemy _enemy;
         private EnemyAttack _attack;
@@ -36,6 +38,16 @@ namespace Game.Combat
 
         private IReadOnlyList<float2> _neighbors = System.Array.Empty<float2>();
         private bool _frozen;
+        private StuckState _stuck;
+
+        /// <summary>측정용: 스폰 뒤 걸린 횟수 (모든 몬스터 합계는 <see cref="TotalStuckCount"/>).</summary>
+        public int StuckCount { get; private set; }
+
+        /// <summary>측정용: 이 서버에서 몬스터들이 걸린 횟수 합계 (고치기 전후 비교).</summary>
+        public static int TotalStuckCount { get; private set; }
+
+        /// <summary>측정용: 합계를 0으로.</summary>
+        public static void ResetStuckStats() => TotalStuckCount = 0;
 
         private void Awake()
         {
@@ -64,7 +76,13 @@ namespace Game.Combat
         private void Update()
         {
             if (_frozen) return;
-            if (_attack != null && _attack.IsWindingUp) return; // 예고 중엔 제자리 (피할 틈, 젖히는 동작이 읽히게)
+            if (_attack != null && _attack.IsWindingUp)
+            {
+                // 예고 중엔 제자리 (피할 틈, 젖히는 동작이 읽히게). 일부러 멈춘 것이라 걸림 측정은 새로 시작
+                Vector3 p = transform.position;
+                StuckRules.Update(ref _stuck, new float2(p.x, p.z), Time.timeAsDouble, false, 0f, 0f);
+                return;
+            }
 
             if (Time.time >= _nextRepathTime)
             {
@@ -78,7 +96,10 @@ namespace Game.Combat
             float distanceToTarget = 0f;
             if (_hasTarget)
             {
-                while (_cornerIndex < _cornerCount - 1 && DistanceXZ(position, _corners[_cornerIndex]) < CornerReachDistance)
+                // 다음 점에 닿았거나, 다다음 점이 직선으로 보이면 넘긴다 (모서리에 바짝 붙어 돌지 않게)
+                while (_cornerIndex < _cornerCount - 1 &&
+                       (DistanceXZ(position, _corners[_cornerIndex]) < CornerReachDistance
+                        || CanWalkStraight(position, _corners[_cornerIndex + 1])))
                     _cornerIndex++;
                 Vector3 corner = _cornerCount > 0 ? _corners[_cornerIndex] : _target;
                 waypoint = new float2(corner.x, corner.z);
@@ -86,13 +107,44 @@ namespace Game.Combat
             }
 
             float2 velocity = EnemySteering.Velocity(here, waypoint, distanceToTarget, _neighbors, _steering);
+            bool wantsToMove = _hasTarget && distanceToTarget > _steering.StopDistance;
+            if (StuckRules.Update(ref _stuck, here, Time.timeAsDouble, wantsToMove, _enemy.Data.StuckMinDistance, _enemy.Data.StuckWindow))
+                RecoverFromStuck(here);
             if (math.lengthsq(velocity) < 1e-6f) return;
 
             Vector3 step = new Vector3(velocity.x, 0f, velocity.y) * Time.deltaTime;
-            Vector3 next = position + step;
-            // 밀어내기로 NavMesh 밖(장애물 속, 행성 밖)으로 나가지 않게: 막히면 경계에서 멈춘다
-            if (NavMesh.Raycast(position, next, out NavMeshHit hit, NavMesh.AllAreas)) next = hit.position;
+            // NavMesh 밖(장애물 속, 행성 밖)으로 나가지 않게, 막히면 벽 따라 미끄러진다
+            Vector3 next = MoveAlongNavMesh(position, step);
             transform.SetPositionAndRotation(next, Quaternion.LookRotation(step));
+        }
+
+        // 막히면 벽까지는 가고, 남은 이동은 벽과 나란히 (WallSlide). 미끄러진 길도 막히면(오목한 모서리 안쪽) 거기까지만
+        private static Vector3 MoveAlongNavMesh(Vector3 from, Vector3 step)
+        {
+            Vector3 to = from + step;
+            if (!NavMesh.Raycast(from, to, out NavMeshHit hit, NavMesh.AllAreas)) return to;
+
+            float2 normal = math.normalizesafe(new float2(hit.normal.x, hit.normal.z));
+            float2 rest = new float2(to.x - hit.position.x, to.z - hit.position.z);
+            float2 slide = WallSlide.Project(rest, normal);
+            Vector3 start = hit.position + new Vector3(normal.x, 0f, normal.y) * WallSkin;
+            Vector3 slid = start + new Vector3(slide.x, 0f, slide.y);
+            return NavMesh.Raycast(start, slid, out NavMeshHit hit2, NavMesh.AllAreas) ? hit2.position : slid;
+        }
+
+        // NavMesh 위에서 막힘없이 직선으로 갈 수 있나 (NavMesh는 몬스터 반지름만큼 벽에서 떨어져 구워져 있다)
+        private static bool CanWalkStraight(Vector3 from, Vector3 to) => !NavMesh.Raycast(from, to, out _, NavMesh.AllAreas);
+
+        // 걸림: 지금 꺾이는 점은 포기하고 다음 점으로, 다음 프레임에 경로를 다시 구한다
+        private void RecoverFromStuck(float2 here)
+        {
+            StuckCount++;
+            TotalStuckCount++;
+            if (_cornerIndex < _cornerCount - 1) _cornerIndex++;
+            _nextRepathTime = 0f;
+#if UNITY_EDITOR
+            Debug.Log($"[EnemyMover] {name} 걸림 {StuckCount}회 @ ({here.x:F1}, {here.y:F1})");
+#endif
         }
 
         // 행성에 있는 가장 가까운 플레이어까지 경로를 다시 구한다

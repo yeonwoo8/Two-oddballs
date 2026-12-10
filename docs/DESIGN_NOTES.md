@@ -356,7 +356,14 @@ Bootstrap (항상)        NetworkManager, 세션 메뉴, 카메라
 - **대안**: 닿기 피해(초당 피해) — 단순하지만 읽히지 않고 피할 수 없다. 공격을 클라 예측 — 판정이 서버 규칙(CLAUDE.md)이고, 0.5초 예고가 지연을 덮는다. 사망 후 행성에 쓰러져 있다 부활 — 동료 구출 같은 규칙이 필요해짐, 기획은 "우주선에서 부활".
 - **근거·검증**: EditMode — 공격 6개(대상 없음, 예고 → 0.5초 뒤 치기, 예고 중 빠져나가면 범위 밖, 붙어 있으면 다시 예고부터, 5초 끊겨도 한 번만, 144fps와 20fps가 같은 횟수) + 문 1개(부활 대기 중 거부). 호스트(실제 몬스터): 예고 → +0.50초 치기 −10 → 1.5초 쉬고 다시 예고, 예고 때 3m 피하면 +0.52초에 헛침(거리 3.47m, 체력 그대로), 치명 피해 → 우주선·체력 0·과열 잠금 풀림(서버·소유자)·문 `RespawnWait` 거부·HUD 카운트다운 → +5.02초 체력 100·문 통과. 우주선 안에서는 피해 무시.
   - 겪은 것: 검증 중 몬스터 3마리가 계속 때려 확인 사이에 플레이어가 죽고 부활하길 반복 → 한 번의 스크립트 안에서 "부활 대기 → 착륙 → 치명 피해 → 문 → 부활"을 순서대로 돌려 확인. 또 프리팹(몬스터·플레이어)에 NetworkBehaviour가 늘어 옛 빌드 MPPM 가상 플레이어와 `NetworkConfig mismatch` → 재시작 필요.
-- 코드: `EnemyAttackRules.cs`, `EnemyAttack.cs`, `EnemyAttackView.cs`, `EnemyMover.cs`, `EnemyData.cs`, `PlayerHealth.cs`, `PlayerHealthSettings.cs`, `PlayerAvatar.cs`, `PlayerShooter.cs`(`ServerResetHeat`), `ExitRequestRules.cs`, `ShipDoor.cs`, `PlayerHealthView.cs`
+- **몬스터가 벽에 걸림 (같은 작업 중 수정)**
+  - 문제: 경로(NavMesh 꺾이는 점)는 장애물 모서리를 바짝 지나는데, 이동은 "NavMesh 밖으로 나가면 경계에서 **멈춤**"이었다. 밀어내기나 살짝 빗나감으로 모서리에 닿으면 그 자리에 박히고, 꺾이는 점 0.3m 안으로 못 들어가 다음 점으로도 못 넘어갔다. 경로를 다시 구해도 같은 자리·같은 모서리.
+  - 선택: NavMeshAgent가 해 주던 것 중 필요한 셋만 직접 (Agent는 넉백·저속을 직접 넣기 위해 안 쓰기로 한 결정 유지).
+    ① **벽 따라 미끄러지기**(`WallSlide`, 순수): 막히면 벽까지 가고 남은 이동에서 벽 안쪽 성분만 뺀다. 경계에서 0.01m 띄워 다시 검사(경계 위에서 쏘면 바로 막힘). 미끄러진 길도 막히면 거기까지(오목한 모서리).
+    ② **모서리 건너뛰기**: 다다음 꺾이는 점이 NavMesh 위 직선으로 보이면 지금 점을 넘긴다. NavMesh는 몬스터 반지름(0.5m)만큼 벽에서 떨어져 구워져 있어 직선이 보여도 몸이 벽에 닿지 않는다.
+    ③ **걸림 감지**(`StuckRules`, 순수): 움직이려는데 0.5초 동안 0.2m도 못 가면 다음 점으로 넘기고 경로 다시. 일부러 멈춘 상태(대상 옆, 공격 예고)는 제외. 걸린 횟수를 세서 측정에도 쓴다.
+  - 검증: EditMode 6개(정면·비스듬히·멀어지기 미끄러짐, 잘 움직이면 안 걸림·못 움직이면 한 번만·일부러 멈춤은 아님). 호스트 측정 — 몬스터 공격을 끄고 플레이어를 장애물 뒤 8곳에 5초씩 옮기며 40초: **고치기 전(걸림 감지만) 걸림 116회**(한 마리가 같은 자리 (−11.7, 4.5)에서 계속), **고친 뒤 0회**. 끝에 몬스터 모두 NavMesh 위·장애물과 겹치지 않음. (5초 안 도착 수는 3/23 → 5/23인데, 지점 사이가 10~25m라 이동 시간이 한계 — 걸림 지표로는 걸림 횟수를 본다)
+- 코드: `EnemyAttackRules.cs`, `EnemyAttack.cs`, `EnemyAttackView.cs`, `EnemyMover.cs`(+`WallSlide.cs`, `StuckRules.cs`), `EnemyData.cs`, `PlayerHealth.cs`, `PlayerHealthSettings.cs`, `PlayerAvatar.cs`, `PlayerShooter.cs`(`ServerResetHeat`), `ExitRequestRules.cs`, `ShipDoor.cs`, `PlayerHealthView.cs`
 
 ---
 *새 기능을 끝낼 때마다 해당 절을 추가하거나 갱신한다.*
