@@ -30,6 +30,7 @@ namespace Game.Combat
 
         private PlayerLocation _location;
         private PlayerAim _aim;
+        private IFireBlocker[] _fireBlockers;
         private PlayerFusionAim _fusionAim;
         private PlayerSkin _skin;
         private bool _botControlled;
@@ -57,6 +58,7 @@ namespace Game.Combat
         {
             _location = GetComponent<PlayerLocation>();
             _aim = GetComponent<PlayerAim>();
+            _fireBlockers = GetComponents<IFireBlocker>();
             _fusionAim = GetComponent<PlayerFusionAim>();
             _skin = GetComponent<PlayerSkin>();
             enabled = false; // 입력은 소유자만
@@ -117,6 +119,7 @@ namespace Game.Combat
             }
             if (_waitForRelease) return;
             if (place != PlayerPlace.OnPlanet) return; // 우주선 안: 같은 버튼이 상호작용
+            if (IsFireBlocked()) return; // 광맥 캐는 중 등
             if (Time.time < _nextFireTime) return;
             double fireTime = NetworkManager.ServerTime.Time;
             if (!HeatRules.CanFire(_heat, fireTime)) return; // 과열: 60까지 식을 때까지 못 쏨
@@ -143,6 +146,14 @@ namespace Game.Combat
             uint approvalId = _freshPress ? _fusionAim.ApprovalIdForFire() : 0u;
             _freshPress = false;
             FireServerRpc(shotId, origin, direction, fireTime, approvalId, headTarget);
+        }
+
+        // 소유자: 사격을 막는 행동 중인가 (캐싱한 배열, 할당 없음)
+        private bool IsFireBlocked()
+        {
+            foreach (IFireBlocker blocker in _fireBlockers)
+                if (blocker.BlocksFire) return true;
+            return false;
         }
 
         // 서버: 발사 검증 후 다른 클라에 알린다
