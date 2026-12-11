@@ -11,7 +11,7 @@ namespace Game.Player
     /// <summary>
     /// 플레이어 체력과 사망·부활. 규칙은 <see cref="Health"/>(순수 C#)를 서버가 쓰고, 값만 NetworkVariable로 동기화한다.
     ///   피해: 행성 위에 살아 있을 때만 (몬스터 공격, <see cref="EnemyAttack"/>). 아군 오사는 처음부터 없다 (탄·폭발은 몬스터만 본다).
-    ///   사망: 바로 우주선 안 스폰 지점으로 옮기고 부활 대기 시작 → 과열 초기화. 융합 승인은 행성 밖이면 조준선이 무효라 저절로 풀린다.
+    ///   사망: 바로 우주선 안 스폰 지점으로 옮기고 부활 대기 시작 → 과열 초기화, 인벤토리 비움. 융합 승인은 행성 밖이면 조준선이 무효라 저절로 풀린다.
     ///   부활: 대기(초안 5초)가 끝나면 체력 가득, 문으로 다시 출격 가능 (<see cref="Game.Ship.ExitRequestRules"/>).
     /// 실행: 판정·부활 서버, 체력·대기 표시 모두.
     /// </summary>
@@ -28,6 +28,7 @@ namespace Game.Player
 
         private PlayerLocation _location;
         private PlayerShooter _shooter;
+        private PlayerInventory _inventory;
         private Health _serverHealth;
 
         /// <summary>체력이 바뀜 (이전, 현재). 실행: 모두, 로컬.</summary>
@@ -47,6 +48,7 @@ namespace Game.Player
         {
             _location = GetComponent<PlayerLocation>();
             _shooter = GetComponent<PlayerShooter>();
+            _inventory = GetComponent<PlayerInventory>();
             enabled = false; // 서버에서 부활 대기 중에만 Update
         }
 
@@ -84,6 +86,7 @@ namespace Game.Player
             _dead.Value = true;
             _respawnAt.Value = NetworkManager.ServerTime.Time + _settings.RespawnWaitSeconds;
             if (_shooter != null) _shooter.ServerResetHeat();
+            if (_inventory != null) _inventory.ServerClear(); // 들고 있던 보석·골드는 잃는다 (엔진에 넣어야 확정)
 
             SpawnPoint point = PickShipPoint();
             if (point != null) _location.ServerMoveTo(point.transform.position, point.transform.rotation, PlayerPlace.InShip);

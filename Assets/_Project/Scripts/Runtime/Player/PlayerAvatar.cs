@@ -34,11 +34,23 @@ namespace Game.Player
         /// <summary>체력·사망·부활 (몬스터 공격·HUD가 매 프레임 GetComponent 없이 읽는다).</summary>
         public PlayerHealth Health { get; private set; }
 
+        /// <summary>들고 있는 인벤토리.</summary>
+        public PlayerInventory Inventory { get; private set; }
+
+        /// <summary>행성 위에 플레이어가 한 명이라도 있나 (매 프레임 불려도 할당 없음).</summary>
+        public static bool AnyOnPlanet()
+        {
+            for (int i = 0; i < _all.Count; i++)
+                if (_all[i].Location.Place == PlayerPlace.OnPlanet) return true;
+            return false;
+        }
+
         private void Awake()
         {
             Location = GetComponent<PlayerLocation>();
             Movement = GetComponent<PlayerMovement>();
             Health = GetComponent<PlayerHealth>();
+            Inventory = GetComponent<PlayerInventory>();
         }
 
         public override void OnNetworkSpawn()

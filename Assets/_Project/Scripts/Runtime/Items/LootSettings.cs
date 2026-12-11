@@ -1,0 +1,31 @@
+using UnityEngine;
+
+namespace Game.Combat
+{
+    /// <summary>드롭·줍기·인벤토리 수치.</summary>
+    [CreateAssetMenu(menuName = "Two Oddballs/Items/Loot Settings", fileName = "LootSettings")]
+    public sealed class LootSettings : ScriptableObject
+    {
+        [Header("인벤토리")]
+        [Tooltip("칸 수 (기획서: 10)")]
+        [SerializeField, Min(1)] private int _slotCount = 10;
+
+        [Header("줍기 (E)")]
+        [Tooltip("E 한 번에 이 반경(m, XZ) 안의 뭉치를 전부 줍는다")]
+        [SerializeField, Min(0.1f)] private float _pickupRadius = 1.5f;
+        [Tooltip("서버 검증 여유 (m). 서버가 보는 플레이어 위치는 보간 때문에 조금 늦다")]
+        [SerializeField, Min(0f)] private float _serverTolerance = 0.5f;
+
+        [Header("바닥 뭉치")]
+        [Tooltip("이 시간(초)이 지나면 사라진다. 행성에 아무도 없으면 바로 정리")]
+        [SerializeField, Min(1f)] private float _lifetime = 60f;
+        [Tooltip("몬스터가 죽은 자리 주변에 흩뿌리는 반경 (m)")]
+        [SerializeField, Min(0f)] private float _scatterRadius = 0.7f;
+
+        public int SlotCount => _slotCount;
+        public float PickupRadius => _pickupRadius;
+        public float ServerTolerance => _serverTolerance;
+        public float Lifetime => _lifetime;
+        public float ScatterRadius => _scatterRadius;
+    }
+}

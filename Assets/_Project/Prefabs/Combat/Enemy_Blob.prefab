@@ -16,6 +16,7 @@ GameObject:
   - component: {fileID: 2667161917642665394}
   - component: {fileID: 5603998886371661055}
   - component: {fileID: 6659458372913961419}
+  - component: {fileID: 7313785206789975614}
   m_Layer: 0
   m_Name: Enemy_Blob
   m_TagString: Untagged
@@ -189,6 +190,22 @@ MonoBehaviour:
   _leanBackAngle: 25
   _lungeAngle: 20
   _returnDuration: 0.2
+--- !u!114 &7313785206789975614
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7115809086201777565}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35efeffa88d409a40a9117cdaaaa526f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game.Runtime::Game.Combat.EnemyDropper
+  ShowTopMostFoldoutHeaderGroup: 1
+  _table: {fileID: 11400000, guid: 71c5ed2cbd7053b499c08207174ba67d, type: 2}
+  _catalog: {fileID: 11400000, guid: 91ef057768071404398de5aa93dfa3ab, type: 2}
+  _settings: {fileID: 11400000, guid: bdc87e650e895114193ca483fd22b934, type: 2}
 --- !u!1 &7394418606360883411
 GameObject:
   m_ObjectHideFlags: 0

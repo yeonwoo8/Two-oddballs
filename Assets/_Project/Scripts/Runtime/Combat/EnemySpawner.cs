@@ -59,7 +59,7 @@ namespace Game.Combat
                 _positions.Add(new float2(p.x, p.z));
             }
 
-            if (!EnemySpawnRules.ShouldSpawn(_alive.Count, _maxAlive, AnyPlayerOnPlanet(), Time.timeAsDouble, _nextSpawnTime)) return;
+            if (!EnemySpawnRules.ShouldSpawn(_alive.Count, _maxAlive, PlayerAvatar.AnyOnPlanet(), Time.timeAsDouble, _nextSpawnTime)) return;
             Spawn();
         }
 
@@ -83,14 +83,6 @@ namespace Game.Combat
             enemy.ServerDespawned -= HandleDespawned;
             _alive.Remove(enemy);
             _nextSpawnTime = math.max(_nextSpawnTime, Time.timeAsDouble + _spawnInterval);
-        }
-
-        // 매 프레임 불리므로 GetComponent 없이 캐싱된 플레이어 목록을 읽는다
-        private static bool AnyPlayerOnPlanet()
-        {
-            foreach (PlayerAvatar player in PlayerAvatar.All)
-                if (player.Location.Place == PlayerPlace.OnPlanet) return true;
-            return false;
         }
     }
 }

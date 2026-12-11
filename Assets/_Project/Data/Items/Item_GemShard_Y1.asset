@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68e643868e2e5bf4f9bbbba7148ad784, type: 3}
+  m_Name: Item_GemShard_Y1
+  m_EditorClassIdentifier: Game.Runtime::Game.Combat.ItemData
+  _displayName: Gem Shard (Y1)
+  _icon: {fileID: 0}
+  _color: {r: 0.35, g: 0.9, b: 1, a: 1}
+  _maxStack: 30
+  _pileMesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+  _pileMaterial: {fileID: 2100000, guid: b9efecbabc7f1b9448ec76bf1ad73fdb, type: 2}
+  _pileBaseScale: {x: 0.28, y: 0.28, z: 0.28}
+  _pileTiers:
+  - MinCount: 1
+    Scale: 0.8
+    MeshOverride: {fileID: 0}
+  - MinCount: 3
+    Scale: 1
+    MeshOverride: {fileID: 0}
+  - MinCount: 6
+    Scale: 1.3
+    MeshOverride: {fileID: 0}
