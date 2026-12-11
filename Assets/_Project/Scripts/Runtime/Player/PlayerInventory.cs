@@ -61,6 +61,23 @@ namespace Game.Player
         /// <summary>이 아이템 총 개수. 실행: 서버.</summary>
         public int ServerCount(int itemId) => _server != null ? _server.Count(itemId) : 0;
 
+        /// <summary>꺼낸다 (엔진·상점). 모자라면 아무것도 안 꺼내고 false. 실행: 서버.</summary>
+        public bool ServerRemove(int itemId, int count)
+        {
+            if (!IsServer || _server == null || !_server.TryRemove(itemId, count)) return false;
+            Sync();
+            return true;
+        }
+
+        /// <summary>이 아이템 총 개수 (동기화된 칸으로 계산, HUD용). 실행: 모두.</summary>
+        public int CountSynced(int itemId)
+        {
+            int total = 0;
+            for (int i = 0; i < _slots.Count; i++)
+                if (_slots[i].ItemId == itemId) total += _slots[i].Count;
+            return total;
+        }
+
         /// <summary>전부 비움 (사망). 실행: 서버.</summary>
         public void ServerClear()
         {

@@ -44,6 +44,8 @@ namespace Game.Combat
         public Color Color => _color;
         public int MaxStack => _maxStack;
         public Material PileMaterial => _pileMaterial;
+        /// <summary>바닥 뭉치 기본 모양 (단계별 교체 전).</summary>
+        public Mesh PileMesh => _pileMesh;
         public Vector3 PileBaseScale => _pileBaseScale;
 
         /// <summary>개수에 맞는 뭉치 모양과 크기 (<see cref="PileTierRules"/>). 실행: 모두, 표시용.</summary>
