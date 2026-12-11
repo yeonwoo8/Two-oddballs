@@ -88,7 +88,7 @@ namespace Game.Player
             if (_shooter != null) _shooter.ServerResetHeat();
             if (_inventory != null) _inventory.ServerClear(); // 들고 있던 보석·골드는 잃는다 (엔진에 넣어야 확정)
 
-            SpawnPoint point = PickShipPoint();
+            SpawnPoint point = ServerPickShipPoint();
             if (point != null) _location.ServerMoveTo(point.transform.position, point.transform.rotation, PlayerPlace.InShip);
             else Debug.LogError("[PlayerHealth] 우주선 씬에 SpawnPoint가 없음");
 
@@ -107,22 +107,24 @@ namespace Game.Player
             Debug.Log($"[PlayerHealth] client {OwnerClientId} 부활 (체력 {_current.Value})");
         }
 
-        // 플레이어는 Ship 씬에 산다 → 같은 씬의 스폰 지점 중 빈 곳 (사망 때만, 드문 이벤트라 목록 생성 허용)
-        private SpawnPoint PickShipPoint()
+        /// <summary>체력을 가득 채운다 (우주선 귀환). 죽어 있으면 부활 대기가 맡으므로 무시. 실행: 서버.</summary>
+        public void ServerRestoreFull()
         {
-            var points = new List<SpawnPoint>();
-            foreach (GameObject root in gameObject.scene.GetRootGameObjects())
-                points.AddRange(root.GetComponentsInChildren<SpawnPoint>());
-            if (points.Count == 0) return null;
+            if (!IsServer || _serverHealth == null || _dead.Value) return;
+            _serverHealth.Reset();
+            _current.Value = _serverHealth.Current;
+        }
 
-            var positions = new List<float3>(points.Count);
-            foreach (SpawnPoint p in points) positions.Add(p.transform.position);
+        /// <summary>
+        /// 플레이어는 Ship 씬에 산다 → 같은 씬의 스폰 지점 중 다른 사람이 없는 곳 (사망·귀환 때만, 드문 이벤트라 목록 생성 허용).
+        /// 실행: 서버.
+        /// </summary>
+        public SpawnPoint ServerPickShipPoint()
+        {
             var occupants = new List<float3>();
             foreach (PlayerAvatar other in PlayerAvatar.All)
                 if (other.gameObject != gameObject) occupants.Add(other.transform.position);
-
-            int index = SpawnPointPicker.PickIndex(positions, occupants, OccupiedRadius);
-            return points[index >= 0 ? index : 0];
+            return SpawnPoint.PickFree(gameObject.scene, occupants, OccupiedRadius);
         }
 
         private void HandleHealthChanged(int previous, int current) => HealthChanged?.Invoke(previous, current);
