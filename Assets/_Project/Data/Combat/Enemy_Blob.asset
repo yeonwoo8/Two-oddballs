@@ -18,8 +18,13 @@ MonoBehaviour:
   _attackRange: 1.6
   _attackWindup: 0.5
   _attackRecover: 1.5
+  _healthBarHeight: 1.5
+  _deathVisual: {fileID: 6618931036952043392, guid: 63009160ba028b94b948e1d02ac1c107, type: 3}
+  _deathVisualSeconds: 0.75
   _moveSpeed: 2.5
   _stopDistance: 1.2
   _separationRadius: 1.2
   _separationWeight: 1.5
   _repathInterval: 0.25
+  _stuckWindow: 0.5
+  _stuckMinDistance: 0.2

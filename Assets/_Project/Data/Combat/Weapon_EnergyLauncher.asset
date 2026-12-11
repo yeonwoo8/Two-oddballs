@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Runtime::Game.Combat.WeaponData
   _fireInterval: 0.2
   _muzzleDistance: 0.7
-  _muzzleHeight: 1
+  _muzzleHeight: 0.5
   _damage: 10
   _speed: 20
   _maxBounces: 0

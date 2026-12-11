@@ -15,3 +15,4 @@ MonoBehaviour:
   _displayName: Pip
   _visualPrefab: {fileID: 557372286098893833, guid: a1af734cb0eb86b41bf54da06518879b, type: 3}
   _energyColor: {r: 1, g: 0.45, b: 0.75, a: 1}
+  _boltMesh: {fileID: 5831790857261308108, guid: 757e61ca93084fd46915f9d74a62b519, type: 3}

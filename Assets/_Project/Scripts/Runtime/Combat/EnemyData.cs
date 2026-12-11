@@ -21,6 +21,14 @@ namespace Game.Combat
         [Tooltip("친 뒤 쉬는 시간 (초)")]
         [SerializeField, Min(0f)] private float _attackRecover = 1.5f;
 
+        [Header("겉모습")]
+        [Tooltip("머리 위 체력 바 높이 (m, 발 기준)")]
+        [SerializeField, Min(0f)] private float _healthBarHeight = 1.6f;
+        [Tooltip("죽을 때 그 자리에 띄워 쓰러지게 할 모양 (Animator에 Die 트리거). 비우면 바로 사라짐")]
+        [SerializeField] private GameObject _deathVisual;
+        [Tooltip("쓰러지는 모양을 남겨 두는 시간 (초, Death 클립 길이 이상)")]
+        [SerializeField, Min(0f)] private float _deathVisualSeconds = 0.75f;
+
         [Header("이동")]
         [SerializeField, Min(0f)] private float _moveSpeed = 2.5f;
         [Tooltip("대상과 이 거리 안이면 멈춘다 (m)")]
@@ -38,6 +46,9 @@ namespace Game.Combat
         public int MaxHealth => _maxHealth;
         public float Radius => _radius;
         public float RepathInterval => _repathInterval;
+        public float HealthBarHeight => _healthBarHeight;
+        public GameObject DeathVisual => _deathVisual;
+        public float DeathVisualSeconds => _deathVisualSeconds;
         public float StuckWindow => _stuckWindow;
         public float StuckMinDistance => _stuckMinDistance;
 

@@ -162,7 +162,7 @@ namespace Game.Combat
             _headTargets[i] = spawn.HeadTarget;
             _headshotDamages[i] = spawn.HeadshotDamage;
             _views[i] = _pool.Get();
-            _views[i].SetColor(spawn.Color);
+            _views[i].SetLook(spawn.Color, spawn.ColorIndex);
             _views[i].Place(ToWorld(bolt.Position, spawn.Height));
             enabled = true;
         }

@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!319 &31900000
+AvatarMask:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: AM_Arms
+  m_Mask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000
+  m_Elements:
+  - m_Path: Pip/Root/Body/Arm_L
+    m_Weight: 1
+  - m_Path: Pip/Root/Body/Arm_R
+    m_Weight: 1
+  - m_Path: Pip/Root/Body/Arm_R/Hand_R
+    m_Weight: 1
+  - m_Path: Bloop/Root/Body/Arm_L
+    m_Weight: 1
+  - m_Path: Bloop/Root/Body/Arm_R
+    m_Weight: 1
+  - m_Path: Bloop/Root/Body/Arm_R/Hand_R
+    m_Weight: 1

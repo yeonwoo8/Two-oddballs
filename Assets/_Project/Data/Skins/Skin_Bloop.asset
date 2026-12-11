@@ -15,3 +15,4 @@ MonoBehaviour:
   _displayName: Bloop
   _visualPrefab: {fileID: 7798629086247144897, guid: ebc7eda5515d4544da607c204a68868a, type: 3}
   _energyColor: {r: 0.35, g: 1, b: 0.5, a: 1}
+  _boltMesh: {fileID: -3843576772033395485, guid: fd4bb09b8907542439707ac6f3097532, type: 3}

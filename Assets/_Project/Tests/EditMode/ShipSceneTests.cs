@@ -125,8 +125,10 @@ namespace Game.Tests.EditMode
             Assert.IsNotNull(click, "클릭용 트리거 콜라이더 없음");
             Assert.AreNotEqual(0, settings.InteractableMask.value & (1 << click.gameObject.layer), "클릭 콜라이더가 Interactable 레이어가 아님");
 
-            // 거리 검증 기준점이 방 가운데(FBX 피벗)가 아니라 실제 문 위치
-            Vector3 center = Points().Aggregate(Vector3.zero, (sum, p) => sum + p.position) / Points().Length;
+            // 거리 검증 기준점이 방 가운데(FBX 피벗)가 아니라 실제 문 위치.
+            // 방 가운데 = 벽 숨김이 쓰는 중심 (스폰 위치는 엔진을 피해 문 쪽으로 옮겨져 있어 기준이 못 된다)
+            ShipWallFader fader = LevelAssert.FindInScene<ShipWallFader>(_scene).Single();
+            Vector3 center = ((Transform)new SerializedObject(fader).FindProperty("_center").objectReferenceValue).position;
             Vector3 radial = doorPoint.position - center;
             radial.y = 0f;
             Assert.Greater(radial.magnitude, 5f, "문 기준점이 방 가장자리에 있지 않음");

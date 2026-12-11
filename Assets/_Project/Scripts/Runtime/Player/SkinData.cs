@@ -14,9 +14,12 @@ namespace Game.Player
         [SerializeField] private GameObject _visualPrefab;
         [Tooltip("이 캐릭터의 에너지 색 (탄·궤적, 나중에 두 색 반응의 표식)")]
         [SerializeField] private Color _energyColor = Color.white;
+        [Tooltip("이 캐릭터가 쏜 에너지탄 머리 모양 (비우면 기본 구에 에너지 색)")]
+        [SerializeField] private Mesh _boltMesh;
 
         public string DisplayName => _displayName;
         public GameObject VisualPrefab => _visualPrefab;
         public Color EnergyColor => _energyColor;
+        public Mesh BoltMesh => _boltMesh;
     }
 }

@@ -16,9 +16,9 @@ MonoBehaviour:
   _icon: {fileID: 0}
   _color: {r: 0.35, g: 0.9, b: 1, a: 1}
   _maxStack: 30
-  _pileMesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
-  _pileMaterial: {fileID: 2100000, guid: b9efecbabc7f1b9448ec76bf1ad73fdb, type: 2}
-  _pileBaseScale: {x: 0.28, y: 0.28, z: 0.28}
+  _pileMesh: {fileID: -6873372095140135208, guid: 84213f4840a68f8478389b7aaf70cd16, type: 3}
+  _pileMaterial: {fileID: 2100000, guid: e6f094b19edb51b4b80b22db0d05e613, type: 2}
+  _pileBaseScale: {x: 0.9, y: 0.9, z: 0.9}
   _pileTiers:
   - MinCount: 1
     Scale: 0.8

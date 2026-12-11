@@ -9,7 +9,7 @@ namespace Game.Combat
     /// <summary>
     /// 몬스터의 예고 후 근접 공격. 규칙은 <see cref="EnemyAttackRules"/>(순수 C#), 여기서는 대상 확인·피해·알림만.
     ///   서버: 범위 안에 살아 있는 행성 위 플레이어가 있으면 예고 시작 → 0.5초 뒤 그 순간 범위 안의 플레이어 모두에게 피해 한 번.
-    ///   모두: 예고·치기 알림을 받아 연출(<see cref="EnemyAttackView"/>)만 한다.
+    ///   모두: 예고·치기 알림을 받아 연출(<see cref="EnemyAnimationDriver"/>: 예고 시각에 맞춘 공격 동작)만 한다.
     /// 몸이 닿아 있어도 피해는 치는 순간에만 들어간다. 예고 중에는 <see cref="EnemyMover"/>가 멈춘다.
     /// 실행: 판정 서버, 연출 모두.
     /// </summary>

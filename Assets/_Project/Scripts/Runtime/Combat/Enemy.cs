@@ -34,6 +34,9 @@ namespace Game.Combat
         /// <summary>죽음. 디스폰 직전. 실행: 서버.</summary>
         public event Action<Enemy> ServerDied;
 
+        /// <summary>죽음 (쓰러지는 연출용). 디스폰 직전, 아직 모양이 남아 있을 때. 실행: 모두, 로컬.</summary>
+        public static event Action<Enemy> LocalDied;
+
         /// <summary>
         /// 디스폰됨 (죽음, 씬 언로드, 직접 디스폰 모두). 스포너는 이걸로 목록에서 뺀다 — 죽음만 들으면 다른 경로로 사라진 몬스터를 계속 붙잡는다.
         /// 실행: 서버.
@@ -127,8 +130,13 @@ namespace Game.Combat
 
             if (!result.Died) return;
             ServerDied?.Invoke(this);
+            DiedRpc(); // 디스폰 전에 보낸다 (같은 순서로 도착 → 클라는 모양이 있을 때 받는다)
             NetworkObject.Despawn(destroy: true);
         }
+
+        // 모두: 쓰러지는 복사본을 띄우게 알린다 (몸은 바로 디스폰된다)
+        [Rpc(SendTo.Everyone)]
+        private void DiedRpc() => LocalDied?.Invoke(this);
 
         private void HandleHealthChanged(int previous, int current) => HealthChanged?.Invoke(previous, current);
     }

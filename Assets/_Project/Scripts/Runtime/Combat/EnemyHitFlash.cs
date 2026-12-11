@@ -9,7 +9,8 @@ namespace Game.Combat
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
         [SerializeField] private Renderer[] _renderers;
-        [SerializeField] private Color _flashColor = Color.white;
+        [Tooltip("번쩍일 때 기본색 배율. 팔레트 재질은 텍스처 × 기본색이라 1보다 커야 밝아진다")]
+        [SerializeField, ColorUsage(false, true)] private Color _flashColor = new Color(2.5f, 2.5f, 2.5f, 1f);
         [SerializeField, Min(0.01f)] private float _duration = 0.1f;
         [Tooltip("예측 깜빡임 뒤 이 시간 안에 온 서버 체력 변화는 다시 깜빡이지 않는다 (같은 명중, 초)")]
         [SerializeField, Min(0f)] private float _confirmWindow = 0.5f;

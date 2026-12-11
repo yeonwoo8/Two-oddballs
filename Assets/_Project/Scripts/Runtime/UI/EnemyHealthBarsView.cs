@@ -19,8 +19,6 @@ namespace Game.UI
         [Tooltip("복제해서 쓰는 바 하나 (비활성 상태로 둔다)")]
         [SerializeField] private EnemyHealthBarWidget _template;
         [SerializeField] private SkinCatalog _skins;
-        [Tooltip("몬스터 발 위치에서 바를 띄우는 높이 (m)")]
-        [SerializeField, Min(0f)] private float _heightOffset = 2.4f;
         [Tooltip("화면 밖으로 이만큼은 그려 둔다 (픽셀). 가장자리에서 갑자기 사라지지 않게")]
         [SerializeField, Min(0f)] private float _screenMargin = 40f;
 
@@ -43,7 +41,7 @@ namespace Game.UI
 
                 foreach (Enemy enemy in enemies)
                 {
-                    Vector3 screen = _camera.WorldToScreenPoint(enemy.transform.position + Vector3.up * _heightOffset);
+                    Vector3 screen = _camera.WorldToScreenPoint(enemy.transform.position + Vector3.up * enemy.Data.HealthBarHeight);
                     if (!HealthBarRules.ShouldShow(enemy.CurrentHealth, screen, screenSize, _screenMargin)) continue;
 
                     EnemyHealthBarWidget bar = Get(used++);

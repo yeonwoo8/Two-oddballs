@@ -225,3 +225,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Runtime::Game.Combat.BoltView
   _trail: {fileID: 7336622651785418964}
   _head: {fileID: 4386150982071570659}
+  _headFilter: {fileID: 8253073848471949657}
+  _skins: {fileID: 11400000, guid: a7d279ecc93527a4db6774fba3a88162, type: 2}
+  _orbMaterial: {fileID: 2100000, guid: e6f094b19edb51b4b80b22db0d05e613, type: 2}
+  _orbScale: 2.2

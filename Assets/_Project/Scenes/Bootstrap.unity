@@ -1839,6 +1839,50 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 375406417}
   m_CullTransparentMesh: 1
+--- !u!1 &408653796
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 408653798}
+  - component: {fileID: 408653797}
+  m_Layer: 0
+  m_Name: EnemyDeathFx
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &408653797
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 408653796}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 519b8c3479cd1d14ca1b3d46c6a7e11c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game.Runtime::Game.Combat.EnemyDeathFx
+--- !u!4 &408653798
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 408653796}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &505456653
 GameObject:
   m_ObjectHideFlags: 0
@@ -4281,7 +4325,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Runtime::Game.UI.EnemyHealthBarsView
   _template: {fileID: 66367792}
   _skins: {fileID: 11400000, guid: a7d279ecc93527a4db6774fba3a88162, type: 2}
-  _heightOffset: 2.4
   _screenMargin: 40
 --- !u!114 &1412939994
 MonoBehaviour:
@@ -11430,3 +11473,4 @@ SceneRoots:
   - {fileID: 1677940130}
   - {fileID: 1387655190}
   - {fileID: 622612321}
+  - {fileID: 408653798}
