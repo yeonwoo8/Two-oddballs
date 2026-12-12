@@ -98,7 +98,7 @@ namespace Game.Player
             float3 horizontal = QuarterViewMovement.HorizontalVelocity(input, cameraYaw, _settings.MoveSpeed * SpeedMultiplier());
 
             _verticalVelocity = _controller.isGrounded
-                ? _settings.GroundedStickVelocity
+                ? QuarterViewMovement.GroundedVerticalVelocity(_settings.GroundedStickVelocity, math.length(horizontal), _controller.slopeLimit)
                 : _verticalVelocity + _settings.Gravity * dt;
 
             var velocity = new Vector3(horizontal.x, _verticalVelocity, horizontal.z);

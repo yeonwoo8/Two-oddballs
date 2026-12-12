@@ -30,6 +30,14 @@ namespace Game.Player
         public static float3 HorizontalVelocity(float2 input, float cameraYawDegrees, float speed)
             => ToWorldDirection(input, cameraYawDegrees) * speed;
 
+        /// <summary>
+        /// 땅에 붙어 있을 때 아래로 누르는 속도. 내리막에서는 땅이 수평 속도 × tan(경사)만큼 빨리 내려가므로,
+        /// 걸을 수 있는 최대 경사 기준으로 더 세게 눌러야 발이 뜨지 않는다.
+        /// </summary>
+        /// <param name="baseStick">서 있을 때 누르는 속도 (음수).</param>
+        public static float GroundedVerticalVelocity(float baseStick, float horizontalSpeed, float maxSlopeDegrees)
+            => baseStick - horizontalSpeed * math.tan(math.radians(math.clamp(maxSlopeDegrees, 0f, 60f)));
+
         /// <summary>방향 벡터의 yaw (도, +Z 기준 시계 방향).</summary>
         public static float YawOf(float3 direction) => math.degrees(math.atan2(direction.x, direction.z));
 

@@ -14,6 +14,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Project/Scenes/Y1.unity
     guid: 54bedd6e16072204ea41b2710d76fcc9
+  - enabled: 1
+    path: Assets/_Project/Scenes/Y1_Dome.unity
+    guid: 8b67822e730fbdf47810efe4f6b9d6b5
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0

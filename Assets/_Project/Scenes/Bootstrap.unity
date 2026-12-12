@@ -2280,7 +2280,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Runtime::Game.Net.GameSceneLoader
   _networkManager: {fileID: 207699265}
   _shipSceneName: Ship
-  _startPlanet: {fileID: 11400000, guid: 5ee844d08ffd47b41a2b36ed863df77d, type: 2}
+  _startPlanet: {fileID: 11400000, guid: 7cd944104be871a41a7fea8cd09d122a, type: 2}
 --- !u!4 &592613750
 Transform:
   m_ObjectHideFlags: 0
