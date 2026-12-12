@@ -436,7 +436,7 @@ Bootstrap (항상)        NetworkManager, 세션 메뉴, 카메라
   - **데이터**: 행성별 보석 종류는 `PlanetData.GemItem`, 수치는 `EngineSettings`(100개·초당 10·범위 3m·행성 순서). 새 행성 = 에셋 추가.
   - **출발 가능**: 100% + 전원 우주선 안(`EngineFeedRules.CanLaunch`)이면 HUD에 표시까지. 실제 이동은 Y2 씬이 생길 때.
 - **대안**: 한 번에 전부 넣기 버튼 — 사용자 결정으로 누르고 있기. 매 프레임 개수를 더하기 — 프레임 속도에 따라 달라짐. 줌을 동기화 — 연출이라 각자 화면이면 충분. 엔진 게이지를 플레이어별로 — 기획상 공용.
-- **근거·검증**: EditMode 10개(누른 순간 1개·1초 뒤 11개·시작 전 0·144/20fps 같은 결과·가진 수/빈자리 제한·가득/없음 0·출발 조건) — **아직 실행 못 함**(플레이 종료 중 Unity MCP 연결이 끊김, 다음에 실행해 결과를 적을 것). 호스트(키 입력 주입): 엔진 앞 E → 줌·카메라 켜짐·그 누름으론 안 들어감(0), 누르고 있기 → 가방 30개가 다 들어가자 서버가 넣기 종료, Esc → 줌 해제, 200개 들고 다시 → **70개를 6.9초**(초당 10.1)에 넣고 100에서 멈춤·가방 130 남음·출발 가능 true. 스크린샷 2장(가득 찬 줌 화면, 넣는 중 29/100).
+- **근거·검증**: EditMode 10개(누른 순간 1개·1초 뒤 11개·시작 전 0·144/20fps 같은 결과·가진 수/빈자리 제한·가득/없음 0·출발 조건) → 전체 285/285. 호스트(키 입력 주입): 엔진 앞 E → 줌·카메라 켜짐·그 누름으론 안 들어감(0), 누르고 있기 → 가방 30개가 다 들어가자 서버가 넣기 종료, Esc → 줌 해제, 200개 들고 다시 → **70개를 6.9초**(초당 10.1)에 넣고 100에서 멈춤·가방 130 남음·출발 가능 true. 스크린샷 2장(가득 찬 줌 화면, 넣는 중 29/100).
 - 코드: `EngineFeedRules.cs`, `ShipEngine.cs`, `EngineSettings.cs`, `PlayerEngineFeeder.cs`, `EngineFocusCamera.cs`, `EngineGaugeView.cs`, `EngineFeedFx.cs`, `EnginePromptView.cs`, `EngineFeedView.cs`, `PlanetData.cs`(`GemItem`), `PlayerInventory.cs`(`ServerRemove`, `CountSynced`), `GemEngine.prefab`, Ship 씬(`EngineFocus`), Bootstrap(`EngineHud`, 브레인 블렌드)
 
 ---
