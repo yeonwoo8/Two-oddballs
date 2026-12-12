@@ -26,6 +26,7 @@ namespace Game.Measure
             {
                 if (type == LogType.Exception || type == LogType.Error) log.Row("ERROR", text.Replace(',', ' ').Replace('\n', ' '));
             }
+            void OnTravel(TravelPhase p) => log.Row("TRAVEL", p);
             Application.logMessageReceived += OnLog;
 
             if (!host)
@@ -43,7 +44,7 @@ namespace Game.Measure
             {
                 nm.StartHost();
                 while (PlanetGround.Current == null || nm.LocalClient?.PlayerObject == null || PlanetTravel.Current == null) yield return null;
-                PlanetTravel.PhaseChanged += p => log.Row("TRAVEL", p);
+                PlanetTravel.PhaseChanged += OnTravel;
                 double launchAt = startMs - ShipEngine.Current.Settings.CountdownSeconds * 1000.0;
                 while (Now < launchAt - 1000) yield return null;
                 ShipEngine engine = ShipEngine.Current;
@@ -64,6 +65,7 @@ namespace Game.Measure
                 yield return new WaitForSeconds(0.5f);
             }
             Application.logMessageReceived -= OnLog;
+            PlanetTravel.PhaseChanged -= OnTravel; // 기록을 닫은 뒤 종료 과정에서 불리지 않게
         }
 
         private static double Now => (DateTime.UtcNow - DateTime.UnixEpoch).TotalMilliseconds;

@@ -16,7 +16,8 @@ namespace Game.Net
     /// NGO는 씬 이벤트를 한 번에 하나만 처리하므로 Ship → 행성 순서로 이어서 로드한다.
     /// 행성 이동(<see cref="PlanetTravel"/>이 부탁)은 옛 행성을 다 내린 뒤 새 행성을 올린다: 두 행성 모두 원점에 있어
     /// 겹치면 NavMesh·땅 높이·장애물이 섞인다.
-    /// 실행: 로드는 서버(호스트), 정리는 모두 각자 로컬.
+    /// 접속과 씬 교체는 겹치지 않게 한다(<see cref="JoinGate"/>): 교체 중 온 접속은 승인을 기다리고, 들어오던 사람이 있으면 교체가 기다린다.
+    /// 실행: 로드·접속 승인은 서버(호스트), 정리는 모두 각자 로컬.
     /// </summary>
     public sealed class GameSceneLoader : MonoBehaviour
     {
@@ -26,6 +27,14 @@ namespace Game.Net
         [SerializeField] private PlanetData _startPlanet;
 
         private const float SceneEventRetrySeconds = 0.1f;
+
+        [Tooltip("들어오는 중인 사람을 기다리는 최대 시간 (초). 넘으면 그 사람을 내보내고 행성 이동을 계속한다")]
+        [SerializeField, Min(1f)] private float _joinWaitSeconds = 20f;
+
+        private readonly JoinGate _gate = new JoinGate();
+        // 서버: 씬 교체가 끝나길 기다리는 접속 (번호, 나중에 채울 답)
+        private readonly List<(ulong Client, NetworkManager.ConnectionApprovalResponse Response)> _waitingJoins =
+            new List<(ulong, NetworkManager.ConnectionApprovalResponse)>();
 
         private bool _isQuitting;
         private string _planetScene;        // 서버: 지금 올라가 있는 행성 씬
@@ -45,6 +54,10 @@ namespace Game.Net
         {
             _networkManager.OnServerStarted += HandleServerStarted;
             _networkManager.OnClientStopped += HandleClientStopped;
+            _networkManager.OnClientDisconnectCallback += HandleClientDisconnected;
+            // 승인은 호스트·클라 설정이 같아야 접속된다 → 씬 값이 아니라 콜백과 함께 코드에서 켠다
+            _networkManager.NetworkConfig.ConnectionApproval = true;
+            _networkManager.ConnectionApprovalCallback = ApproveConnection;
         }
 
         private void OnDestroy()
@@ -52,6 +65,8 @@ namespace Game.Net
             if (_networkManager == null) return;
             _networkManager.OnServerStarted -= HandleServerStarted;
             _networkManager.OnClientStopped -= HandleClientStopped;
+            _networkManager.OnClientDisconnectCallback -= HandleClientDisconnected;
+            _networkManager.ConnectionApprovalCallback = null;
         }
 
         private void OnEnable() => PlanetTravel.ServerPlanetRequested += ServerChangePlanet;
@@ -59,9 +74,46 @@ namespace Game.Net
 
         private void OnApplicationQuit() => _isQuitting = true;
 
+        // 서버: 씬을 바꾸는 중이면 답을 미룬다 (NGO가 매 프레임 다시 확인, 제한 시간은 ClientConnectionBufferTimeout)
+        private void ApproveConnection(NetworkManager.ConnectionApprovalRequest request, NetworkManager.ConnectionApprovalResponse response)
+        {
+            response.CreatePlayerObject = false; // 플레이어는 PlayerSpawner가 만든다
+            ulong clientId = request.ClientNetworkId;
+            if (clientId == NetworkManager.ServerClientId || _gate.TryAdmit(clientId))
+            {
+                response.Approved = true;
+                return;
+            }
+            response.Pending = true;
+            _waitingJoins.Add((clientId, response));
+            Debug.Log($"[GameSceneLoader] client {clientId} 접속 대기 (씬 교체 중)");
+        }
+
+        // 서버: 씬 교체가 끝남 → 기다리던 접속을 받는다
+        private void OpenGate()
+        {
+            _gate.EndSceneChange();
+            foreach ((ulong client, NetworkManager.ConnectionApprovalResponse response) in _waitingJoins)
+            {
+                response.Approved = _gate.TryAdmit(client);
+                response.Pending = false;
+            }
+            _waitingJoins.Clear();
+        }
+
+        // 서버: 씬을 다 받았다 / 끊겼다
+        private void HandleSynchronizeComplete(ulong clientId) => _gate.Settle(clientId);
+
+        private void HandleClientDisconnected(ulong clientId)
+        {
+            _gate.Settle(clientId);
+            _waitingJoins.RemoveAll(w => w.Client == clientId);
+        }
+
         // 서버
         private void HandleServerStarted()
         {
+            _gate.BeginSceneChange(); // Ship과 첫 행성이 다 올라갈 때까지
             NetworkSceneManager sceneManager = _networkManager.SceneManager;
 
             // 기본(Single)이면 접속한 클라가 자기 씬을 전부 내리고 서버 활성 씬을 Single로 로드한다 → Bootstrap이 사라짐
@@ -69,6 +121,7 @@ namespace Game.Net
             // 활성 씬(스카이박스·환경광)을 클라도 따라가게
             sceneManager.ActiveSceneSynchronizationEnabled = true;
             sceneManager.OnLoadEventCompleted += HandleLoadEventCompleted;
+            sceneManager.OnSynchronizeComplete += HandleSynchronizeComplete;
 
             Load(_shipSceneName);
         }
@@ -86,6 +139,7 @@ namespace Game.Net
                 _networkManager.SceneManager.OnLoadEventCompleted -= HandleLoadEventCompleted;
                 _planetScene = sceneName;
                 SceneManager.SetActiveScene(SceneManager.GetSceneByName(sceneName));
+                OpenGate();
                 Debug.Log($"[GameSceneLoader] Ship + {_startPlanet.DisplayName} 로드 완료 (server)");
             }
         }
@@ -109,6 +163,8 @@ namespace Game.Net
         private IEnumerator ChangePlanet(PlanetData next)
         {
             NetworkSceneManager scenes = _networkManager.SceneManager;
+            _gate.BeginSceneChange();
+            yield return WaitForJoiners();
             scenes.OnLoadEventCompleted += HandlePlanetSceneEvent;
             scenes.OnUnloadEventCompleted += HandlePlanetSceneEvent;
 
@@ -121,8 +177,29 @@ namespace Game.Net
             _planetScene = next.SceneName;
             SceneManager.SetActiveScene(SceneManager.GetSceneByName(next.SceneName));
             _planetChange = null;
+            OpenGate();
             Debug.Log($"[GameSceneLoader] {next.DisplayName} 도착 (server)");
             if (PlanetTravel.Current != null) PlanetTravel.Current.ServerPlanetReady();
+        }
+
+        // 서버: 이미 승인돼 씬을 받고 있는 사람이 끝나길 기다린다. 지금 행성을 내리면 그 사람은 내리라는 말을 이해하지 못하고 이동이 끝나지 않는다
+        private IEnumerator WaitForJoiners()
+        {
+            float deadline = Time.realtimeSinceStartup + _joinWaitSeconds;
+            while (_gate.IsAnyoneJoining)
+            {
+                if (Time.realtimeSinceStartup > deadline)
+                {
+                    foreach (ulong clientId in new List<ulong>(_gate.Joining))
+                    {
+                        Debug.LogWarning($"[GameSceneLoader] client {clientId}가 {_joinWaitSeconds}초 안에 들어오지 못해 내보냄");
+                        _gate.Settle(clientId);
+                        _networkManager.DisconnectClient(clientId);
+                    }
+                    yield break;
+                }
+                yield return null;
+            }
         }
 
         // 서버: 씬 이벤트 하나를 시작해 모두 끝날 때까지 기다린다. 다른 씬 이벤트가 진행 중이면 조금 뒤 다시 시도
@@ -152,6 +229,8 @@ namespace Game.Net
             if (_isQuitting) return;
             if (_planetChange != null) StopCoroutine(_planetChange); // 이동 중에 세션이 끝남
             _planetChange = null;
+            _gate.Reset();
+            _waitingJoins.Clear();
 
             Scene bootstrap = gameObject.scene;
             SceneManager.SetActiveScene(bootstrap);
