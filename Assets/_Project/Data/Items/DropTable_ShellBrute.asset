@@ -15,5 +15,9 @@ MonoBehaviour:
   _rows:
   - Item: {fileID: 11400000, guid: 75d9627c14f39dc4c9754ea405e8099d, type: 2}
     Chance: 1
-    Min: 15
-    Max: 20
+    Min: 5
+    Max: 10
+  - Item: {fileID: 11400000, guid: 7d630adc79f491b43be4ff3308a8abdd, type: 2}
+    Chance: 1
+    Min: 5
+    Max: 10
