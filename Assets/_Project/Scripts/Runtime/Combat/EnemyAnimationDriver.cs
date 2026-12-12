@@ -22,6 +22,8 @@ namespace Game.Combat
         [SerializeField] private Animator _animator;
         [Tooltip("Attack 클립에서 타격 프레임까지 (초, 1배속). 젬링: 30fps 9~10프레임 ≈ 0.32초")]
         [SerializeField, Min(0.01f)] private float _attackHitTime = 0.32f;
+        [Tooltip("맞을 때마다 움찔한다. 큰 몬스터는 꺼서 연사에 계속 움찔거리지 않게")]
+        [SerializeField] private bool _flinchOnHit = true;
         [Tooltip("이보다 빠른 한 프레임 이동은 순간이동으로 보고 무시 (m/s)")]
         [SerializeField, Min(0f)] private float _teleportSpeed = 30f;
         [SerializeField, Min(0f)] private float _smoothTime = 0.08f;
@@ -75,7 +77,7 @@ namespace Game.Combat
 
         private void HandleHealthChanged(int previous, int current)
         {
-            if (current >= previous || current <= 0) return;
+            if (!_flinchOnHit || current >= previous || current <= 0) return;
             if (_animator.GetCurrentAnimatorStateInfo(0).shortNameHash == AttackStateHash) return;
             _animator.SetTrigger(HitHash);
         }

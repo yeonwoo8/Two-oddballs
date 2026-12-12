@@ -138,19 +138,22 @@ namespace Game.Tests.EditMode
         public void EnemySpawner_IsNetworked_AndPrefabSet()
         {
             Game.Combat.EnemySpawner[] spawners = LevelAssert.FindInScene<Game.Combat.EnemySpawner>(_scene);
-            Assert.AreEqual(1, spawners.Length);
-            Assert.IsNotNull(spawners[0].GetComponent<Unity.Netcode.NetworkObject>(), "씬 NetworkObject여야 서버에서 OnNetworkSpawn이 불린다");
-            Assert.IsNotNull(new SerializedObject(spawners[0]).FindProperty("_enemyPrefab").objectReferenceValue);
-            Assert.Greater(spawners[0].SpawnPoints.Count, 0);
+            Assert.AreEqual(2, spawners.Length, "잡몹 + 엘리트");
+            foreach (Game.Combat.EnemySpawner spawner in spawners)
+            {
+                Assert.IsNotNull(spawner.GetComponent<Unity.Netcode.NetworkObject>(), "씬 NetworkObject여야 서버에서 OnNetworkSpawn이 불린다");
+                Assert.IsNotNull(new SerializedObject(spawner).FindProperty("_enemyPrefab").objectReferenceValue);
+                Assert.Greater(spawner.SpawnPoints.Count, 0);
+            }
         }
 
         [Test]
         public void EnemySpawnPoints_OnNavMesh_AndReachLandingPoints()
         {
             // 몬스터가 스폰 지점에서 착륙 지점(플레이어가 내리는 곳)까지 걸어갈 수 있어야 한다
-            var spawner = LevelAssert.FindInScene<Game.Combat.EnemySpawner>(_scene)[0];
+            var spawnPoints = LevelAssert.FindInScene<Game.Combat.EnemySpawner>(_scene).SelectMany(s => s.SpawnPoints);
             var path = new UnityEngine.AI.NavMeshPath();
-            foreach (Transform spawn in spawner.SpawnPoints)
+            foreach (Transform spawn in spawnPoints)
             {
                 Assert.IsTrue(UnityEngine.AI.NavMesh.SamplePosition(spawn.position, out UnityEngine.AI.NavMeshHit hit, 0.5f, UnityEngine.AI.NavMesh.AllAreas),
                     $"{spawn.name}이 NavMesh 밖 (NavMesh를 다시 구웠는지 확인)");
@@ -200,6 +203,26 @@ namespace Game.Tests.EditMode
                 foreach (float x in new[] { b.min.x, b.max.x })
                 foreach (float z in new[] { b.min.z, b.max.z })
                     Assert.LessOrEqual(b.min.y, surface.HeightAt(new float2(x, z)) + 0.01f, $"{box.name} 모서리가 땅에서 뜸");
+            }
+        }
+
+        [Test]
+        public void Veins_HaveOpenChargePaths()
+        {
+            // 광맥을 등지고 돌진을 유도할 수 있어야 한다: 사방 24방향 중 절반은 9m 이상 트여 있을 것
+            var charge = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Combat/Enemy_ShellBrute.prefab").GetComponent<Game.Combat.EnemyCharge>();
+            Game.Combat.ChargeParams p = charge.Data.ToParams();
+            Game.Combat.ObstacleField field = Game.Combat.ObstacleFieldBuilder.Build(_scene);
+            foreach (Game.Combat.Vein vein in LevelAssert.FindInScene<Game.Combat.Vein>(_scene))
+            {
+                Vector3 v = vein.transform.position;
+                int open = 0;
+                for (int i = 0; i < 24; i++)
+                {
+                    math.sincos(math.radians(i * 15f), out float sin, out float cos);
+                    if (Game.Combat.ChargeRules.PlanPath(new float2(v.x, v.z), new float2(cos, sin), 0.9f, field, GroundRadius, p).Length >= 9f) open++;
+                }
+                Assert.GreaterOrEqual(open, 12, $"{vein.name} 주변이 막혀 있음");
             }
         }
 

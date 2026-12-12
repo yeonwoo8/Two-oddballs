@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 59708136f9015df4f92830d0f23ef0f1, type: 3}
+  m_Name: Enemy_ShellBrute
+  m_EditorClassIdentifier: Game.Runtime::Game.Combat.EnemyData
+  _maxHealth: 400
+  _radius: 0.9
+  _frontHalfAngle: 60
+  _frontDamageReduction: 0.7
+  _isElite: 1
+  _attackDamage: 20
+  _attackRange: 2.2
+  _attackWindup: 0.8
+  _attackRecover: 2
+  _healthBarHeight: 2.4
+  _deathVisual: {fileID: 5326082544269511492, guid: 3c7da1f58854539478412a8ce745b75d, type: 3}
+  _deathVisualSeconds: 1.15
+  _moveSpeed: 1.8
+  _stopDistance: 1.7
+  _separationRadius: 2
+  _separationWeight: 1.5
+  _repathInterval: 0.25
+  _stuckWindow: 0.5
+  _stuckMinDistance: 0.2

@@ -17,6 +17,7 @@ namespace Game.Combat
     public sealed class EnemyAttack : NetworkBehaviour
     {
         private Enemy _enemy;
+        private EnemyCharge _charge; // 돌진하는 몬스터만
         private EnemyAttackParams _params;
         private EnemyAttackState _state;
 
@@ -32,6 +33,7 @@ namespace Game.Combat
         private void Awake()
         {
             _enemy = GetComponent<Enemy>();
+            _charge = GetComponent<EnemyCharge>();
             enabled = false;
         }
 
@@ -48,6 +50,7 @@ namespace Game.Combat
         // 서버
         private void Update()
         {
+            if (_charge != null && _charge.IsBusy) return; // 돌진 준비는 예고 중이 아닐 때만 시작하므로 치다 마는 일은 없다
             double now = NetworkManager.ServerTime.Time;
             float2 here = new float2(transform.position.x, transform.position.z);
             PlayerAvatar nearest = FindNearestInRange(here);
@@ -97,7 +100,8 @@ namespace Game.Combat
             }
         }
 
-        private static bool IsHittable(PlayerAvatar p) =>
+        /// <summary>몬스터가 때릴 수 있는 플레이어인가 (행성 위, 살아 있음). 실행: 서버.</summary>
+        public static bool IsHittable(PlayerAvatar p) =>
             p.Location.Place == PlayerPlace.OnPlanet && p.Health != null && !p.Health.IsDead;
 
         private void FaceTowards(Vector3 target)

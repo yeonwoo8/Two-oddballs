@@ -8,5 +8,11 @@ namespace Game.Combat
     {
         public static bool ShouldSpawn(int alive, int maxAlive, bool anyPlayerOnPlanet, double now, double nextSpawnTime) =>
             anyPlayerOnPlanet && alive < maxAlive && now >= nextSpawnTime;
+
+        /// <summary>
+        /// 다음 스폰 시각: 빈 행성에 누군가 막 내렸으면 첫 등장 지연을 다시 센다 (엘리트: 내리고 60초 뒤).
+        /// </summary>
+        public static double NextAfterLanding(double nextSpawnTime, bool wasOnPlanet, bool isOnPlanet, double now, float firstDelay) =>
+            !wasOnPlanet && isOnPlanet ? System.Math.Max(nextSpawnTime, now + firstDelay) : nextSpawnTime;
     }
 }

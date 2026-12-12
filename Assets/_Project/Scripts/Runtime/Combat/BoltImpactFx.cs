@@ -15,25 +15,34 @@ namespace Game.Combat
         [SerializeField] private Color _color = new Color(1f, 0.95f, 0.8f, 1f);
         [SerializeField] private Color _headshotColor = new Color(1f, 0.3f, 0.25f, 1f);
 
+        [Tooltip("앞 갑옷에 튕길 때 더 뿌리는 파편")]
+        [SerializeField, Min(1)] private int _deflectCount = 10;
+        [SerializeField] private Color _deflectColor = new Color(0.55f, 0.75f, 1f, 1f);
+
         private ParticleSystem _particles;
 
         private void Awake()
         {
             _particles = GetComponent<ParticleSystem>();
             BoltRequests.HitSimulated += HandleHit;
+            Enemy.LocalDeflected += HandleDeflected;
         }
 
-        private void OnDestroy() => BoltRequests.HitSimulated -= HandleHit;
-
-        private void HandleHit(BoltHit hit)
+        private void OnDestroy()
         {
-            var emit = new ParticleSystem.EmitParams
-            {
-                position = hit.Point,
-                startColor = hit.Headshot ? _headshotColor : _color,
-                applyShapeToPosition = true,
-            };
-            _particles.Emit(emit, hit.Headshot ? _headshotCount : _count);
+            BoltRequests.HitSimulated -= HandleHit;
+            Enemy.LocalDeflected -= HandleDeflected;
+        }
+
+        private void HandleHit(BoltHit hit) =>
+            Emit(hit.Point, hit.Headshot ? _headshotColor : _color, hit.Headshot ? _headshotCount : _count);
+
+        private void HandleDeflected(Vector3 point) => Emit(point, _deflectColor, _deflectCount);
+
+        private void Emit(Vector3 point, Color color, int count)
+        {
+            var emit = new ParticleSystem.EmitParams { position = point, startColor = color, applyShapeToPosition = true };
+            _particles.Emit(emit, count);
         }
     }
 }

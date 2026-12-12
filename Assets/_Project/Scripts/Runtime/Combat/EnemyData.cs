@@ -11,6 +11,14 @@ namespace Game.Combat
         [Tooltip("몸 반지름 (m). 탄 명중 판정 원")]
         [SerializeField, Min(0.05f)] private float _radius = 0.5f;
 
+        [Header("앞 갑옷")]
+        [Tooltip("정면에서 좌우로 이 각도 안에 맞은 탄은 피해가 준다 (도). 0 = 갑옷 없음")]
+        [SerializeField, Range(0f, 180f)] private float _frontHalfAngle;
+        [Tooltip("정면 피해 감소 (0.7 = 70% 덜 받음). 반응 폭발·융합에는 적용하지 않는다")]
+        [SerializeField, Range(0f, 1f)] private float _frontDamageReduction;
+        [Tooltip("행성의 엘리트 (처치하면 엘리트 알림)")]
+        [SerializeField] private bool _isElite;
+
         [Header("공격 (예고 후 근접)")]
         [Tooltip("한 번 칠 때 피해")]
         [SerializeField, Min(0)] private int _attackDamage = 10;
@@ -45,6 +53,9 @@ namespace Game.Combat
 
         public int MaxHealth => _maxHealth;
         public float Radius => _radius;
+        public float FrontHalfAngle => _frontHalfAngle;
+        public float FrontDamageReduction => _frontDamageReduction;
+        public bool IsElite => _isElite;
         public float RepathInterval => _repathInterval;
         public float HealthBarHeight => _healthBarHeight;
         public GameObject DeathVisual => _deathVisual;

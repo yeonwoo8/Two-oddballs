@@ -8,16 +8,21 @@ using UnityEngine;
 
 namespace Game.Tests.EditMode
 {
-    /// <summary>몬스터 네트워크 프리팹 연결 검증.</summary>
+    /// <summary>몬스터 네트워크 프리팹 연결 검증 (모든 몬스터).</summary>
+    [TestFixture("Assets/_Project/Prefabs/Combat/Enemy_Blob.prefab")]
+    [TestFixture("Assets/_Project/Prefabs/Combat/Enemy_ShellBrute.prefab")]
     public class EnemyPrefabTests
     {
-        private const string PrefabPath = "Assets/_Project/Prefabs/Combat/Enemy_Blob.prefab";
+        private readonly string _prefabPath;
+
+        public EnemyPrefabTests(string prefabPath) => _prefabPath = prefabPath;
+
         private const string PrefabListPath = "Assets/DefaultNetworkPrefabs.asset";
 
         private GameObject _prefab;
 
         [OneTimeSetUp]
-        public void Load() => _prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+        public void Load() => _prefab = AssetDatabase.LoadAssetAtPath<GameObject>(_prefabPath);
 
         [Test]
         public void HasNetworkParts_ServerAuthoritative()
@@ -50,6 +55,22 @@ namespace Game.Tests.EditMode
             Assert.IsNotNull(so.FindProperty("_reaction").objectReferenceValue, "_reaction");
             Assert.IsNotNull(so.FindProperty("_reactionBlastPrefab").objectReferenceValue, "_reactionBlastPrefab");
             Assert.IsNull(_prefab.transform.Find("MarkRing"), "표식은 머리 위 체력 바의 증표로 (발밑 고리 폐기)");
+        }
+
+        [Test]
+        public void ChargeParts_ReferencesAreSet()
+        {
+            var charge = _prefab.GetComponent<EnemyCharge>();
+            if (charge == null) return; // 돌진하지 않는 몬스터
+            Assert.IsNotNull(charge.Data, "_data");
+            var view = new SerializedObject(_prefab.GetComponent<EnemyChargeView>());
+            foreach (string field in new[] { "_animator", "_core", "_pathMesh" })
+                Assert.IsNotNull(view.FindProperty(field).objectReferenceValue, field);
+
+            // 피할 수 있어야 한다: 준비 시간 동안 걸어서 띠 폭(몸 + 플레이어)을 벗어난다
+            var move = AssetDatabase.LoadAssetAtPath<Game.Player.PlayerMovementSettings>("Assets/_Project/Data/Player/PlayerMovementSettings.asset");
+            float sidestep = _prefab.GetComponent<Enemy>().Data.Radius + charge.Data.PlayerRadius;
+            Assert.Less(sidestep / move.MoveSpeed, charge.Data.ToParams().WindupSeconds * 0.5f, "옆으로 피할 시간이 빠듯함");
         }
 
         [Test]

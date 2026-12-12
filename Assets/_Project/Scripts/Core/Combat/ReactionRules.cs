@@ -43,6 +43,9 @@ namespace Game.Combat
 
         public static bool IsActive(in ReactionMark mark, double now) => mark.Color != NoColor && now < mark.ExpiresAt;
 
+        /// <summary>쿨타임만 없앤다 (표식은 그대로). 돌진 준비가 시작될 때: 직전에 반응이 터졌어도 끊을 기회가 늘 있게.</summary>
+        public static void ClearCooldown(ref ReactionMark mark) => mark.CooldownUntil = 0;
+
         /// <summary>색 <paramref name="hitColor"/>의 탄이 맞았을 때. 표식 상태를 바꾸고 결과를 돌려준다.</summary>
         public static ReactionOutcome OnHit(ref ReactionMark mark, int hitColor, double now, in ReactionParams p)
         {

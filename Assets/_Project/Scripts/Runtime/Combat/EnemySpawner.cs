@@ -18,6 +18,8 @@ namespace Game.Combat
         [SerializeField, Min(0)] private int _maxAlive = 3;
         [Tooltip("한 마리 낸 뒤(또는 죽은 뒤) 다음까지 (초)")]
         [SerializeField, Min(0f)] private float _spawnInterval = 2f;
+        [Tooltip("빈 행성에 누군가 내린 뒤 첫 마리까지 (초). 엘리트는 길게")]
+        [SerializeField, Min(0f)] private float _firstDelay;
         [Tooltip("디버그: 몬스터가 움직이지 않는다 (탄 명중 테스트용)")]
         [SerializeField] private bool _frozen;
 
@@ -25,6 +27,7 @@ namespace Game.Combat
         private readonly List<float2> _positions = new List<float2>();
         private int _nextPoint;
         private double _nextSpawnTime;
+        private bool _wasOnPlanet;
 
         /// <summary>지금 살아 있는 몬스터 수 (확인용).</summary>
         public int AliveCount => _alive.Count;
@@ -51,15 +54,19 @@ namespace Game.Combat
 
         private void Update()
         {
-            // 밀어내기용 위치 목록 (몬스터들이 같은 리스트를 읽는다)
+            // 밀어내기용 위치 목록: 다른 스포너의 몬스터도 포함 (몬스터들이 같은 리스트를 읽는다)
             _positions.Clear();
-            foreach (Enemy e in _alive)
+            IReadOnlyList<Enemy> all = Enemy.Active;
+            for (int i = 0; i < all.Count; i++)
             {
-                Vector3 p = e.transform.position;
+                Vector3 p = all[i].transform.position;
                 _positions.Add(new float2(p.x, p.z));
             }
 
-            if (!EnemySpawnRules.ShouldSpawn(_alive.Count, _maxAlive, PlayerAvatar.AnyOnPlanet(), Time.timeAsDouble, _nextSpawnTime)) return;
+            bool onPlanet = PlayerAvatar.AnyOnPlanet();
+            _nextSpawnTime = EnemySpawnRules.NextAfterLanding(_nextSpawnTime, _wasOnPlanet, onPlanet, Time.timeAsDouble, _firstDelay);
+            _wasOnPlanet = onPlanet;
+            if (!EnemySpawnRules.ShouldSpawn(_alive.Count, _maxAlive, onPlanet, Time.timeAsDouble, _nextSpawnTime)) return;
             Spawn();
         }
 

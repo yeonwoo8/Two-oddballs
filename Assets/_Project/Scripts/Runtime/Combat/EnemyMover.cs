@@ -26,6 +26,7 @@ namespace Game.Combat
 
         private Enemy _enemy;
         private EnemyAttack _attack;
+        private EnemyCharge _charge; // 돌진하는 몬스터만
         private SteeringParams _steering;
         private NavMeshPath _path;
         private readonly Vector3[] _corners = new Vector3[MaxCorners];
@@ -53,6 +54,7 @@ namespace Game.Combat
         {
             _enemy = GetComponent<Enemy>();
             _attack = GetComponent<EnemyAttack>();
+            _charge = GetComponent<EnemyCharge>();
             enabled = false;
         }
 
@@ -76,9 +78,9 @@ namespace Game.Combat
         private void Update()
         {
             if (_frozen) return;
-            if (_attack != null && _attack.IsWindingUp)
+            if ((_attack != null && _attack.IsWindingUp) || (_charge != null && _charge.IsBusy))
             {
-                // 예고 중엔 제자리 (피할 틈, 젖히는 동작이 읽히게). 일부러 멈춘 것이라 걸림 측정은 새로 시작
+                // 예고 중엔 제자리 (피할 틈, 젖히는 동작이 읽히게). 돌진·기절 중에는 EnemyCharge가 옮긴다. 일부러 멈춘 것이라 걸림 측정은 새로 시작
                 Vector3 p = transform.position;
                 StuckRules.Update(ref _stuck, new float2(p.x, p.z), Time.timeAsDouble, false, 0f, 0f);
                 return;
