@@ -34,8 +34,11 @@ namespace Game.Combat
         /// <summary>죽음. 디스폰 직전. 실행: 서버.</summary>
         public event Action<Enemy> ServerDied;
 
-        /// <summary>죽음 (쓰러지는 연출용). 디스폰 직전, 아직 모양이 남아 있을 때. 실행: 모두, 로컬.</summary>
-        public static event Action<Enemy> LocalDied;
+        /// <summary>
+        /// 죽음 (쓰러지는 연출용)과, 맞힌 탄이 이 화면에서 닿기까지 남은 시간(초, 호스트는 0). 디스폰 직전, 아직 모양이 남아 있을 때.
+        /// 실행: 모두, 로컬.
+        /// </summary>
+        public static event Action<Enemy, float> LocalDied;
 
         /// <summary>
         /// 디스폰됨 (죽음, 씬 언로드, 직접 디스폰 모두). 스포너는 이걸로 목록에서 뺀다 — 죽음만 들으면 다른 경로로 사라진 몬스터를 계속 붙잡는다.
@@ -74,6 +77,12 @@ namespace Game.Combat
         public float BoltTargetRadius => _data.Radius;
         public bool IsBoltTargetActive => IsSpawned && _health.Value > 0;
         public ulong BoltTargetId => NetworkObjectId;
+
+        // 클라: 서버가 확인한 탄이 이 화면에서 닿는 때
+        private float _hitArrivesAt = float.NegativeInfinity;
+
+        /// <summary>서버가 확인한 탄이 아직 날아오는 중인가 (번쩍임은 닿을 때 한 번). 실행: 클라이언트.</summary>
+        public bool IsConfirmedHitIncoming => Time.time < _hitArrivesAt;
 
         public override void OnNetworkSpawn()
         {
@@ -139,9 +148,14 @@ namespace Game.Combat
         private void ReactionBlastRpc(Vector3 center) =>
             Instantiate(_reactionBlastPrefab, center, Quaternion.identity).Play(_reaction.BlastRadius, _reaction.BlastColor);
 
-        // 클라: 서버에서 맞은 탄을 그 자리에서 끝낸다 (예측으로 이미 끝났으면 아무 일 없음)
+        // 클라: 서버에서 맞은 탄을 맞은 자리까지 마저 날린다 (예측으로 이미 끝났으면 아무 일 없음).
+        // 지연 보정으로 서버 탄이 앞서 있어 이 알림은 보통 내 탄이 닿기 직전에 온다 → 바로 지우면 명중 연출이 안 나온다
         [Rpc(SendTo.NotServer)]
-        private void ConfirmHitRpc(ulong shooter, ushort shotId, Vector3 point) => BoltRequests.Remove(shooter, shotId);
+        private void ConfirmHitRpc(ulong shooter, ushort shotId, Vector3 point)
+        {
+            float wait = BoltRequests.Confirm(new BoltConfirm(shooter, shotId, this, point));
+            if (wait > 0f) _hitArrivesAt = Time.time + wait;
+        }
 
         public void ServerApplyDamage(in DamageInfo info)
         {
@@ -160,7 +174,7 @@ namespace Game.Combat
 
         // 모두: 쓰러지는 복사본을 띄우게 알린다 (몸은 바로 디스폰된다)
         [Rpc(SendTo.Everyone)]
-        private void DiedRpc() => LocalDied?.Invoke(this);
+        private void DiedRpc() => LocalDied?.Invoke(this, Mathf.Max(0f, _hitArrivesAt - Time.time));
 
         private void HandleHealthChanged(int previous, int current) => HealthChanged?.Invoke(previous, current);
     }

@@ -18,6 +18,9 @@ namespace Game.Combat
         {
             public GameObject Prefab;
             public GameObject Instance;
+            public Animator Animator;
+            public float FallTime; // 맞힌 탄이 닿을 때까지 서 있다가 쓰러진다
+            public bool Fallen;
             public float EndTime;
         }
 
@@ -32,7 +35,7 @@ namespace Game.Combat
 
         private void OnDestroy() => Enemy.LocalDied -= HandleDied;
 
-        private void HandleDied(Enemy enemy)
+        private void HandleDied(Enemy enemy, float fallDelay)
         {
             GameObject prefab = enemy.Data.DeathVisual;
             if (prefab == null) return;
@@ -46,13 +49,24 @@ namespace Game.Combat
             GameObject corpse = pool.Get();
             corpse.transform.SetPositionAndRotation(enemy.transform.position, enemy.transform.rotation);
             Animator animator = corpse.GetComponentInChildren<Animator>(); // 죽을 때 한 번 (매 프레임 아님)
-            if (animator != null)
+            if (animator != null) animator.Rebind();
+            var entry = new Corpse
             {
-                animator.Rebind();
-                animator.SetTrigger(DieHash);
-            }
-            _active.Add(new Corpse { Prefab = prefab, Instance = corpse, EndTime = Time.time + enemy.Data.DeathVisualSeconds });
+                Prefab = prefab,
+                Instance = corpse,
+                Animator = animator,
+                FallTime = Time.time + fallDelay,
+                EndTime = Time.time + fallDelay + enemy.Data.DeathVisualSeconds,
+            };
+            if (fallDelay <= 0f) Fall(ref entry);
+            _active.Add(entry);
             enabled = true;
+        }
+
+        private static void Fall(ref Corpse corpse)
+        {
+            corpse.Fallen = true;
+            if (corpse.Animator != null) corpse.Animator.SetTrigger(DieHash);
         }
 
         // 쓰러지는 게 있을 때만 켜진다
@@ -60,6 +74,12 @@ namespace Game.Combat
         {
             for (int i = _active.Count - 1; i >= 0; i--)
             {
+                if (!_active[i].Fallen && Time.time >= _active[i].FallTime)
+                {
+                    Corpse corpse = _active[i];
+                    Fall(ref corpse);
+                    _active[i] = corpse;
+                }
                 if (Time.time < _active[i].EndTime) continue;
                 _pools[_active[i].Prefab].Release(_active[i].Instance);
                 _active.RemoveAt(i);

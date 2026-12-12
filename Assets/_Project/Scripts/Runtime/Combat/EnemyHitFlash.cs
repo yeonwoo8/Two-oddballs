@@ -38,12 +38,14 @@ namespace Game.Combat
         private void HandlePredictedHit()
         {
             _lastPredictedTime = Time.time;
+            if (Time.time < _endTime) return; // 서버 체력이 먼저 와서 이미 깜빡이는 중
             Flash();
         }
 
         private void HandleHealthChanged(int previous, int current)
         {
             if (current >= previous) return;
+            if (_enemy.IsConfirmedHitIncoming) return; // 그 탄이 닿을 때 깜빡인다
             if (Time.time - _lastPredictedTime < _confirmWindow) return; // 이미 예측으로 깜빡였다
             Flash();
         }

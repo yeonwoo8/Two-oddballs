@@ -73,6 +73,10 @@ namespace Game.Combat
         private int[] _colorIndices;
         private ulong[] _headTargets;
         private int[] _headshotDamages;
+        // 서버가 명중을 확인한 탄: 남은 틱(-1 = 확인 안 됨)과 닿았을 때 낼 명중
+        private int[] _finishTicks;
+        private BoltHit[] _finishHits;
+        private IBoltTarget[] _finishTargets;
 
         private TargetField _targets;
         private IBoltTarget[] _targetRefs;
@@ -101,6 +105,9 @@ namespace Game.Combat
             _colorIndices = new int[_capacity];
             _headTargets = new ulong[_capacity];
             _headshotDamages = new int[_capacity];
+            _finishTicks = new int[_capacity];
+            _finishHits = new BoltHit[_capacity];
+            _finishTargets = new IBoltTarget[_capacity];
             _targets = new TargetField(_targetCapacity);
             _targetRefs = new IBoltTarget[_targetCapacity];
             _clock = new FixedTickClock(CombatTick.Rate);
@@ -117,6 +124,7 @@ namespace Game.Combat
             SceneManager.activeSceneChanged += HandleActiveSceneChanged;
             BoltRequests.SpawnRequested += Spawn;
             BoltRequests.RemoveRequested += Remove;
+            BoltRequests.ConfirmRequested += Confirm;
             _field = ObstacleFieldBuilder.Build(SceneManager.GetActiveScene());
             enabled = false; // 탄이 생기면 켠다 (Update는 탄이 있을 때만)
         }
@@ -126,6 +134,7 @@ namespace Game.Combat
             SceneManager.activeSceneChanged -= HandleActiveSceneChanged;
             BoltRequests.SpawnRequested -= Spawn;
             BoltRequests.RemoveRequested -= Remove;
+            BoltRequests.ConfirmRequested -= Confirm;
         }
 
         // 행성이 바뀌면 장애물을 다시 뽑고 날던 탄은 지운다
@@ -162,6 +171,7 @@ namespace Game.Combat
             _colorIndices[i] = spawn.ColorIndex;
             _headTargets[i] = spawn.HeadTarget;
             _headshotDamages[i] = spawn.HeadshotDamage;
+            _finishTicks[i] = -1;
             _views[i] = _pool.Get();
             _views[i].SetLook(spawn.Color, spawn.ColorIndex);
             _views[i].Place(ToWorld(bolt.Position, spawn.Height));
@@ -180,6 +190,50 @@ namespace Game.Combat
             }
         }
 
+        /// <summary>
+        /// 서버가 명중을 확인한 탄을 맞은 자리까지 마저 날린다. 닿으면 명중 연출을 낸다.
+        /// 내 화면에서 먼저 맞아 이미 사라진 탄이면 아무것도 안 함 → 어느 쪽이 먼저 와도 연출은 한 번.
+        /// </summary>
+        /// <returns>닿기까지 남은 시간 (초). 탄이 없거나 이미 지나쳤으면 0.</returns>
+        private float Confirm(BoltConfirm confirm)
+        {
+            for (int i = 0; i < _count; i++)
+            {
+                if (_shooters[i] != confirm.Shooter || _shotIds[i] != confirm.ShotId) continue;
+                bool headshot = HeadshotRules.IsHeadshot(_headTargets[i], confirm.Target.BoltTargetId);
+                _finishHits[i] = new BoltHit(confirm.Shooter, confirm.ShotId, headshot ? _headshotDamages[i] : _damages[i],
+                    _colorIndices[i], confirm.Point, headshot);
+                _finishTargets[i] = confirm.Target;
+                _finishTicks[i] = BoltFinishRules.TicksLeft(_bolts[i].Position, _bolts[i].Direction,
+                    new float2(confirm.Point.x, confirm.Point.z), _params[i].Speed);
+                float seconds = _finishTicks[i] * CombatTick.Delta;
+                if (_finishTicks[i] > 0) return seconds;
+                Finish(i);
+                RemoveDead();
+                return 0f;
+            }
+            return 0f;
+        }
+
+        // 확인된 탄의 한 틱: 어디서 끝날지 이미 정해졌으므로 몬스터는 보지 않는다
+        private void StepConfirmed(int i)
+        {
+            if (--_finishTicks[i] > 0)
+            {
+                BoltSimulation.Step(ref _bolts[i], _params[i], _field);
+                if (_bolts[i].Alive) return;
+            }
+            Finish(i);
+        }
+
+        // 확인된 명중의 연출. 몬스터가 그 한 발로 이미 사라졌으면 불꽃·히트 마커만
+        private void Finish(int i)
+        {
+            _bolts[i].Alive = false;
+            if (_finishTargets[i].IsBoltTargetActive) _finishTargets[i].HandleBoltHit(_finishHits[i]);
+            BoltRequests.RaiseHit(_finishHits[i]);
+        }
+
         private void Update()
         {
             int ticks = _clock.Advance(Time.deltaTime);
@@ -188,6 +242,11 @@ namespace Game.Combat
             {
                 for (int i = 0; i < _count; i++)
                 {
+                    if (_finishTicks[i] >= 0)
+                    {
+                        StepConfirmed(i);
+                        continue;
+                    }
                     BoltSimulation.Step(ref _bolts[i], _params[i], _field, _targets, out int hit);
                     if (hit >= 0) ReportHit(hit, _shooters[i], _shotIds[i], _damages[i], _headTargets[i], _headshotDamages[i], _colorIndices[i], _bolts[i].Position, _heights[i]);
                 }
@@ -223,6 +282,10 @@ namespace Game.Combat
                 _colorIndices[i] = _colorIndices[last];
                 _headTargets[i] = _headTargets[last];
                 _headshotDamages[i] = _headshotDamages[last];
+                _finishTicks[i] = _finishTicks[last];
+                _finishHits[i] = _finishHits[last];
+                _finishTargets[i] = _finishTargets[last];
+                _finishTargets[last] = null;
                 _views[last] = null;
             }
         }

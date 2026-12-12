@@ -24,6 +24,8 @@ namespace Game.Measure
             void OnSpawn(BoltSpawn s) => log.Row("SPAWN", nm.ServerTime.Time, s.Shooter, s.ShotId, s.CatchUpTicks, s.Origin.x, s.Origin.y, s.Direction.x, s.Direction.y);
             void OnHit(BoltHit h) => log.Row("HIT", nm.ServerTime.Time, h.Shooter, h.ShotId, h.Point.x, h.Point.z);
             void OnRemove(ulong who, ushort id) => log.Row("REMOVE", nm.ServerTime.Time, who, id);
+            void OnDied(Enemy e, float fallDelay) => log.Row("DIED", nm.ServerTime.Time, fallDelay);
+            Enemy.LocalDied += OnDied;
             BoltRequests.SpawnRequested += OnSpawn;
             BoltRequests.HitSimulated += OnHit;
             BoltRequests.RemoveRequested += OnRemove;
@@ -45,6 +47,7 @@ namespace Game.Measure
             yield return Phase("enemies", 90f, !isHost, true);
             yield return Phase("gap", 4f, false, false);
 
+            Enemy.LocalDied -= OnDied;
             BoltRequests.SpawnRequested -= OnSpawn;
             BoltRequests.HitSimulated -= OnHit;
             BoltRequests.RemoveRequested -= OnRemove;

@@ -1,7 +1,25 @@
 using System;
+using UnityEngine;
 
 namespace Game.Combat
 {
+    /// <summary>서버가 확인한 명중 하나 (어느 탄이, 무엇을, 어디서).</summary>
+    public readonly struct BoltConfirm
+    {
+        public readonly ulong Shooter;
+        public readonly ushort ShotId;
+        public readonly IBoltTarget Target;
+        public readonly Vector3 Point;
+
+        public BoltConfirm(ulong shooter, ushort shotId, IBoltTarget target, Vector3 point)
+        {
+            Shooter = shooter;
+            ShotId = shotId;
+            Target = target;
+            Point = point;
+        }
+    }
+
     /// <summary>
     /// 이 화면의 탄을 시작·제거하라는 요청 통로. 쏘는 쪽(<see cref="PlayerShooter"/>, 내 발사·네트워크로 받은 발사 모두)과
     /// 그리는 쪽(<see cref="BoltSystem"/>)이 서로를 모르게 한다.
@@ -20,6 +38,14 @@ namespace Game.Combat
         /// 클라에서는 예측, 서버(호스트)에서는 정답. 피해는 표적이 서버에서만 적용한다.
         /// </summary>
         public static event Action<BoltHit> HitSimulated;
+
+        /// <summary>
+        /// 서버가 명중을 확인한 탄: 지우지 않고 맞은 자리까지 날려 거기서 명중 연출을 낸다. 실행: 클라이언트, 로컬.
+        /// 답은 닿기까지 남은 시간(초) — 그 탄이 이미 없으면 0.
+        /// </summary>
+        public static event Func<BoltConfirm, float> ConfirmRequested;
+
+        public static float Confirm(in BoltConfirm confirm) => ConfirmRequested?.Invoke(confirm) ?? 0f;
 
         public static void Spawn(in BoltSpawn spawn) => SpawnRequested?.Invoke(spawn);
 
