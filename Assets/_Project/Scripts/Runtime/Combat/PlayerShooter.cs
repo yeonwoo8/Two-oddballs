@@ -100,6 +100,9 @@ namespace Game.Combat
             if (firing) _botDirection = math.normalizesafe(direction);
         }
 
+        /// <summary>테스트 봇이 손을 뗀다: 다시 사람 입력으로. 실행: 소유자.</summary>
+        public void DebugReleaseBot() => _botControlled = _botFiring = false;
+
         private void Update()
         {
             // 문을 누른 클릭이 착륙 직후 사격으로 이어지지 않게, 장소가 바뀌면 버튼을 한 번 뗄 때까지 쏘지 않는다

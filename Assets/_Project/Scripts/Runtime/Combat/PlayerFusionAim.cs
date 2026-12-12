@@ -119,6 +119,9 @@ namespace Game.Combat
             if (aiming) _botDirection = math.normalizesafe(direction);
         }
 
+        /// <summary>테스트 봇이 손을 뗀다: 다시 사람 입력으로. 실행: 소유자.</summary>
+        public void DebugReleaseBot() => _botControlled = _botAiming = false;
+
         private void OwnerUpdate()
         {
             bool onPlanet = _location.Place == PlayerPlace.OnPlanet;

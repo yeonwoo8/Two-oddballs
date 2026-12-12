@@ -4,6 +4,7 @@ using Game.Ship;
 using Unity.Mathematics;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.InputSystem;
 #if UNITY_EDITOR
 using Unity.Multiplayer.PlayMode;
 #endif
@@ -16,13 +17,17 @@ namespace Game.Net
     ///   2) 조준: 호스트가 우클릭 조준 중이면, 그 조준선 위 한 점을 겨눠 두 선이 교차하게 만든다
     ///   3) 사격: 호스트가 조준 중이 아니면 가장 가까운 몬스터를 쏜다 → 호스트도 같은 몬스터를 쏘면 두 색 반응 → 공명 게이지
     /// 봇이 보내는 조준은 사람 입력과 같은 RPC·서버 판정을 지난다. 그래서 2인 경로를 혼자 확인할 수 있다.
+    /// 켜져 있으면 사람 입력 대신 봇이 조준·사격하고 우주선에서 문 앞으로 순간이동하므로 <b>기본은 꺼짐</b>,
+    /// 가상 플레이어 창을 누르고 <see cref="_toggleKey"/>로 켜고 끈다 (끄면 바로 사람 조작으로 돌아온다).
     /// 실행: 가상 플레이어(클라이언트)에서만. 메인 에디터·호스트·빌드에서는 아무것도 하지 않는다.
     /// </summary>
     public sealed class DebugFusionPartnerBot : MonoBehaviour
     {
         [SerializeField] private NetworkManager _networkManager;
-        [Tooltip("가상 플레이어에서 봇을 켠다")]
-        [SerializeField] private bool _enabledOnVirtualPlayers = true;
+        [Tooltip("가상 플레이어에서 시작하자마자 봇을 켠다. 꺼 두면 사람이 Player 2를 조작할 수 있다")]
+        [SerializeField] private bool _startOn;
+        [Tooltip("가상 플레이어 창에서 봇을 켜고 끄는 키")]
+        [SerializeField] private Key _toggleKey = Key.F8;
         [Tooltip("호스트가 조준 중이 아닐 때 가장 가까운 몬스터를 쏜다 (두 색 반응 확인)")]
         [SerializeField] private bool _shootEnemies = true;
         [Tooltip("이 거리 안의 몬스터만 쏜다 (m)")]
@@ -34,7 +39,7 @@ namespace Game.Net
 
         private static readonly float[] AimDistances = { 8f, 11f, 14f, 17f, 20f, 6f, 23f };
 
-        private bool _active;
+        private bool _botOn;
         private float _nextLandTime;
         private FusionSettings _settings;
 
@@ -48,14 +53,28 @@ namespace Game.Net
         private void Start()
         {
 #if UNITY_EDITOR
-            _active = _enabledOnVirtualPlayers && !CurrentPlayer.IsMainEditor;
+            enabled = !CurrentPlayer.IsMainEditor;
+#else
+            enabled = false;
 #endif
-            if (_active) Debug.Log("[FusionBot] 가상 플레이어에서 융합 동료 봇 켜짐");
-            enabled = _active;
+            if (enabled) SetBot(_startOn);
+        }
+
+        private void SetBot(bool on)
+        {
+            _botOn = on;
+            Debug.Log($"[FusionBot] 융합 동료 봇 {(on ? "켜짐" : "꺼짐 (사람 조작)")} — {_toggleKey}로 전환");
+            if (on) return;
+            if (_myAim != null) _myAim.DebugReleaseBot();
+            if (_shooter != null) _shooter.DebugReleaseBot();
         }
 
         private void Update()
         {
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard != null && keyboard[_toggleKey].wasPressedThisFrame) SetBot(!_botOn);
+            if (!_botOn) return;
+
             if (_networkManager == null || !_networkManager.IsClient || _networkManager.IsServer) return;
             NetworkObject me = _networkManager.LocalClient?.PlayerObject;
             if (me == null) return;
