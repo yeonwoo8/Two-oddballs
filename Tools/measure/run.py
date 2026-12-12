@@ -1,0 +1,68 @@
+"""측정 실행. 먼저 Unity에서 Tools > Measure > Build Measure Player.
+
+  python Tools/measure/run.py bolts  --delay 75 --loss 0.02
+  python Tools/measure/run.py fusion --delay 75 --loss 0.02
+  python Tools/measure/run.py perf
+  python Tools/measure/run.py join --when travel --offset 300   # 행성 이동이 시작되고 300ms 뒤 접속
+결과는 --out(기본: 임시 폴더의 TwoOddballs-measure)/<이름>/ 에 쌓이고 analyze.py가 읽는다. delay는 편도 ms.
+"""
+import argparse, os, subprocess, tempfile, threading, time
+from udp_proxy import run as proxy
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+EXE = os.path.join(ROOT, "Builds", "Measure", "TwoOddballs.exe")
+
+a = argparse.ArgumentParser()
+a.add_argument("scenario", choices=["bolts", "fusion", "perf", "join"])
+a.add_argument("--delay", type=float, default=75)
+a.add_argument("--jitter", type=float, default=0)
+a.add_argument("--loss", type=float, default=0)
+a.add_argument("--name")
+a.add_argument("--out", default=os.path.join(tempfile.gettempdir(), "TwoOddballs-measure"))
+a.add_argument("--gap", type=float, default=20, help="호스트를 띄우고 클라를 띄울 때까지 (초)")
+a.add_argument("--when", choices=["travel", "boot"], default="travel")
+a.add_argument("--offset", type=float, default=0)
+a.add_argument("--timeout", type=float, default=900)
+o = a.parse_args()
+
+start_ms = time.time() * 1000 + 25000  # join: 두 빌드가 함께 기다리는 시각
+if o.scenario == "join":
+    o.gap = 0
+    o.name = o.name or "join_%s_%g" % (o.when, o.offset)
+name = o.name or (o.scenario if o.scenario == "perf" else "%s_%g_%g" % (o.scenario, o.delay * 2, o.loss * 100))
+out = os.path.join(o.out, name)
+os.makedirs(out, exist_ok=True)
+
+
+def launch(role, port, size):
+    return subprocess.Popen([EXE, "-measure", role, "-mscenario", o.scenario, "-mport", str(port),
+                             "-mout", os.path.join(out, role + ".csv"), "-logFile", os.path.join(out, role + ".log"),
+                             "-mjoin", o.when, "-mstart", "%.0f" % start_ms, "-moffset", str(o.offset),
+                             "-screen-fullscreen", "0", "-screen-width", str(size[0]), "-screen-height", str(size[1])])
+
+
+if o.scenario == "perf":
+    procs = [launch("perf", 7811, (1920, 1080))]
+    stop = None
+else:
+    stop = threading.Event()
+    t = threading.Thread(target=proxy, args=(7812, 7811, o.delay, o.jitter, o.loss, os.path.join(out, "packets.csv"), stop))
+    t.start()
+    procs = [launch("host", 7811, (640, 360))]
+    time.sleep(o.gap)
+    procs.append(launch("client", 7812, (640, 360)))
+
+deadline = time.time() + o.timeout
+try:
+    # 클라가 먼저 끝나도 호스트가 정리할 때까지 기다린다
+    while any(p.poll() is None for p in procs) and time.time() < deadline:
+        time.sleep(0.5)
+finally:
+    for p in procs:
+        if p.poll() is None:
+            p.kill()
+            print("killed (timeout)")
+    if stop:
+        stop.set()
+        t.join()
+print("done:", out)

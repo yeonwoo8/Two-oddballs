@@ -1,0 +1,14 @@
+{
+    "name": "Game.Measure",
+    "rootNamespace": "Game.Measure",
+    "references": ["Game.Core", "Game.Runtime", "Unity.Mathematics", "Unity.Netcode.Runtime", "Unity.Networking.Transport"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_EDITOR || ODDBALLS_MEASURE"],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

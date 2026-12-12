@@ -96,6 +96,7 @@ namespace Game.Combat
         public void DebugSetBotFire(bool firing, float2 direction)
         {
             _botControlled = true;
+            if (firing && !_botFiring) _freshPress = true; // 사람의 새 클릭과 같게 (융합은 새 클릭으로만)
             _botFiring = firing;
             if (firing) _botDirection = math.normalizesafe(direction);
         }
