@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Game.Level;
 using Unity.Mathematics;
 using Unity.Netcode;
 using UnityEngine;
@@ -90,8 +91,12 @@ namespace Game.Combat
         private void Update()
         {
             if (IsServer) ServerUpdate();
-            if (!IsSpawned) return; // 이번 프레임에 폭발해 디스폰됐으면 겉모습은 더 만지지 않는다
-            UpdateView();
+        }
+
+        // 겉모습은 NetworkTransform이 이번 프레임 위치(X·Z)를 넣은 뒤에
+        private void LateUpdate()
+        {
+            if (IsSpawned) UpdateView(); // 이번 프레임에 폭발해 디스폰됐으면 더 만지지 않는다
         }
 
         private void ServerUpdate()
@@ -106,7 +111,7 @@ namespace Game.Combat
             float2 targetPosition = _target != null ? _target.BoltTargetPosition : float2.zero;
             FusionOrbRules.HomingStep(ref position, ref _direction, _target != null, targetPosition,
                 _settings.HomingSpeed, _settings.HomingTurnRate, Time.deltaTime);
-            transform.position = new Vector3(position.x, transform.position.y, position.y);
+            transform.position = OverGround(position);
 
             bool hit = _target != null
                 && math.distance(position, targetPosition) <= _settings.OrbRadius + _target.BoltTargetRadius;
@@ -150,11 +155,11 @@ namespace Game.Combat
             double now = NetworkManager != null ? NetworkManager.ServerTime.Time : 0.0;
             FusionOrbPhase phase = FusionOrbRules.PhaseAt(now, _formedAt.Value, _launchAt.Value);
             float2 point = Here();
-            float height = transform.position.y;
+            transform.position = OverGround(point); // 높이는 보내지 않고 각자 땅 공식으로
 
             bool forming = phase == FusionOrbPhase.Forming;
-            PlaceTracer(_tracerA, _originA.Value, point, height, now, forming);
-            PlaceTracer(_tracerB, _originB.Value, point, height, now, forming);
+            PlaceTracer(_tracerA, _originA.Value, point, now, forming);
+            PlaceTracer(_tracerB, _originB.Value, point, now, forming);
 
             bool showBody = !forming;
             if (_body.gameObject.activeSelf != showBody) _body.gameObject.SetActive(showBody);
@@ -166,7 +171,7 @@ namespace Game.Combat
             }
         }
 
-        private void PlaceTracer(Transform tracer, Vector2 origin, float2 point, float height, double now, bool forming)
+        private void PlaceTracer(Transform tracer, Vector2 origin, float2 point, double now, bool forming)
         {
             float2 from = origin;
             float travel = math.distance(from, point) / _weapon.BoltSpeed;
@@ -174,9 +179,10 @@ namespace Game.Combat
             bool show = forming && t < 1f;
             if (tracer.gameObject.activeSelf != show) tracer.gameObject.SetActive(show);
             if (!show) return;
-            float2 p = math.lerp(from, point, t);
-            tracer.position = new Vector3(p.x, height, p.y);
+            tracer.position = OverGround(math.lerp(from, point, t));
         }
+
+        private Vector3 OverGround(float2 xz) => PlanetGround.PointAbove(xz, _weapon.MuzzleHeight);
 
         private float2 Here() => new float2(transform.position.x, transform.position.z);
     }

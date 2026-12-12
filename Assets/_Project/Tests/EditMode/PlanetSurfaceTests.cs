@@ -58,6 +58,53 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(s.HeightAt(new float2(Walk, 0f)), s.HeightAt(new float2(200f, 0f)), 1e-4f);
         }
 
+        private static float3 Toward(float3 from, float3 to) => math.normalize(to - from);
+
+        [Test]
+        public void CursorRay_HitsGroundPointItAimsAt()
+        {
+            var s = new PlanetSurface(60f, Walk);
+            var camera = new float3(0f, 14f, -10f);
+            var ground = new float2(6f, -4f);
+            Assert.IsTrue(s.TryPoint(camera, Toward(camera, new float3(ground.x, s.HeightAt(ground), ground.y)), out float2 xz));
+            Assert.Less(math.distance(ground, xz), 0.01f);
+        }
+
+        [Test]
+        public void CursorRay_PastHorizon_DoesNotJump()
+        {
+            // 커서를 땅에서 하늘로 조금씩 올려도 가리키는 곳이 갑자기 튀지 않는다
+            var s = new PlanetSurface(60f, Walk);
+            var camera = new float3(0f, 14f, -10f);
+            float2 previous = default;
+            float largest = 0f;
+            for (int i = 0; i <= 6000; i++)
+            {
+                float pitch = math.radians(-60f + i * 0.01f); // 아래 60° → 수평
+                Assert.IsTrue(s.TryPoint(camera, new float3(0f, math.sin(pitch), math.cos(pitch)), out float2 xz));
+                if (i > 0) largest = math.max(largest, math.distance(previous, xz));
+                previous = xz;
+            }
+            Assert.Less(largest, 1.5f);
+        }
+
+        [Test]
+        public void CursorRay_GroundBehindCamera_IsFalse()
+        {
+            // 우주선(y -300)에서 막 순간이동해 카메라가 아직 행성 아래에 있는 프레임
+            var s = new PlanetSurface(60f, Walk);
+            Assert.IsFalse(s.TryPoint(new float3(0f, -288f, -10f), Toward(new float3(0f, 14f, -10f), float3.zero), out _));
+        }
+
+        [Test]
+        public void CursorRay_Flat_UsesPlane()
+        {
+            var s = new PlanetSurface(0f, Walk);
+            Assert.IsTrue(s.TryPoint(new float3(0f, 10f, 0f), math.normalize(new float3(1f, -1f, 0f)), out float2 xz));
+            Assert.Less(math.distance(new float2(10f, 0f), xz), 1e-3f);
+            Assert.IsFalse(s.TryPoint(new float3(0f, 10f, 0f), new float3(0f, 1f, 0f), out _));
+        }
+
         [TestCase(30f)]
         [TestCase(42f)]
         public void GroundStick_KeepsFeetOnDownhill(float slope)

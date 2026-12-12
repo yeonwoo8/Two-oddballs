@@ -1,4 +1,5 @@
 using Game.Combat;
+using Game.Level;
 using Unity.Mathematics;
 using Unity.Netcode;
 using UnityEngine;
@@ -33,12 +34,15 @@ namespace Game.Player
         private readonly float[] _pickDistances = new float[MaxPickHits];
         private readonly IBoltTarget[] _pickTargets = new IBoltTarget[MaxPickHits];
 
+        private PlayerLocation _location;
         private Camera _camera;
         private int _cachedFrame = -1;
         private bool _cachedHasAim;
         private float2 _cachedDirection;
         private AimZone _cachedZone;
         private ulong _cachedTargetId;
+
+        private void Awake() => _location = GetComponent<PlayerLocation>();
 
         public override void OnNetworkSpawn()
         {
@@ -90,17 +94,17 @@ namespace Game.Player
             // 1) 커서가 몬스터를 가리키면 가장 가까운 것 (할당 없이 인덱스로 돈다)
             if (TryPickTarget(ray, out float2 targetPosition, out zone, out targetId))
             {
-                float2 toTarget = new float2(targetPosition.x - position.x, targetPosition.y - position.z);
-                if (math.lengthsq(toTarget) >= _deadZone * _deadZone)
-                {
-                    direction = math.normalize(toTarget);
-                    return true;
-                }
+                if (TryDirectionTo(targetPosition, position, out direction)) return true;
                 zone = AimZone.None; // 몬스터가 내 발밑: 방향을 정할 수 없다 → 바닥 조준으로
                 targetId = 0;
             }
 
-            // 2) 아니면 커서 아래 바닥 지점
+            // 2) 둥근 행성 위: 커서 아래 땅 (지평선 너머 하늘을 가리켜도 방향은 나온다)
+            PlanetGround ground = PlanetGround.Current;
+            if (ground != null && !ground.Surface.IsFlat && _location.Place == PlayerPlace.OnPlanet)
+                return ground.Surface.TryPoint(ray.origin, ray.direction, out float2 point) && TryDirectionTo(point, position, out direction);
+
+            // 3) 평평한 바닥 (우주선 안, 평지 행성): 발 높이의 평면
             if (ray.direction.y > -1e-4f) return false; // 하늘을 가리킴
 
             float t = (position.y - ray.origin.y) / ray.direction.y;
@@ -108,11 +112,16 @@ namespace Game.Player
             // 그대로 쓰면 교점이 반대편에 생겨 탄이 뒤로 나간다.
             if (t <= 0f) return false;
             Vector3 hit = ray.origin + ray.direction * t;
-            float2 delta = new float2(hit.x - position.x, hit.z - position.z);
-            if (math.lengthsq(delta) < _deadZone * _deadZone) return false;
+            return TryDirectionTo(new float2(hit.x, hit.z), position, out direction);
+        }
 
-            direction = math.normalize(delta);
-            return true;
+        // 캐릭터에서 그 지점 쪽 방향. 너무 가까우면 false
+        private bool TryDirectionTo(float2 point, Vector3 from, out float2 direction)
+        {
+            float2 delta = point - new float2(from.x, from.z);
+            bool far = math.lengthsq(delta) >= _deadZone * _deadZone;
+            direction = far ? math.normalize(delta) : float2.zero;
+            return far;
         }
 
         // 커서 광선이 닿은 히트박스(트리거)를 모아 순수 규칙으로 고른다 (할당 없음: NonAlloc + 미리 만든 배열 + 등록표 조회)

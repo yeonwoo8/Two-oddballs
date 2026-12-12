@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Game.Level;
 using Game.Player;
 using Unity.Mathematics;
 using Unity.Netcode;
@@ -36,6 +37,10 @@ namespace Game.Combat
         private PlayerSkin _skin;
         private Color _lineColor = Color.clear;
 
+        // 조준선은 땅을 따라 휘므로 여러 점으로 나눠 그린다 (할당 없이 재사용)
+        private const int LinePoints = 17;
+        private readonly Vector3[] _linePoints = new Vector3[LinePoints];
+
         // 소유자
         private bool _sentAiming;
         private float _nextSendTime;
@@ -70,7 +75,7 @@ namespace Game.Combat
             _skin = GetComponent<PlayerSkin>();
             _aim = GetComponent<PlayerAim>();
             _line.useWorldSpace = true;
-            _line.positionCount = 2;
+            _line.positionCount = LinePoints;
             _line.widthMultiplier = _settings.AimLineWidth;
             _line.enabled = false;
             enabled = false;
@@ -155,7 +160,6 @@ namespace Game.Combat
         // "채운 고리가 보이면 반드시 융합"이 되도록 채움은 서버 값만 쓴다.
         private void UpdateCrossPreview()
         {
-            float height = transform.position.y + _weapon.MuzzleHeight;
             FusionRingState state = FusionRingState.Hidden;
             float2 at = float2.zero;
 
@@ -177,7 +181,7 @@ namespace Game.Combat
             }
 
             if (state == FusionRingState.Filled && _ring.State != FusionRingState.Filled && _approvedSound != null) _approvedSound.Play();
-            _ring.Show(state, new Vector3(at.x, height, at.y));
+            _ring.Show(state, PlanetGround.PointAbove(at, _weapon.MuzzleHeight));
         }
 
         // 공명이 가득 차지 않으면 교차해도 융합이 안 되므로 빈 고리도 보이지 않는다
@@ -221,10 +225,11 @@ namespace Game.Combat
         private void DrawLine(LineRenderer line, float2 direction)
         {
             Vector3 p = transform.position;
-            Vector3 dir = new Vector3(direction.x, 0f, direction.y);
-            Vector3 start = new Vector3(p.x, p.y + _weapon.MuzzleHeight, p.z) + dir * _weapon.MuzzleDistance;
-            line.SetPosition(0, start);
-            line.SetPosition(1, start + dir * _weapon.Range);
+            float height = PlanetGround.HeightAbove(p) + _weapon.MuzzleHeight;
+            float2 start = new float2(p.x, p.z) + direction * _weapon.MuzzleDistance;
+            for (int i = 0; i < LinePoints; i++)
+                _linePoints[i] = PlanetGround.PointAbove(start + direction * (_weapon.Range * i / (LinePoints - 1)), height);
+            line.SetPositions(_linePoints);
         }
 
         // 조준 시작·끝: 놓쳤다가 선이 계속 남으면 안 되므로 Reliable

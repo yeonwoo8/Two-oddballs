@@ -1,3 +1,5 @@
+using Game.Level;
+using Unity.Mathematics;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.AI;
@@ -52,6 +54,7 @@ namespace Game.Combat
                 float radius = n == 1 ? 0f : _settings.ScatterRadius;
                 Vector3 pos = center + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * radius;
                 if (NavMesh.SamplePosition(pos, out NavMeshHit hit, GroundSampleRadius, NavMesh.AllAreas)) pos = hit.position;
+                pos = PlanetGround.PointAbove(new float2(pos.x, pos.z), 0f); // NavMesh 높이는 근삿값이라 땅 공식으로
                 pool.ServerSpawn(_results[i].ItemId, _results[i].Count, pos);
             }
         }

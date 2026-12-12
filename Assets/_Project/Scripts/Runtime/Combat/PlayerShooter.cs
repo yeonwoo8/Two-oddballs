@@ -1,3 +1,4 @@
+using Game.Level;
 using Game.Player;
 using Unity.Mathematics;
 using Unity.Netcode;
@@ -138,7 +139,7 @@ namespace Game.Combat
 
             // 예측: 서버 답을 기다리지 않고 바로 (호스트면 이 탄이 곧 서버의 정답)
             // 우클릭 조준 중이면 융합 시도: 성공 여부는 서버가 정한다. 예측은 일반 탄으로 하고, 융합이 되면 서버가 이 탄을 지운다
-            BoltRequests.Spawn(new BoltSpawn(OwnerClientId, shotId, origin, direction, p.y + _weapon.MuzzleHeight, _params, 0,
+            BoltRequests.Spawn(new BoltSpawn(OwnerClientId, shotId, origin, direction, MuzzleAboveGround(p), _params, 0,
                 _weapon.Damage, _skin.EnergyColor, _skin.SkinIndex, headTarget, _weapon.HeadshotDamage));
             // 반동: 조준 반대쪽으로 살짝 (로컬 연출, 내 카메라만)
             if (_recoil != null) _recoil.GenerateImpulseWithVelocity(new Vector3(-direction.x, 0f, -direction.y) * _weapon.RecoilForce);
@@ -147,6 +148,9 @@ namespace Game.Combat
             _freshPress = false;
             FireServerRpc(shotId, origin, direction, fireTime, approvalId, headTarget);
         }
+
+        // 땅에서 잰 총구 높이 (기둥 위면 기둥만큼 더 높다). 실행: 모두
+        private float MuzzleAboveGround(Vector3 feet) => PlanetGround.HeightAbove(feet) + _weapon.MuzzleHeight;
 
         // 소유자: 사격을 막는 행동 중인가 (캐싱한 배열, 할당 없음)
         private bool IsFireBlocked()
@@ -191,7 +195,7 @@ namespace Game.Combat
 
             // 클라가 쏜 탄: 서버(호스트) 화면이 곧 서버 시뮬레이션. 호스트가 쏜 탄은 이미 예측 탄으로 있다.
             if (!IsOwner)
-                BoltRequests.Spawn(new BoltSpawn(OwnerClientId, shotId, request.Origin, unitDirection, p.y + _weapon.MuzzleHeight,
+                BoltRequests.Spawn(new BoltSpawn(OwnerClientId, shotId, request.Origin, unitDirection, MuzzleAboveGround(p),
                     _params, FireRules.CatchUpTicks(now, fireTime, _limits.MaxCatchUpSeconds), _weapon.Damage, _skin.EnergyColor, _skin.SkinIndex,
                     headTarget, _weapon.HeadshotDamage));
 
@@ -234,7 +238,7 @@ namespace Game.Combat
         {
             int catchUp = FireRules.CatchUpTicks(NetworkManager.ServerTime.Time, fireTime, _limits.MaxCatchUpSeconds);
             BoltRequests.Spawn(new BoltSpawn(OwnerClientId, shotId, origin, direction,
-                transform.position.y + _weapon.MuzzleHeight, _params, catchUp, _weapon.Damage, _skin.EnergyColor, _skin.SkinIndex));
+                MuzzleAboveGround(transform.position), _params, catchUp, _weapon.Damage, _skin.EnergyColor, _skin.SkinIndex));
         }
     }
 }

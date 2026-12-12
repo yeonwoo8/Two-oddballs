@@ -27,6 +27,7 @@ namespace Game.Tests.EditMode
             Assert.IsNotNull(nt);
             Assert.AreEqual(NetworkTransform.AuthorityModes.Server, nt.AuthorityMode, "몬스터 위치는 서버가 정한다");
             Assert.IsFalse(nt.SyncPositionY, "평면 이동: 높이는 보내지 않는다");
+            Assert.IsNotNull(_prefab.GetComponent<Game.Level.GroundSnap>(), "높이를 안 보내므로 각자 땅에 맞춰야 둥근 행성에서 뜨거나 묻히지 않는다");
         }
 
         [Test]

@@ -1,4 +1,5 @@
 using System;
+using Game.Level;
 using Unity.Mathematics;
 using Unity.Netcode;
 using UnityEngine;
@@ -155,8 +156,7 @@ namespace Game.Combat
         {
             float2 originA = Muzzle(_approvedA, point);
             float2 originB = Muzzle(_approvedB, point);
-            float height = (_approvedA != null ? _approvedA.transform.position.y : 0f) + _weapon.MuzzleHeight;
-            FusionOrb orb = Instantiate(_orbPrefab, new Vector3(point.x, height, point.y), Quaternion.identity);
+            FusionOrb orb = Instantiate(_orbPrefab, PlanetGround.PointAbove(point, _weapon.MuzzleHeight), Quaternion.identity);
             orb.ServerInit(originA, originB, (point - originA) + (point - originB), NetworkManager.ServerTime.Time, fuserClientId);
             orb.NetworkObject.Spawn(destroyWithScene: true); // 활성 씬(행성)에 생겨 행성을 떠나면 함께 사라진다
         }

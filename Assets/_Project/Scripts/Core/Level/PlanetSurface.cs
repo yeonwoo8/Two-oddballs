@@ -43,6 +43,34 @@ namespace Game.Level
             return math.normalize(new float3(xz.x, up, xz.y));
         }
 
+        /// <summary>
+        /// 커서 광선이 가리키는 땅 위치. 구에 닿으면 닿은 곳, 지평선 너머(하늘)를 가리키면 광선이 구에 가장 가까이 지나는 곳 —
+        /// 지평선에서 두 값이 같아 커서가 하늘로 넘어가도 조준 방향이 튀지 않는다.
+        /// 평평하면 높이 0 평면. 땅이 광선 뒤쪽이면 false.
+        /// </summary>
+        /// <param name="direction">단위 벡터.</param>
+        public bool TryPoint(float3 origin, float3 direction, out float2 xz)
+        {
+            xz = float2.zero;
+            float t;
+            if (IsFlat)
+            {
+                if (direction.y > -1e-4f) return false;
+                t = -origin.y / direction.y;
+            }
+            else
+            {
+                float3 toCenter = new float3(0f, -CurvatureRadius, 0f) - origin;
+                float closest = math.dot(toCenter, direction);
+                float missSq = math.lengthsq(toCenter) - closest * closest;
+                float halfChordSq = CurvatureRadius * CurvatureRadius - missSq;
+                t = halfChordSq > 0f ? closest - math.sqrt(halfChordSq) : closest;
+            }
+            if (t <= 0f) return false;
+            xz = (origin + direction * t).xz;
+            return true;
+        }
+
         /// <summary>가장자리 경사 (도). CharacterController의 Slope Limit보다 작아야 걸어 올라온다.</summary>
         public float EdgeSlopeDegrees => IsFlat ? 0f : math.degrees(math.asin(WalkRadius / CurvatureRadius));
     }

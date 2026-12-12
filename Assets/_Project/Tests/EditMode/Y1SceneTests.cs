@@ -1,6 +1,7 @@
 using System.Linq;
 using Game.Level;
 using NUnit.Framework;
+using Unity.Mathematics;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -65,14 +66,17 @@ namespace Game.Tests.EditMode
         public void Boundary_SurroundsGround_WithoutGaps()
         {
             int mask = GameLayers.PlayerBlockerMask;
-            Vector3 center = Vector3.up * 1f;
+            PlanetSurface surface = Ground().CreateSurface();
+            const float startRadius = GroundRadius - 5f; // 돔이라 가운데에서 수평으로 쏘면 가장자리 경계 위로 지나간다
 
             for (int deg = 0; deg < 360; deg += 2)
             {
                 Vector3 dir = Quaternion.Euler(0f, deg, 0f) * Vector3.forward;
-                Assert.IsTrue(Physics.Raycast(center, dir, out RaycastHit hit, GroundRadius + 5f, mask),
+                Vector3 from = dir * startRadius;
+                from.y = surface.HeightAt(new float2(from.x, from.z)) + 1f;
+                Assert.IsTrue(Physics.Raycast(from, dir, out RaycastHit hit, 10f, mask),
                     $"{deg}° 방향에 경계 틈이 있음");
-                Assert.Greater(hit.distance, GroundRadius - 1.5f, $"{deg}° 방향 경계가 바닥 안쪽으로 너무 들어옴");
+                Assert.Greater(startRadius + hit.distance, GroundRadius - 1.5f, $"{deg}° 방향 경계가 바닥 안쪽으로 너무 들어옴");
             }
         }
 
@@ -158,6 +162,48 @@ namespace Game.Tests.EditMode
                 }
             }
         }
+
+        [Test]
+        public void GroundMesh_MatchesPlanetSurface()
+        {
+            // 걷는 바닥(메시)과 탄·몬스터 높이(공식)가 다르면 몬스터가 묻히거나 뜬다 → 값을 바꾸면 Tools > Planet > Rebuild Ground
+            PlanetSurface surface = Ground().CreateSurface();
+            Assert.AreEqual(GroundRadius, surface.WalkRadius);
+            var collider = Ground().GetComponent<MeshCollider>();
+            Assert.AreSame(collider.sharedMesh, Ground().GetComponent<MeshFilter>().sharedMesh);
+            for (int deg = 0; deg < 360; deg += 15)
+            for (float r = 0f; r < GroundRadius - 0.5f; r += 1.7f)
+            {
+                Vector3 p = Quaternion.Euler(0f, deg, 0f) * Vector3.forward * r;
+                float height = surface.HeightAt(new float2(p.x, p.z));
+                Assert.IsTrue(collider.Raycast(new Ray(new Vector3(p.x, 10f, p.z), Vector3.down), out RaycastHit hit, 50f), $"{p} 아래 바닥 없음");
+                Assert.AreEqual(height, hit.point.y, 0.03f, $"{p}의 메시 높이가 공식과 다름");
+            }
+        }
+
+        [Test]
+        public void GroundSlope_IsWalkable()
+        {
+            var controller = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Player/Player.prefab").GetComponent<CharacterController>();
+            Assert.Less(Ground().CreateSurface().EdgeSlopeDegrees, controller.slopeLimit - 5f);
+        }
+
+        [Test]
+        public void Obstacles_ReachIntoGround()
+        {
+            // 내리막 쪽 모서리가 떠 있으면 틈으로 보이고, 몬스터 길(NavMesh)도 그 밑으로 난다
+            PlanetSurface surface = Ground().CreateSurface();
+            int layer = LayerMask.NameToLayer(Game.Combat.ObstacleFieldBuilder.ObstacleLayer);
+            foreach (BoxCollider box in LevelAssert.FindInScene<BoxCollider>(_scene).Where(b => b.gameObject.layer == layer && b.name.StartsWith("Obstacle_")))
+            {
+                Bounds b = box.bounds;
+                foreach (float x in new[] { b.min.x, b.max.x })
+                foreach (float z in new[] { b.min.z, b.max.z })
+                    Assert.LessOrEqual(b.min.y, surface.HeightAt(new float2(x, z)) + 0.01f, $"{box.name} 모서리가 땅에서 뜸");
+            }
+        }
+
+        private PlanetGround Ground() => LevelAssert.FindInScene<PlanetGround>(_scene).Single();
 
         private Transform[] Points() =>
             LevelAssert.FindInScene<LandingPoint>(_scene).Select(p => p.transform).ToArray();

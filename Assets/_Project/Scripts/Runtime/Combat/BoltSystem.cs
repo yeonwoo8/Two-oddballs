@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Game.Core;
+using Game.Level;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Pool;
@@ -14,7 +15,7 @@ namespace Game.Combat
         public readonly ushort ShotId;
         public readonly float2 Origin;
         public readonly float2 Direction;
-        /// <summary>그려지는 높이 (시뮬레이션은 XZ 2D).</summary>
+        /// <summary>땅에서 잰 높이. 그릴 때만 쓰고 땅 높이는 각자 공식으로 더한다 (시뮬레이션은 XZ 2D).</summary>
         public readonly float Height;
         public readonly BoltParams Params;
         /// <summary>늦게 받은 만큼 바로 진행할 틱 수 (<see cref="FireRules.CatchUpTicks"/>).</summary>
@@ -263,6 +264,7 @@ namespace Game.Combat
             enabled = false;
         }
 
-        private static Vector3 ToWorld(float2 xz, float height) => new Vector3(xz.x, height, xz.y);
+        // 탄은 땅을 따라 같은 높이로 난다 (둥근 행성에서도 내리막 몬스터를 맞히는 것처럼 보이게)
+        private static Vector3 ToWorld(float2 xz, float height) => PlanetGround.PointAbove(xz, height);
     }
 }
