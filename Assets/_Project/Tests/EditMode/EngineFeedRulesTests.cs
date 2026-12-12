@@ -47,14 +47,5 @@ namespace Game.Tests.EditMode
         [Test]
         public void Accept_NoGems_Zero() =>
             Assert.AreEqual(0, EngineFeedRules.Accept(5, 0, 10, 100));
-
-        [Test]
-        public void CanLaunch_OnlyWhenFull_AndEveryoneAboard()
-        {
-            Assert.IsTrue(EngineFeedRules.CanLaunch(100, 100, 2, 0));
-            Assert.IsFalse(EngineFeedRules.CanLaunch(99, 100, 2, 0), "덜 참");
-            Assert.IsFalse(EngineFeedRules.CanLaunch(100, 100, 2, 1), "한 명이 아직 행성");
-            Assert.IsFalse(EngineFeedRules.CanLaunch(100, 100, 0, 0), "플레이어 없음");
-        }
     }
 }

@@ -26,9 +26,5 @@ namespace Game.Ship
 
         /// <summary>이 행성 보석이 다 찼나.</summary>
         public static bool IsFull(int gauge, int required) => gauge >= required;
-
-        /// <summary>다음 행성으로 출발할 수 있나: 지금 행성 게이지가 가득이고, 플레이어가 있고, 전원 우주선 안.</summary>
-        public static bool CanLaunch(int gauge, int required, int playerCount, int playersOnPlanet) =>
-            IsFull(gauge, required) && playerCount > 0 && playersOnPlanet == 0;
     }
 }

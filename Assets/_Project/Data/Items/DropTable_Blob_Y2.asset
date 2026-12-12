@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 63b75593199a94449a0b1b5d93d2ccad, type: 3}
+  m_Name: DropTable_Blob_Y2
+  m_EditorClassIdentifier: Game.Runtime::Game.Combat.DropTable
+  _rows:
+  - Item: {fileID: 11400000, guid: 75d9627c14f39dc4c9754ea405e8099d, type: 2}
+    Chance: 1
+    Min: 1
+    Max: 3
+  - Item: {fileID: 11400000, guid: 0b11a90d530c41048bf51eed89b6be34, type: 2}
+    Chance: 0.3
+    Min: 1
+    Max: 1

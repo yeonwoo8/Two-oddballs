@@ -11,6 +11,8 @@ namespace Game.Ship
         TooFar,
         /// <summary>죽은 뒤 부활 대기 중 (아직 출격 불가).</summary>
         RespawnWait,
+        /// <summary>다음 행성으로 이동 중 (내릴 행성이 아직 없음).</summary>
+        Traveling,
     }
 
     /// <summary>
@@ -21,10 +23,11 @@ namespace Game.Ship
     {
         /// <summary>요청자의 위치 상태, 부활 대기 여부, 문까지 거리로 나가도 되는지 판정한다.</summary>
         public static ExitRequestResult Validate(PlayerPlace place, float3 playerPosition, float3 doorPosition, float interactRange,
-            bool waitingRespawn = false)
+            bool waitingRespawn = false, bool doorLocked = false)
         {
             if (place != PlayerPlace.InShip) return ExitRequestResult.NotInShip;
             if (waitingRespawn) return ExitRequestResult.RespawnWait;
+            if (doorLocked) return ExitRequestResult.Traveling;
 
             float3 offset = playerPosition - doorPosition;
             offset.y = 0f; // 키 차이(문 중심 높이)는 거리에 넣지 않는다

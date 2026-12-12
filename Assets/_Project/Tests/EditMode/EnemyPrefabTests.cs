@@ -10,6 +10,7 @@ namespace Game.Tests.EditMode
 {
     /// <summary>몬스터 네트워크 프리팹 연결 검증 (모든 몬스터).</summary>
     [TestFixture("Assets/_Project/Prefabs/Combat/Enemy_Blob.prefab")]
+    [TestFixture("Assets/_Project/Prefabs/Combat/Enemy_Blob_Y2.prefab")]
     [TestFixture("Assets/_Project/Prefabs/Combat/Enemy_ShellBrute.prefab")]
     public class EnemyPrefabTests
     {

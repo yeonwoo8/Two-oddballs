@@ -18,10 +18,21 @@ namespace Game.Ship
         [Tooltip("서버 검증 여유 (m)")]
         [SerializeField, Min(0f)] private float _serverTolerance = 0.5f;
 
+        [Header("출발 (다음 행성으로)")]
+        [Tooltip("가득 찬 엔진에서 E를 이만큼 누르고 있으면 출발 (초)")]
+        [SerializeField, Min(0f)] private float _launchHoldSeconds = 1.5f;
+        [Tooltip("출발 예고 (초)")]
+        [SerializeField, Min(0f)] private float _countdownSeconds = 3f;
+        [Tooltip("로딩이 빨라도 이만큼은 비행 화면을 보여 준다 (초)")]
+        [SerializeField, Min(0f)] private float _minFlySeconds = 1.5f;
+
         public int PlanetCount => _planets.Length;
         public PlanetData GetPlanet(int index) => index >= 0 && index < _planets.Length ? _planets[index] : null;
         public int GemsPerPlanet => _gemsPerPlanet;
         public float GemsPerSecond => _gemsPerSecond;
+        public float LaunchHoldSeconds => _launchHoldSeconds;
+        public float CountdownSeconds => _countdownSeconds;
+        public float MinFlySeconds => _minFlySeconds;
         public float Range => _range;
         public float ServerRange => _range + _serverTolerance;
     }

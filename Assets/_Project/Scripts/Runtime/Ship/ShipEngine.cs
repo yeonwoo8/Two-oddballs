@@ -50,6 +50,8 @@ namespace Game.Ship
         public int Required => _settings.GemsPerPlanet;
         public int PlanetIndex => _planetIndex.Value;
         public PlanetData CurrentPlanet => _settings.GetPlanet(_planetIndex.Value);
+        /// <summary>다음 행성 (마지막이면 null).</summary>
+        public PlanetData NextPlanet => _settings.GetPlanet(_planetIndex.Value + 1);
         public int GaugeCount => _gauges.Count;
         public int GaugeOf(int planetIndex) => planetIndex >= 0 && planetIndex < _gauges.Count ? _gauges[planetIndex] : 0;
         public int CurrentGauge => GaugeOf(_planetIndex.Value);
@@ -58,14 +60,18 @@ namespace Game.Ship
         /// <summary>지금 행성 보석의 아이템 번호 (없으면 -1).</summary>
         public int CurrentGemId => CurrentPlanet != null && CurrentPlanet.GemItem != null ? _catalog.IdOf(CurrentPlanet.GemItem) : -1;
 
-        /// <summary>다음 행성으로 출발할 수 있나 (가득 + 전원 우주선 안). 실행: 모두 (할당 없음).</summary>
-        public bool CanLaunch()
+        /// <summary>다음 행성에 도착: 넣는 칸을 하나 넘긴다 (<see cref="PlanetTravel"/>이 부른다). 실행: 서버.</summary>
+        public void ServerAdvancePlanet()
         {
-            int onPlanet = 0;
-            var all = PlayerAvatar.All;
-            for (int i = 0; i < all.Count; i++)
-                if (all[i].Location.Place == PlayerPlace.OnPlanet) onPlanet++;
-            return EngineFeedRules.CanLaunch(CurrentGauge, Required, all.Count, onPlanet);
+            if (IsServer && NextPlanet != null) _planetIndex.Value++;
+        }
+
+        /// <summary>이 플레이어가 살아서 엔진 앞에 있나. 실행: 서버.</summary>
+        public bool ServerIsInReach(PlayerAvatar player)
+        {
+            if (player.Location.Place != PlayerPlace.InShip || player.Health.IsDead) return false;
+            float r = _settings.ServerRange;
+            return DistanceSqXZ(player.transform.position) <= r * r;
         }
 
         /// <summary>XZ 거리 제곱 (엔진 중심부터).</summary>
@@ -121,9 +127,7 @@ namespace Game.Ship
         {
             if (feeder == null || !feeder.IsSpawned) return false;
             PlayerAvatar a = feeder.Avatar;
-            if (a.Location.Place != PlayerPlace.InShip || a.Health.IsDead) return false;
-            float r = _settings.ServerRange;
-            if (DistanceSqXZ(a.transform.position) > r * r) return false;
+            if (!ServerIsInReach(a)) return false;
             int gemId = CurrentGemId;
             return gemId >= 0 && !IsCurrentFull && a.Inventory.ServerCount(gemId) > 0;
         }

@@ -108,6 +108,15 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void PlanetTravel_OnePerSession_Networked()
+        {
+            // 행성이 바뀌는 동안에도 남아 있어야 하므로 상주하는 Ship 씬에 하나
+            var travels = LevelAssert.FindInScene<PlanetTravel>(_scene);
+            Assert.AreEqual(1, travels.Length);
+            Assert.IsNotNull(travels[0].GetComponent<Unity.Netcode.NetworkObject>());
+        }
+
+        [Test]
         public void ExitDoor_IsClickableNetworkObject_AtRoomEdge()
         {
             ShipDoor door = LevelAssert.FindInScene<ShipDoor>(_scene).Single();

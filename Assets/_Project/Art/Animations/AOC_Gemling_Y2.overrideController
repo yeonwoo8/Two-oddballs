@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!221 &22100000
+AnimatorOverrideController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: AOC_Gemling_Y2
+  m_Controller: {fileID: 9100000, guid: 715bffeb2fed33548af9193c59939ec9, type: 2}
+  m_Clips:
+  - m_OriginalClip: {fileID: 5471190722760202582, guid: 0463c404c5f6c6e458cdb481a63f3651, type: 3}
+    m_OverrideClip: {fileID: -2526302341509998691, guid: c95f131092c191a4fa6860114764f261, type: 3}
+  - m_OriginalClip: {fileID: 213930660946355688, guid: 0463c404c5f6c6e458cdb481a63f3651, type: 3}
+    m_OverrideClip: {fileID: 6576266613738842158, guid: c95f131092c191a4fa6860114764f261, type: 3}
+  - m_OriginalClip: {fileID: 9021222268031710798, guid: 0463c404c5f6c6e458cdb481a63f3651, type: 3}
+    m_OverrideClip: {fileID: -7966130683111543048, guid: c95f131092c191a4fa6860114764f261, type: 3}
+  - m_OriginalClip: {fileID: 9032094611717634092, guid: 0463c404c5f6c6e458cdb481a63f3651, type: 3}
+    m_OverrideClip: {fileID: 4327065080849226415, guid: c95f131092c191a4fa6860114764f261, type: 3}
+  - m_OriginalClip: {fileID: 3764640742476201678, guid: 0463c404c5f6c6e458cdb481a63f3651, type: 3}
+    m_OverrideClip: {fileID: -7940527782174371360, guid: c95f131092c191a4fa6860114764f261, type: 3}

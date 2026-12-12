@@ -12,6 +12,8 @@ namespace Game.UI
     /// </summary>
     public sealed class EngineFeedView : MonoBehaviour
     {
+        private const float HoldGrow = 0.25f; // 출발을 끝까지 눌렀을 때 글자가 커지는 비율
+
         [SerializeField] private GameObject _root;
         [SerializeField] private TMP_Text _title;
         [SerializeField] private TMP_Text _gauge;
@@ -20,7 +22,9 @@ namespace Game.UI
         [SerializeField] private TMP_Text _launch;
 
         private PlayerAvatar _local;
-        private int _shownGauge = -1, _shownHave = -1, _shownPlanet = -1, _shownLaunch = -1;
+        private PlayerEngineFeeder _localFeeder;
+        private int _shownGauge = -1, _shownHave = -1, _shownPlanet = -1;
+        private LaunchResult? _shownLaunch;
 
         private void Awake()
         {
@@ -35,21 +39,27 @@ namespace Game.UI
         {
             _root.SetActive(focused);
             enabled = focused; // 줌 중에만 갱신
-            _shownGauge = _shownHave = _shownPlanet = _shownLaunch = -1;
+            _shownGauge = _shownHave = _shownPlanet = -1;
+            _shownLaunch = null;
         }
 
         private void Update()
         {
             ShipEngine engine = ShipEngine.Current;
             if (engine == null || !engine.IsSpawned) return;
-            if (_local == null) _local = FindLocal();
-            if (_local == null) return;
+            if (_local == null)
+            {
+                _local = FindLocal();
+                if (_local == null) return;
+                _localFeeder = _local.GetComponent<PlayerEngineFeeder>();
+            }
 
             int planet = engine.PlanetIndex;
             int gauge = engine.CurrentGauge;
             int gemId = engine.CurrentGemId;
             int have = gemId >= 0 ? _local.Inventory.CountSynced(gemId) : 0;
-            int launch = engine.CanLaunch() ? 1 : engine.IsCurrentFull ? 2 : 0;
+            LaunchResult launch = PlanetTravel.Current != null ? PlanetTravel.Current.CheckLaunch() : LaunchResult.GaugeNotFull;
+            bool full = engine.IsCurrentFull;
 
             if (planet != _shownPlanet)
             {
@@ -62,16 +72,28 @@ namespace Game.UI
                 _shownGauge = gauge;
                 _gauge.text = $"{gauge} / {engine.Required}";
             }
-            if (have != _shownHave)
+            if (have != _shownHave || launch != _shownLaunch)
             {
                 _shownHave = have;
-                _hint.text = have > 0 ? $"Hold E: insert gems  ({have} in bag)\nMove / Esc: back" : "No gems for this slot\nMove / Esc: back";
+                _hint.text = full ? "Move / Esc: back" : have > 0 ? $"Hold E: insert gems  ({have} in bag)\nMove / Esc: back" : "No gems for this slot\nMove / Esc: back";
             }
             if (launch != _shownLaunch)
             {
                 _shownLaunch = launch;
-                _launch.gameObject.SetActive(launch != 0);
-                _launch.text = launch == 1 ? "Engine full - ready to launch!" : "Engine full - launch when both are aboard";
+                _launch.gameObject.SetActive(full);
+                _launch.text = LaunchText(launch, engine);
+            }
+            _launch.transform.localScale = Vector3.one * (1f + HoldGrow * _localFeeder.LaunchHoldProgress); // 누르는 만큼 커진다
+        }
+
+        private static string LaunchText(LaunchResult launch, ShipEngine engine)
+        {
+            switch (launch)
+            {
+                case LaunchResult.Ok: return $"Hold E: launch to {engine.NextPlanet.DisplayName}";
+                case LaunchResult.NotAllAboard: return "Engine full - launch when both are aboard";
+                case LaunchResult.NoNextPlanet: return "Engine full - no more planets yet";
+                default: return "";
             }
         }
 

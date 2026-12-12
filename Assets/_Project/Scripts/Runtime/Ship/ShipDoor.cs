@@ -37,7 +37,8 @@ namespace Game.Ship
 
             PlayerLocation location = player.Location;
             ExitRequestResult result = ExitRequestRules.Validate(
-                location.Place, player.transform.position, _doorPoint.position, _settings.InteractRange, player.Health.IsDead);
+                location.Place, player.transform.position, _doorPoint.position, _settings.InteractRange, player.Health.IsDead,
+                PlanetTravel.Current != null && PlanetTravel.Current.IsDoorLocked);
             if (result != ExitRequestResult.Ok)
             {
                 Debug.Log($"[ShipDoor] client {player.OwnerClientId} 나가기 거부: {result}");

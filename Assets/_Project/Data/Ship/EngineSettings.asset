@@ -14,7 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Runtime::Game.Ship.EngineSettings
   _planets:
   - {fileID: 11400000, guid: 5ee844d08ffd47b41a2b36ed863df77d, type: 2}
+  - {fileID: 11400000, guid: 83ba6ce0e97aba844bde8fc69784d45c, type: 2}
   _gemsPerPlanet: 100
   _gemsPerSecond: 10
   _range: 3
   _serverTolerance: 0.5
+  _launchHoldSeconds: 1.5
+  _countdownSeconds: 3
+  _minFlySeconds: 1.5
