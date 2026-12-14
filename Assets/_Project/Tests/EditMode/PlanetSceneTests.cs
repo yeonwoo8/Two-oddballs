@@ -214,6 +214,38 @@ namespace Game.Tests.EditMode
             }
         }
 
+        [Test]
+        public void EveryPillar_IsBreakable_AndListedOnce()
+        {
+            WallDamage damage = LevelAssert.FindInScene<WallDamage>(_scene).Single();
+            Assert.IsNotNull(damage.GetComponent<Unity.Netcode.NetworkObject>(), "씬 NetworkObject여야 벽 상태가 동기화된다");
+
+            BreakableWall[] walls = Enumerable.Range(0, damage.Count).Select(damage.Wall).ToArray();
+            BoxCollider[] pillars = LevelAssert.FindInScene<BoxCollider>(_scene).Where(b => b.name.StartsWith("Obstacle_")).ToArray();
+            CollectionAssert.AreEquivalent(pillars.Select(b => b.name), walls.Select(w => w.name), "새 기둥을 놓았으면 WallDamage 목록에도 넣어야 함");
+
+            var kit = (WallKit)new SerializedObject(damage).FindProperty("_kit").objectReferenceValue;
+            PlanetSurface surface = Ground().CreateSurface();
+            foreach (BoxCollider pillar in pillars)
+            {
+                Bounds b = pillar.bounds;
+                Assert.DoesNotThrow(() => new WallLayout(new float2(b.center.x, b.center.z), b.min.y, b.size, kit.Shell, kit.PieceSize, surface), pillar.name);
+                Assert.IsFalse(GameObjectUtility.GetStaticEditorFlags(pillar.gameObject).HasFlag(StaticEditorFlags.BatchingStatic),
+                    $"{pillar.name}: 정적 배칭이면 빌드에서 메시를 바꿔도 안 보인다");
+            }
+        }
+
+        [Test]
+        public void WallKit_MeshesAreReadable()
+        {
+            var kit = (WallKit)new SerializedObject(LevelAssert.FindInScene<WallDamage>(_scene).Single()).FindProperty("_kit").objectReferenceValue;
+            foreach (Mesh mesh in kit.Pieces.Concat(kit.Corners).Concat(kit.Chunks).Append(kit.Core).Append(kit.Cap))
+            {
+                Assert.IsNotNull(mesh);
+                Assert.IsTrue(mesh.isReadable, $"{mesh.name}: Read/Write가 꺼져 있으면 빌드에서 벽이 안 만들어진다");
+            }
+        }
+
         private PlanetGround Ground() => LevelAssert.FindInScene<PlanetGround>(_scene).Single();
 
         private Transform[] Points() =>

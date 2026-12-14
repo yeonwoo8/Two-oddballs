@@ -3330,6 +3330,91 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 4.673249, y: 6, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!1 &608478180
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 608478182}
+  - component: {fileID: 608478181}
+  - component: {fileID: 608478183}
+  m_Layer: 0
+  m_Name: Destruction
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &608478181
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 608478180}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 1132531047
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
+--- !u!4 &608478182
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 608478180}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1401913700}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &608478183
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 608478180}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 32095072647d6d449968cfd1799b11d7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game.Runtime::Game.Level.WallDamage
+  ShowTopMostFoldoutHeaderGroup: 1
+  _kit: {fileID: 11400000, guid: df4149fd1a977c246b294db921e4e926, type: 2}
+  _ground: {fileID: 624939100}
+  _walls:
+  - {fileID: 1953978735}
+  - {fileID: 1966505416}
+  - {fileID: 1328131378}
+  - {fileID: 1130502016}
+  - {fileID: 1071104746}
+  - {fileID: 671237372}
+  - {fileID: 1613602148}
+  - {fileID: 1331061764}
 --- !u!1 &624939095
 GameObject:
   m_ObjectHideFlags: 0
@@ -3702,12 +3787,13 @@ GameObject:
   - component: {fileID: 671237371}
   - component: {fileID: 671237370}
   - component: {fileID: 671237369}
+  - component: {fileID: 671237372}
   m_Layer: 11
   m_Name: Obstacle_5
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 2147483647
+  m_StaticEditorFlags: 2147483643
   m_IsActive: 1
 --- !u!4 &671237368
 Transform:
@@ -3802,6 +3888,18 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 671237367}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &671237372
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 671237367}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f63187b9485f4a4fb54f0a8e1a39651, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game.Runtime::Game.Level.BreakableWall
 --- !u!1 &676438939
 GameObject:
   m_ObjectHideFlags: 0
@@ -5979,12 +6077,13 @@ GameObject:
   - component: {fileID: 1071104745}
   - component: {fileID: 1071104744}
   - component: {fileID: 1071104743}
+  - component: {fileID: 1071104746}
   m_Layer: 11
   m_Name: Obstacle_4
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 2147483647
+  m_StaticEditorFlags: 2147483643
   m_IsActive: 1
 --- !u!4 &1071104742
 Transform:
@@ -6079,6 +6178,18 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1071104741}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1071104746
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1071104741}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f63187b9485f4a4fb54f0a8e1a39651, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game.Runtime::Game.Level.BreakableWall
 --- !u!1 &1075172546
 GameObject:
   m_ObjectHideFlags: 0
@@ -6531,12 +6642,13 @@ GameObject:
   - component: {fileID: 1130502015}
   - component: {fileID: 1130502014}
   - component: {fileID: 1130502013}
+  - component: {fileID: 1130502016}
   m_Layer: 11
   m_Name: Obstacle_3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 2147483647
+  m_StaticEditorFlags: 2147483643
   m_IsActive: 1
 --- !u!4 &1130502012
 Transform:
@@ -6631,6 +6743,18 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1130502011}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1130502016
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1130502011}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f63187b9485f4a4fb54f0a8e1a39651, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game.Runtime::Game.Level.BreakableWall
 --- !u!1 &1133789428
 GameObject:
   m_ObjectHideFlags: 0
@@ -7568,12 +7692,13 @@ GameObject:
   - component: {fileID: 1328131377}
   - component: {fileID: 1328131376}
   - component: {fileID: 1328131375}
+  - component: {fileID: 1328131378}
   m_Layer: 11
   m_Name: Obstacle_2
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 2147483647
+  m_StaticEditorFlags: 2147483643
   m_IsActive: 1
 --- !u!4 &1328131374
 Transform:
@@ -7668,6 +7793,18 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1328131373}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1328131378
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1328131373}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f63187b9485f4a4fb54f0a8e1a39651, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game.Runtime::Game.Level.BreakableWall
 --- !u!1 &1331061759
 GameObject:
   m_ObjectHideFlags: 0
@@ -7680,12 +7817,13 @@ GameObject:
   - component: {fileID: 1331061763}
   - component: {fileID: 1331061762}
   - component: {fileID: 1331061761}
+  - component: {fileID: 1331061764}
   m_Layer: 11
   m_Name: Obstacle_7
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 2147483647
+  m_StaticEditorFlags: 2147483643
   m_IsActive: 1
 --- !u!4 &1331061760
 Transform:
@@ -7780,6 +7918,18 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1331061759}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1331061764
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1331061759}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f63187b9485f4a4fb54f0a8e1a39651, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game.Runtime::Game.Level.BreakableWall
 --- !u!1 &1352731472
 GameObject:
   m_ObjectHideFlags: 0
@@ -8014,6 +8164,72 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 4.673249, y: 6, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!1001 &1401913699
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 608478182}
+    m_Modifications:
+    - target: {fileID: 837512331492024744, guid: 944f91db521b7a34f852b80a14f0fa32, type: 3}
+      propertyPath: _walls
+      value: 
+      objectReference: {fileID: 608478183}
+    - target: {fileID: 3802101087520555003, guid: 944f91db521b7a34f852b80a14f0fa32, type: 3}
+      propertyPath: m_Name
+      value: DestructionFx
+      objectReference: {fileID: 0}
+    - target: {fileID: 6814389812401806970, guid: 944f91db521b7a34f852b80a14f0fa32, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6814389812401806970, guid: 944f91db521b7a34f852b80a14f0fa32, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6814389812401806970, guid: 944f91db521b7a34f852b80a14f0fa32, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6814389812401806970, guid: 944f91db521b7a34f852b80a14f0fa32, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6814389812401806970, guid: 944f91db521b7a34f852b80a14f0fa32, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6814389812401806970, guid: 944f91db521b7a34f852b80a14f0fa32, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6814389812401806970, guid: 944f91db521b7a34f852b80a14f0fa32, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6814389812401806970, guid: 944f91db521b7a34f852b80a14f0fa32, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6814389812401806970, guid: 944f91db521b7a34f852b80a14f0fa32, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6814389812401806970, guid: 944f91db521b7a34f852b80a14f0fa32, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 944f91db521b7a34f852b80a14f0fa32, type: 3}
+--- !u!4 &1401913700 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6814389812401806970, guid: 944f91db521b7a34f852b80a14f0fa32, type: 3}
+  m_PrefabInstance: {fileID: 1401913699}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1406506691
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -8804,12 +9020,13 @@ GameObject:
   - component: {fileID: 1613602147}
   - component: {fileID: 1613602146}
   - component: {fileID: 1613602145}
+  - component: {fileID: 1613602148}
   m_Layer: 11
   m_Name: Obstacle_6
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 2147483647
+  m_StaticEditorFlags: 2147483643
   m_IsActive: 1
 --- !u!4 &1613602144
 Transform:
@@ -8904,6 +9121,18 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1613602143}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1613602148
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1613602143}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f63187b9485f4a4fb54f0a8e1a39651, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game.Runtime::Game.Level.BreakableWall
 --- !u!1 &1615549015
 GameObject:
   m_ObjectHideFlags: 0
@@ -11077,12 +11306,13 @@ GameObject:
   - component: {fileID: 1953978734}
   - component: {fileID: 1953978733}
   - component: {fileID: 1953978732}
+  - component: {fileID: 1953978735}
   m_Layer: 11
   m_Name: Obstacle_0
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 2147483647
+  m_StaticEditorFlags: 2147483643
   m_IsActive: 1
 --- !u!4 &1953978731
 Transform:
@@ -11177,6 +11407,18 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1953978730}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1953978735
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1953978730}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f63187b9485f4a4fb54f0a8e1a39651, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game.Runtime::Game.Level.BreakableWall
 --- !u!1 &1955286677
 GameObject:
   m_ObjectHideFlags: 0
@@ -11242,12 +11484,13 @@ GameObject:
   - component: {fileID: 1966505415}
   - component: {fileID: 1966505414}
   - component: {fileID: 1966505413}
+  - component: {fileID: 1966505416}
   m_Layer: 11
   m_Name: Obstacle_1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 2147483647
+  m_StaticEditorFlags: 2147483643
   m_IsActive: 1
 --- !u!4 &1966505412
 Transform:
@@ -11342,6 +11585,18 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1966505411}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1966505416
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1966505411}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f63187b9485f4a4fb54f0a8e1a39651, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game.Runtime::Game.Level.BreakableWall
 --- !u!1001 &1974689175
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -11910,3 +12165,4 @@ SceneRoots:
   - {fileID: 1850720666}
   - {fileID: 1109673620}
   - {fileID: 1673883711}
+  - {fileID: 608478182}
