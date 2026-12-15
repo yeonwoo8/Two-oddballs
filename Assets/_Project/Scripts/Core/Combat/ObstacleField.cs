@@ -64,6 +64,15 @@ namespace Game.Combat
             return hit;
         }
 
+        /// <summary>가장 가까운 장애물까지 거리 (안이면 0, 장애물이 없으면 무한대).</summary>
+        public float DistanceTo(float2 point)
+        {
+            float best = float.PositiveInfinity;
+            for (int i = 0; i < _boxes.Length; i++)
+                best = math.min(best, math.distancesq(point, math.clamp(point, _boxes[i].Min, _boxes[i].Max)));
+            return math.sqrt(best);
+        }
+
         // 슬랩(slab) 방법: x 구간과 y 구간에 들어가는 시간의 겹침
         private static bool SegmentVsBox(float2 from, float2 delta, float2 min, float2 max, out float t, out float2 normal)
         {

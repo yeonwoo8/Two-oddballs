@@ -136,6 +136,7 @@ namespace Game.Combat
 
         private void Explode(float2 point)
         {
+            if (CraterSync.Current != null) CraterSync.Current.ServerDig(point); // 피해보다 먼저: 죽은 몬스터의 보석이 파인 바닥에 놓이게
             AreaDamage.ServerApply(point, transform.position.y, _settings.BlastRadius, _settings.BlastDamage, _fuserClientId);
             BlastRpc(new Vector3(point.x, transform.position.y, point.y)); // 디스폰 전에 보낸다
             NetworkObject.Despawn(destroy: true);

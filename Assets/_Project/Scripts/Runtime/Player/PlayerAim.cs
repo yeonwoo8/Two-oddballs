@@ -102,7 +102,7 @@ namespace Game.Player
             // 2) 둥근 행성 위: 커서 아래 땅 (지평선 너머 하늘을 가리켜도 방향은 나온다)
             PlanetGround ground = PlanetGround.Current;
             if (ground != null && !ground.Surface.IsFlat && _location.Place == PlayerPlace.OnPlanet)
-                return ground.Surface.TryPoint(ray.origin, ray.direction, out float2 point) && TryDirectionTo(point, position, out direction);
+                return ground.TryPoint(ray.origin, ray.direction, out float2 point) && TryDirectionTo(point, position, out direction);
 
             // 3) 평평한 바닥 (우주선 안, 평지 행성): 발 높이의 평면
             if (ray.direction.y > -1e-4f) return false; // 하늘을 가리킴

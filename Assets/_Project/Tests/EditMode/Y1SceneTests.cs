@@ -1,3 +1,5 @@
+using System.Linq;
+using Game.Level;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEditor;
@@ -30,6 +32,32 @@ namespace Game.Tests.EditMode
                 }
                 Assert.GreaterOrEqual(open, 12, $"{vein.name} 주변이 막혀 있음");
             }
+        }
+
+        [Test]
+        public void Craters_AreWired_AndKeepVeinsFlat()
+        {
+            CraterSync sync = LevelAssert.FindInScene<CraterSync>(OpenedScene).Single();
+            Assert.IsNotNull(sync.GetComponent<Unity.Netcode.NetworkObject>(), "씬 NetworkObject여야 구덩이가 동기화된다");
+            var so = new SerializedObject(sync);
+            Assert.IsNotNull(so.FindProperty("_settings").objectReferenceValue);
+            GroundChunks chunks = LevelAssert.FindInScene<GroundChunks>(OpenedScene).Single();
+            Assert.AreSame(chunks.GetComponent<PlanetGround>(), so.FindProperty("_ground").objectReferenceValue);
+            Assert.IsNotNull(new SerializedObject(chunks).FindProperty("_soil").objectReferenceValue, "파인 흙 재질");
+
+            SerializedProperty keep = so.FindProperty("_keepFlat");
+            var kept = Enumerable.Range(0, keep.arraySize).Select(i => (Transform)keep.GetArrayElementAtIndex(i).FindPropertyRelative("Center").objectReferenceValue).ToArray();
+            foreach (Game.Combat.Vein vein in LevelAssert.FindInScene<Game.Combat.Vein>(OpenedScene))
+                CollectionAssert.Contains(kept, vein.transform, $"{vein.name}: 새 광맥을 놓았으면 CraterSync의 Keep Flat에도 넣어야 함");
+        }
+
+        [Test]
+        public void Props_AreNotStaticBatched()
+        {
+            // 땅이 파이면 소품을 내려야 하는데, 정적 배칭이면 빌드에서만 안 움직인다
+            Transform props = OpenedScene.GetRootGameObjects().Single(g => g.name == "Props").transform;
+            foreach (Renderer r in props.GetComponentsInChildren<Renderer>(true))
+                Assert.IsFalse(GameObjectUtility.GetStaticEditorFlags(r.gameObject).HasFlag(StaticEditorFlags.BatchingStatic), r.name);
         }
     }
 }

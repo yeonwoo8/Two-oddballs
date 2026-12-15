@@ -1,3 +1,4 @@
+using System;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -7,7 +8,8 @@ namespace Game.Level
     /// 이 행성 땅의 모양 (<see cref="PlanetSurface"/>)을 씬에 둔 것. 행성마다 하나. 땅 메시는 이 값으로 구운 에셋이다
     /// (Tools > Planet > Rebuild Ground). 탄·조준선·몬스터처럼 XZ로 계산하는 것들이 높이를 여기서 묻는다.
     /// 행성이 없으면(우주선만 있을 때) 높이 0인 평지로 본다. 중심은 씬 원점.
-    /// 실행: 모두, 로컬 (같은 공식이라 동기화 없음).
+    /// 파일 수 있는 행성은 <see cref="CraterSync"/>가 구덩이 목록을 넣어 주고, 그만큼 낮아진 높이를 돌려준다.
+    /// 실행: 모두, 로컬 (같은 공식 + 동기화된 구덩이 목록이라 높이는 동기화하지 않음).
     /// </summary>
     public sealed class PlanetGround : MonoBehaviour
     {
@@ -19,7 +21,14 @@ namespace Game.Level
         /// <summary>지금 행성의 땅 (없으면 null).</summary>
         public static PlanetGround Current { get; private set; }
 
+        /// <summary>파이기 전의 땅 모양.</summary>
         public PlanetSurface Surface { get; private set; }
+
+        /// <summary>파인 구덩이들 (파이지 않는 행성이면 null).</summary>
+        public CraterField Craters { get; private set; }
+
+        /// <summary>새 구덩이가 땅 높이에 반영된 직후. 실행: 모두, 로컬.</summary>
+        public event Action<Crater> Dug;
 
         private void Awake() => Surface = CreateSurface();
         private void OnEnable() => Current = this;
@@ -32,8 +41,31 @@ namespace Game.Level
         /// <summary>지금 설정값의 땅 모양 (메시 굽기·레벨 검증용. 게임 중에는 <see cref="Surface"/>).</summary>
         public PlanetSurface CreateSurface() => new PlanetSurface(_curvatureRadius, _walkRadius);
 
+        /// <summary>이 행성을 파일 수 있게 한다.</summary>
+        public void UseCraters(CraterField craters) => Craters = craters;
+
+        /// <summary>구덩이 하나를 땅에 반영한다 (판정이 끝난 것, <see cref="UseCraters"/> 뒤에).</summary>
+        public void Dig(in Crater crater)
+        {
+            Craters.Add(crater);
+            Dug?.Invoke(crater);
+        }
+
+        /// <summary>이 땅의 높이 (구덩이 포함).</summary>
+        public float GroundHeight(float2 xz) => Craters != null ? Surface.HeightAt(xz) - Craters.DepthAt(xz) : Surface.HeightAt(xz);
+
+        /// <summary>커서 광선이 가리키는 땅 위치. 구덩이 안이면 낮아진 바닥까지 광선을 더 따라간다.</summary>
+        public bool TryPoint(float3 origin, float3 direction, out float2 xz)
+        {
+            if (!Surface.TryPoint(origin, direction, out xz)) return false;
+            if (Craters == null || direction.y > -0.2f) return true; // 거의 수평이면 조금만 낮아져도 멀리 밀린다
+            float2 top = xz;
+            for (int i = 0; i < 3; i++) xz = top + direction.xz * (Craters.DepthAt(xz) / -direction.y);
+            return true;
+        }
+
         /// <summary>그 자리 땅 높이 (월드 Y).</summary>
-        public static float HeightAt(float2 xz) => Current != null ? Current.Surface.HeightAt(xz) : 0f;
+        public static float HeightAt(float2 xz) => Current != null ? Current.GroundHeight(xz) : 0f;
 
         /// <summary>그 자리 땅에서 height만큼 위의 월드 위치.</summary>
         public static Vector3 PointAbove(float2 xz, float height) => new Vector3(xz.x, HeightAt(xz) + height, xz.y);
