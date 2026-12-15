@@ -110,5 +110,35 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(5f, field.DistanceTo(new float2(5f, 6f)), 1e-4f);
             Assert.IsTrue(float.IsPositiveInfinity(ObstacleField.Empty.DistanceTo(float2.zero)));
         }
+
+        [Test]
+        public void Shot_FromOutside_CrossesCraterLevel()
+        {
+            CraterField f = Field();
+            f.Add(Standard);
+            var muzzle = new float2(0f, 5f);
+            var path = new ShotPath(muzzle, 0.5f, f.DepthAt(muzzle), 6f);
+            for (float x = 0f; x <= 20f; x += 0.25f)
+                Assert.AreEqual(0.5f, path.HeightAt(new float2(x, 5f)), 1e-5f);
+        }
+
+        [Test]
+        public void Shot_FromInside_StartsAtMuzzle_RisesWithoutTouchingTheGround()
+        {
+            CraterField f = Field();
+            f.Add(Standard);
+            for (float start = -3f; start <= 3f; start += 0.5f)
+            {
+                float2 muzzle = Standard.Center + new float2(start, 0f);
+                var path = new ShotPath(muzzle, 0.5f, f.DepthAt(muzzle), 6f);
+                Assert.AreEqual(0.5f, path.HeightAt(muzzle) + f.DepthAt(muzzle), 1e-4f, "총구는 바닥에서 0.5m");
+                for (float d = 0f; d <= 10f; d += 0.1f)
+                {
+                    float2 p = muzzle + new float2(d, 0f);
+                    Assert.Greater(path.HeightAt(p) + f.DepthAt(p), 0.2f, $"총구 {start}, {d:F1}m에서 땅에 닿음");
+                }
+                Assert.AreEqual(0.5f, path.HeightAt(muzzle + new float2(6f, 0f)), 1e-4f);
+            }
+        }
     }
 }

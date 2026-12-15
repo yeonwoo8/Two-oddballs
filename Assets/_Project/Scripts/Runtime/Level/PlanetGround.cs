@@ -18,6 +18,9 @@ namespace Game.Level
         [Tooltip("걸어 다니는 반경 (m)")]
         [SerializeField, Min(1f)] private float _walkRadius = 30f;
 
+        [Tooltip("구덩이 안에서 쏜 탄·조준선이 이 거리(m)에 걸쳐 원래 높이로 올라온다 (그림만)")]
+        [SerializeField, Min(0.1f)] private float _shotRiseDistance = 6f;
+
         /// <summary>지금 행성의 땅 (없으면 null).</summary>
         public static PlanetGround Current { get; private set; }
 
@@ -69,6 +72,20 @@ namespace Game.Level
 
         /// <summary>그 자리 땅에서 height만큼 위의 월드 위치.</summary>
         public static Vector3 PointAbove(float2 xz, float height) => new Vector3(xz.x, HeightAt(xz) + height, xz.y);
+
+        /// <summary>그 총구에서 나가는 탄·조준선의 높이. height = 총구가 땅에서 떠 있는 높이.</summary>
+        public static ShotPath ShotFrom(float2 muzzle, float height)
+        {
+            bool dug = Current != null && Current.Craters != null;
+            return new ShotPath(muzzle, height, dug ? Current.Craters.DepthAt(muzzle) : 0f, Current != null ? Current._shotRiseDistance : 0f);
+        }
+
+        /// <summary>탄·조준선이 그 자리를 지날 때의 월드 위치 (구덩이는 무시하고 곧게).</summary>
+        public static Vector3 PointOn(in ShotPath path, float2 xz) => PointAboveUndug(xz, path.HeightAt(xz));
+
+        /// <summary>파이기 전 땅에서 height만큼 위의 월드 위치.</summary>
+        public static Vector3 PointAboveUndug(float2 xz, float height) =>
+            new Vector3(xz.x, (Current != null ? Current.Surface.HeightAt(xz) : 0f) + height, xz.y);
 
         /// <summary>월드 위치가 땅에서 얼마나 떠 있나 (m).</summary>
         public static float HeightAbove(Vector3 position) => position.y - HeightAt(new float2(position.x, position.z));

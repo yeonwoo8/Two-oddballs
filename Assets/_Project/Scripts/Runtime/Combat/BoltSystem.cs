@@ -65,7 +65,7 @@ namespace Game.Combat
 
         private BoltState[] _bolts;
         private BoltParams[] _params;
-        private float[] _heights;
+        private ShotPath[] _paths;
         private BoltView[] _views;
         private ulong[] _shooters;
         private ushort[] _shotIds;
@@ -97,7 +97,7 @@ namespace Game.Combat
         {
             _bolts = new BoltState[_capacity];
             _params = new BoltParams[_capacity];
-            _heights = new float[_capacity];
+            _paths = new ShotPath[_capacity];
             _views = new BoltView[_capacity];
             _shooters = new ulong[_capacity];
             _shotIds = new ushort[_capacity];
@@ -154,9 +154,10 @@ namespace Game.Combat
             // 앞당기는 사이 몬스터를 지나치면 그때 맞은 것으로 본다.
             RefreshTargets();
             BoltState bolt = BoltState.Spawn(spawn.Origin, spawn.Direction, spawn.Params);
+            ShotPath path = PlanetGround.ShotFrom(spawn.Origin, spawn.Height);
             if (!FireRules.Advance(ref bolt, spawn.Params, _field, _targets, spawn.CatchUpTicks, out int hit))
             {
-                if (hit >= 0) ReportHit(hit, spawn.Shooter, spawn.ShotId, spawn.Damage, spawn.HeadTarget, spawn.HeadshotDamage, spawn.ColorIndex, bolt.Position, spawn.Height);
+                if (hit >= 0) ReportHit(hit, spawn.Shooter, spawn.ShotId, spawn.Damage, spawn.HeadTarget, spawn.HeadshotDamage, spawn.ColorIndex, bolt.Position, path);
                 return;
             }
             bolt.PreviousPosition = bolt.Position; // 원점에서 끌려오지 않게 보간 시작점도 맞춘다
@@ -164,7 +165,7 @@ namespace Game.Combat
             int i = _count++;
             _bolts[i] = bolt;
             _params[i] = spawn.Params;
-            _heights[i] = spawn.Height;
+            _paths[i] = path;
             _shooters[i] = spawn.Shooter;
             _shotIds[i] = spawn.ShotId;
             _damages[i] = spawn.Damage;
@@ -174,7 +175,7 @@ namespace Game.Combat
             _finishTicks[i] = -1;
             _views[i] = _pool.Get();
             _views[i].SetLook(spawn.Color, spawn.ColorIndex);
-            _views[i].Place(ToWorld(bolt.Position, spawn.Height));
+            _views[i].Place(PlanetGround.PointOn(path, bolt.Position));
             enabled = true;
         }
 
@@ -248,7 +249,7 @@ namespace Game.Combat
                         continue;
                     }
                     BoltSimulation.Step(ref _bolts[i], _params[i], _field, _targets, out int hit);
-                    if (hit >= 0) ReportHit(hit, _shooters[i], _shotIds[i], _damages[i], _headTargets[i], _headshotDamages[i], _colorIndices[i], _bolts[i].Position, _heights[i]);
+                    if (hit >= 0) ReportHit(hit, _shooters[i], _shotIds[i], _damages[i], _headTargets[i], _headshotDamages[i], _colorIndices[i], _bolts[i].Position, _paths[i]);
                 }
                 RemoveDead();
             }
@@ -258,7 +259,7 @@ namespace Game.Combat
             for (int i = 0; i < _count; i++)
             {
                 float2 p = math.lerp(_bolts[i].PreviousPosition, _bolts[i].Position, alpha);
-                _views[i].MoveTo(ToWorld(p, _heights[i]));
+                _views[i].MoveTo(PlanetGround.PointOn(_paths[i], p));
             }
 
             if (_count == 0) enabled = false;
@@ -274,7 +275,7 @@ namespace Game.Combat
                 int last = --_count;
                 _bolts[i] = _bolts[last];
                 _params[i] = _params[last];
-                _heights[i] = _heights[last];
+                _paths[i] = _paths[last];
                 _views[i] = _views[last];
                 _shooters[i] = _shooters[last];
                 _shotIds[i] = _shotIds[last];
@@ -310,11 +311,11 @@ namespace Game.Combat
         // 맞은 표적에 알린다. 그 피해로 죽었으면 이번 프레임 남은 틱에서 시체에 탄이 막히지 않게 뺀다.
         // 헤드샷: 머리를 노린 바로 그 몬스터를 맞혔을 때만 (호스트에서는 이 판정이 곧 서버 판정)
         private void ReportHit(int targetIndex, ulong shooter, ushort shotId, int damage, ulong headTarget, int headshotDamage,
-            int colorIndex, float2 position, float height)
+            int colorIndex, float2 position, in ShotPath path)
         {
             IBoltTarget target = _targetRefs[targetIndex];
             bool headshot = HeadshotRules.IsHeadshot(headTarget, target.BoltTargetId);
-            var boltHit = new BoltHit(shooter, shotId, headshot ? headshotDamage : damage, colorIndex, ToWorld(position, height), headshot);
+            var boltHit = new BoltHit(shooter, shotId, headshot ? headshotDamage : damage, colorIndex, PlanetGround.PointOn(path, position), headshot);
             target.HandleBoltHit(boltHit);
             BoltRequests.RaiseHit(boltHit);
             if (!target.IsBoltTargetActive) _targets.Disable(targetIndex);
@@ -326,8 +327,5 @@ namespace Game.Combat
             _count = 0;
             enabled = false;
         }
-
-        // 탄은 땅을 따라 같은 높이로 난다 (둥근 행성에서도 내리막 몬스터를 맞히는 것처럼 보이게)
-        private static Vector3 ToWorld(float2 xz, float height) => PlanetGround.PointAbove(xz, height);
     }
 }

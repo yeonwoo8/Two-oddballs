@@ -156,7 +156,7 @@ namespace Game.Combat
         {
             float2 originA = Muzzle(_approvedA, point);
             float2 originB = Muzzle(_approvedB, point);
-            FusionOrb orb = Instantiate(_orbPrefab, PlanetGround.PointAbove(point, _weapon.MuzzleHeight), Quaternion.identity);
+            FusionOrb orb = Instantiate(_orbPrefab, PlanetGround.PointAboveUndug(point, _weapon.MuzzleHeight), Quaternion.identity);
             orb.ServerInit(originA, originB, (point - originA) + (point - originB), NetworkManager.ServerTime.Time, fuserClientId);
             orb.NetworkObject.Spawn(destroyWithScene: true); // 활성 씬(행성)에 생겨 행성을 떠나면 함께 사라진다
         }

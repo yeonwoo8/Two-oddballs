@@ -184,7 +184,7 @@ namespace Game.Combat
             }
 
             if (state == FusionRingState.Filled && _ring.State != FusionRingState.Filled && _approvedSound != null) _approvedSound.Play();
-            _ring.Show(state, PlanetGround.PointAbove(at, _weapon.MuzzleHeight));
+            _ring.Show(state, PlanetGround.PointAboveUndug(at, _weapon.MuzzleHeight));
         }
 
         // 공명이 가득 차지 않으면 교차해도 융합이 안 되므로 빈 고리도 보이지 않는다
@@ -230,8 +230,9 @@ namespace Game.Combat
             Vector3 p = transform.position;
             float height = PlanetGround.HeightAbove(p) + _weapon.MuzzleHeight;
             float2 start = new float2(p.x, p.z) + direction * _weapon.MuzzleDistance;
+            ShotPath path = PlanetGround.ShotFrom(start, height); // 탄과 같은 높이 계산
             for (int i = 0; i < LinePoints; i++)
-                _linePoints[i] = PlanetGround.PointAbove(start + direction * (_weapon.Range * i / (LinePoints - 1)), height);
+                _linePoints[i] = PlanetGround.PointOn(path, start + direction * (_weapon.Range * i / (LinePoints - 1)));
             line.SetPositions(_linePoints);
         }
 

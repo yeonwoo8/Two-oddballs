@@ -180,10 +180,10 @@ namespace Game.Combat
             bool show = forming && t < 1f;
             if (tracer.gameObject.activeSelf != show) tracer.gameObject.SetActive(show);
             if (!show) return;
-            tracer.position = OverGround(math.lerp(from, point, t));
+            tracer.position = PlanetGround.PointOn(PlanetGround.ShotFrom(from, _weapon.MuzzleHeight), math.lerp(from, point, t));
         }
 
-        private Vector3 OverGround(float2 xz) => PlanetGround.PointAbove(xz, _weapon.MuzzleHeight);
+        private Vector3 OverGround(float2 xz) => PlanetGround.PointAboveUndug(xz, _weapon.MuzzleHeight);
 
         private float2 Here() => new float2(transform.position.x, transform.position.z);
     }
