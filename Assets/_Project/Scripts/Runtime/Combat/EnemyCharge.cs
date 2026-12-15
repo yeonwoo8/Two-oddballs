@@ -19,8 +19,6 @@ namespace Game.Combat
     [RequireComponent(typeof(Enemy))]
     public sealed class EnemyCharge : NetworkBehaviour
     {
-        private const float WallReachFactor = 1.5f; // 부푼 상자의 모서리까지는 반지름의 √2배
-
         [SerializeField] private EnemyChargeData _data;
 
         private Enemy _enemy;
@@ -132,17 +130,7 @@ namespace Game.Combat
                 vein.ServerTryComplete(VeinCompletion.Charge);
                 Finish(now, crashed: true);
             }
-            else if (travel >= _state.Path.Length)
-            {
-                if (_state.Path.EndsAtWall) BreakWall(to);
-                Finish(now, _state.Path.EndsAtWall);
-            }
-        }
-
-        // 박은 자리의 겉조각이 떨어진다 (모양만, 충돌은 그대로). 경로는 몸 반지름만큼 부푼 상자에서 끝나므로 벽까지는 그 거리 안
-        private void BreakWall(float2 at)
-        {
-            if (WallDamage.Current != null) WallDamage.Current.ServerHit(at, _enemy.Data.Radius * WallReachFactor);
+            else if (travel >= _state.Path.Length) Finish(now, _state.Path.EndsAtWall);
         }
 
         private void Finish(double now, bool crashed)

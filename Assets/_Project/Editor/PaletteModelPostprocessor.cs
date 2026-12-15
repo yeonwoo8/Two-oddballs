@@ -28,7 +28,7 @@ namespace Game.EditorTools
             importer.addCollider = assetPath.Contains("/Ship/");   // 우주선 내부: 벽·바닥 MeshCollider 자동 생성
             importer.importLights = false;
             importer.importNormals = ModelImporterNormals.Import; // 플랫 셰이딩 유지
-            importer.isReadable = assetPath.Contains("/Walls/");   // 부서지는 벽: 게임 중에 조각을 이어 붙이므로 정점을 읽어야 한다
+            importer.isReadable = false;
             importer.materialImportMode = ModelImporterMaterialImportMode.ImportStandard;
 
             var mat = AssetDatabase.LoadAssetAtPath<Material>(PaletteMaterialPath);
