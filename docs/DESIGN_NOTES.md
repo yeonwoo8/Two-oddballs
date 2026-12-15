@@ -377,6 +377,7 @@ Bootstrap (항상)        NetworkManager, 세션 메뉴, 카메라
 - 코드: `EnemyAttackRules.cs`, `EnemyAttack.cs`, `EnemyAttackView.cs`, `EnemyMover.cs`(+`WallSlide.cs`, `StuckRules.cs`), `EnemyData.cs`, `PlayerHealth.cs`, `PlayerHealthSettings.cs`, `PlayerAvatar.cs`, `PlayerShooter.cs`(`ServerResetHeat`), `ExitRequestRules.cs`, `ShipDoor.cs`, `PlayerHealthView.cs`
 
 ## 28. 드롭·줍기·인벤토리: 판정은 즉시, 연출은 각자
+> 인벤토리 10칸과 `InventoryBarView`는 2026-12-16에 38장의 방식으로 바뀌었다. 드롭·줍기는 그대로.
 - **문제**: 몬스터를 잡으면 보석 조각·골드가 떨어지고, E로 주워 플레이어별 인벤토리(10칸, 칸당 30)에 넣고, 죽으면 잃는다(기획서 "들고 튈까, 더 버틸까"). 추첨·줍기는 서버, 둘이 같은 뭉치를 동시에 눌러도 한 번만. 줍는 맛(캐릭터 쪽으로 쏙)도 있어야 한다.
 - **선택**:
   - **순수 규칙 3개**(EditMode 테스트): `Inventory`(같은 아이템 칸 먼저 → 빈 칸 → 가득 차면 들어간 만큼만 돌려줌, 비우기·꺼내기), `DropRoller`(항목마다 따로 추첨 → 골드 100% + 보석 30%면 30%는 둘 다. 확률이 그대로 기대값. 랜덤은 밖에서 넣어 같은 시드 = 같은 결과, 확률 굴림은 항상 한 번 해서 앞 항목이 뒤 결과를 흔들지 않게), `PileTierRules`(개수 → 뭉치 단계).
@@ -535,6 +536,17 @@ Bootstrap (항상)        NetworkManager, 세션 메뉴, 카메라
 - **한계**: 길찾기(NavMesh)는 다시 굽지 않는다(길은 XZ만 쓰므로 지금은 충분). Y2는 땅 바로 밑의 행성 모델이 드러나서 아직 안 파인다.
 - **해 보고 뺀 것**: 엘리트가 박으면 벽 겉조각이 떨어지는 기능도 만들었다가(`b03bd13`) 뺐다(`ddb669e`).
 - 코드: `CraterField.cs`(+`CraterRules`), `CraterSync.cs`, `GroundChunks.cs`, `CraterSettle.cs`, `CraterFx.cs`, `CraterSettings.cs`, `PlanetGround.cs`, `Scripts/Measure/CraterTrial.cs`
+
+## 38. 부착형 인벤토리 1단계: 종류별 개수 + 새 HUD
+- **문제**: 10칸 인벤토리를 "몸에 달고 다니는" 방식으로 바꾸기로 했다(2026-12-16). 칸이 없어지니 화면 아래 10칸 바도 필요 없고, 대신 "지금 돌아가면 게이지가 얼마나 차나"가 한눈에 보여야 한다.
+- **선택**:
+  - **규칙**: `Inventory`를 아이템 번호별 개수 배열로 바꿨다(상한 없음). 넣기·빼기·세기·비우기 이름은 그대로 둬 엔진·줍기·사망 코드는 고치지 않았다.
+  - **동기화**: `NetworkList<int>`(자리 = 아이템 번호). 바뀐 종류만 간다.
+  - **왼쪽 위** (`PlayerStatusView` + `PlayerHealthView`): 내 스킨 초상화·체력·아날로그 골드 숫자판. 숫자판은 0~9가 적힌 띠 텍스처를 자리마다 UV로 민다(`OdometerRules`) → 값이 굴러가는 동안 문자열을 만들지 않는다.
+  - **가운데 위** (`GemGaugeView`): 채움 = 엔진에 넣은 양(공용), 빗금 = 내가 들고 있는 양. 넘치게 들어도 막대는 100%에서 멈추고 숫자는 실제 개수(`GemGaugeRules`). 퍼센트는 내림이라 정말 다 찼을 때만 100%.
+- **대안**: 칸 구조를 남기고 칸당 상한만 없애기(빈 칸·순서 개념이 쓸모없이 남음), 골드를 TMP 글자로(바뀔 때마다 문자열, 구르는 느낌 없음), 동료가 든 보석까지 빗금에 더하기(내 위험이 얼마인지 흐려짐).
+- **근거·검증**: EditMode(`LootRulesTests` 인벤토리 5개로 교체, `HudRulesTests`). 호스트: 바닥의 골드 148·보석 24를 주워 숫자판 0148·빗금 +24, 엔진에 넣으면 24개 모두 채움으로, 83개를 들면 막대는 100%까지만, 죽으면 둘 다 0(숫자판이 거꾸로 구름).
+- 코드: `Inventory.cs`, `PlayerInventory.cs`, `OdometerRules.cs`, `GemGaugeRules.cs`, `PlayerStatusView.cs`, `GemGaugeView.cs`, 그림은 `Tools/ui/make_hud_sprites.py`
 
 ---
 *새 기능을 끝낼 때마다 해당 절을 추가하거나 갱신한다.*

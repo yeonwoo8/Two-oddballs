@@ -12,7 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 341e2d0aed593434cbeae9384cab05b6, type: 3}
   m_Name: LootSettings
   m_EditorClassIdentifier: Game.Runtime::Game.Combat.LootSettings
-  _slotCount: 10
   _pickupRadius: 1.5
   _serverTolerance: 0.5
   _lifetime: 60

@@ -2,14 +2,10 @@ using UnityEngine;
 
 namespace Game.Combat
 {
-    /// <summary>드롭·줍기·인벤토리 수치.</summary>
+    /// <summary>드롭·줍기 수치.</summary>
     [CreateAssetMenu(menuName = "Two Oddballs/Items/Loot Settings", fileName = "LootSettings")]
     public sealed class LootSettings : ScriptableObject
     {
-        [Header("인벤토리")]
-        [Tooltip("칸 수 (기획서: 10)")]
-        [SerializeField, Min(1)] private int _slotCount = 10;
-
         [Header("줍기 (E)")]
         [Tooltip("E 한 번에 이 반경(m, XZ) 안의 뭉치를 전부 줍는다")]
         [SerializeField, Min(0.1f)] private float _pickupRadius = 1.5f;
@@ -22,7 +18,6 @@ namespace Game.Combat
         [Tooltip("몬스터가 죽은 자리 주변에 흩뿌리는 반경 (m)")]
         [SerializeField, Min(0f)] private float _scatterRadius = 0.7f;
 
-        public int SlotCount => _slotCount;
         public float PickupRadius => _pickupRadius;
         public float ServerTolerance => _serverTolerance;
         public float Lifetime => _lifetime;

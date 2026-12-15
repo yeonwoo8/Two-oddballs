@@ -13,70 +13,55 @@ namespace Game.Tests.EditMode
         // ---- 인벤토리 ----
 
         [Test]
-        public void Inventory_SameItem_StacksInOneSlot()
-        {
-            var inv = new Inventory(10);
-            Assert.AreEqual(3, inv.TryAdd(Gold, 3, 30));
-            Assert.AreEqual(2, inv.TryAdd(Gold, 2, 30));
-            Assert.AreEqual(5, inv.Count(Gold));
-            Assert.AreEqual(5, inv.GetSlot(0).Count);
-            Assert.AreEqual(Inventory.EmptyItem, inv.GetSlot(1).ItemId);
-        }
-
-        [Test]
-        public void Inventory_OverStack_SpillsToNextSlot()
-        {
-            var inv = new Inventory(10);
-            inv.TryAdd(Gold, 28, 30);
-            Assert.AreEqual(5, inv.TryAdd(Gold, 5, 30));
-            Assert.AreEqual(30, inv.GetSlot(0).Count);
-            Assert.AreEqual(Gold, inv.GetSlot(1).ItemId);
-            Assert.AreEqual(3, inv.GetSlot(1).Count);
-        }
-
-        [Test]
-        public void Inventory_DifferentItems_UseSeparateSlots()
-        {
-            var inv = new Inventory(10);
-            inv.TryAdd(Gold, 3, 30);
-            inv.TryAdd(Gem, 1, 30);
-            Assert.AreEqual(Gem, inv.GetSlot(1).ItemId);
-            Assert.AreEqual(1, inv.Count(Gem));
-        }
-
-        [Test]
-        public void Inventory_Full_AddsOnlyWhatFits()
+        public void Inventory_SameItem_AddsUp()
         {
             var inv = new Inventory(2);
-            inv.TryAdd(Gem, 30, 30);
-            inv.TryAdd(Gold, 25, 30);
-            Assert.AreEqual(5, inv.TryAdd(Gold, 8, 30), "남은 5칸분만");
-            Assert.AreEqual(0, inv.TryAdd(Gold, 1, 30));
-            Assert.AreEqual(30, inv.Count(Gold));
+            Assert.AreEqual(3, inv.Add(Gold, 3));
+            Assert.AreEqual(2, inv.Add(Gold, 2));
+            Assert.AreEqual(5, inv.Count(Gold));
+            Assert.AreEqual(0, inv.Count(Gem), "다른 종류는 그대로");
+        }
+
+        [Test]
+        public void Inventory_HasNoLimit()
+        {
+            var inv = new Inventory(2);
+            for (int i = 0; i < 1000; i++) Assert.AreEqual(30, inv.Add(Gem, 30));
+            Assert.AreEqual(30000, inv.Count(Gem));
+        }
+
+        [Test]
+        public void Inventory_UnknownItemOrBadCount_IsIgnored()
+        {
+            var inv = new Inventory(2);
+            Assert.AreEqual(0, inv.Add(-1, 3));
+            Assert.AreEqual(0, inv.Add(2, 3));
+            Assert.AreEqual(0, inv.Add(Gold, 0));
+            Assert.AreEqual(0, inv.Add(Gold, -5));
+            Assert.AreEqual(0, inv.Count(2));
+            Assert.IsFalse(inv.TryRemove(2, 1));
         }
 
         [Test]
         public void Inventory_Clear_EmptiesAll()
         {
-            var inv = new Inventory(10);
-            inv.TryAdd(Gold, 12, 30);
-            inv.TryAdd(Gem, 2, 30);
+            var inv = new Inventory(2);
+            inv.Add(Gold, 12);
+            inv.Add(Gem, 2);
             inv.Clear();
             Assert.AreEqual(0, inv.Count(Gold));
             Assert.AreEqual(0, inv.Count(Gem));
-            Assert.AreEqual(Inventory.EmptyItem, inv.GetSlot(0).ItemId);
         }
 
         [Test]
         public void Inventory_Remove_AllOrNothing()
         {
-            var inv = new Inventory(10);
-            inv.TryAdd(Gold, 35, 30); // 30 + 5
+            var inv = new Inventory(2);
+            inv.Add(Gold, 35);
             Assert.IsFalse(inv.TryRemove(Gold, 36));
             Assert.AreEqual(35, inv.Count(Gold));
             Assert.IsTrue(inv.TryRemove(Gold, 10));
             Assert.AreEqual(25, inv.Count(Gold));
-            Assert.AreEqual(Inventory.EmptyItem, inv.GetSlot(1).ItemId, "뒤 칸부터 비운다");
         }
 
         // ---- 드롭 추첨 ----

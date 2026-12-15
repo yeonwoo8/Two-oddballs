@@ -45,6 +45,14 @@ namespace Game.Player
             return false;
         }
 
+        /// <summary>이 클라이언트가 조종하는 플레이어 (아직 없으면 null). HUD가 스폰 이벤트를 놓쳤을 때 쓴다.</summary>
+        public static PlayerAvatar FindLocal()
+        {
+            for (int i = 0; i < _all.Count; i++)
+                if (_all[i].IsOwner) return _all[i];
+            return null;
+        }
+
         private void Awake()
         {
             Location = GetComponent<PlayerLocation>();

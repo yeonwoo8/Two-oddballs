@@ -36,7 +36,6 @@ namespace Game.UI
         [SerializeField] private TMP_Text _respawnText;
 
         private PlayerHealth _health;
-        private PlayerLocation _location;
         private float _vignetteTimeLeft;
         private int _shownSeconds = -1;
 
@@ -60,7 +59,6 @@ namespace Game.UI
         {
             if (_health != null) _health.HealthChanged -= HandleHealthChanged;
             _health = avatar.Health;
-            _location = avatar.Location;
             _health.HealthChanged += HandleHealthChanged;
         }
 
@@ -80,7 +78,6 @@ namespace Game.UI
         {
             if (_health != null) _health.HealthChanged -= HandleHealthChanged;
             _health = null;
-            _location = null;
             _barRoot.SetActive(false);
             _deathRoot.SetActive(false);
             SetVignette(0f);
@@ -98,16 +95,12 @@ namespace Game.UI
             if (_health == null && !TryBindExisting()) return;
 
             bool dead = _health.IsDead;
-            bool showBar = !dead && _location.Place == PlayerPlace.OnPlanet;
-            if (_barRoot.activeSelf != showBar) _barRoot.SetActive(showBar);
+            if (!_barRoot.activeSelf) _barRoot.SetActive(true); // 초상화 옆에 늘 보인다 (우주선 안에서도)
             if (_deathRoot.activeSelf != dead) _deathRoot.SetActive(dead);
 
-            if (showBar)
-            {
-                float ratio = _health.Max > 0 ? Mathf.Clamp01((float)_health.Current / _health.Max) : 0f;
-                _fill.anchorMax = new Vector2(ratio, 1f);
-                _fillImage.color = ratio <= _lowRatio ? _lowColor : _healthyColor;
-            }
+            float ratio = HealthBarRules.Fill(_health.Current, _health.Max);
+            _fill.anchorMax = new Vector2(ratio, 1f);
+            _fillImage.color = ratio <= _lowRatio ? _lowColor : _healthyColor;
 
             if (dead) UpdateRespawnText();
             else _shownSeconds = -1;

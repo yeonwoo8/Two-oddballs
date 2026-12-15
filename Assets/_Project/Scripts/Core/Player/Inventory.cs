@@ -1,95 +1,45 @@
+using System;
+
 namespace Game.Player
 {
-    /// <summary>인벤토리 한 칸. 빈 칸은 <see cref="Inventory.EmptyItem"/>.</summary>
-    public struct InventorySlotData
-    {
-        public int ItemId;
-        public int Count;
-    }
-
     /// <summary>
-    /// 플레이어 인벤토리 규칙 (기획서 6장: 10칸, 칸당 최대 30개). 같은 아이템 칸을 먼저 채우고, 넘치면 빈 칸에.
-    /// 다 차면 들어간 만큼만 돌려준다 (나머지는 바닥에 남는다).
+    /// 플레이어가 들고 있는 것: 아이템 종류마다 개수 하나 (기획서 6장 "부착형 인벤토리", 칸도 상한도 없음).
+    /// 많이 들수록 죽을 때 많이 잃는 것이 위험 요소다.
     /// 실행: 서버 (<see cref="PlayerInventory"/>가 감싸 동기화). 순수 C#, 할당 없음.
     /// </summary>
     public sealed class Inventory
     {
-        public const int EmptyItem = -1;
+        private readonly int[] _counts;
 
-        private readonly InventorySlotData[] _slots;
+        /// <param name="itemKinds">아이템 종류 수 (아이템 번호 0 ~ itemKinds-1).</param>
+        public Inventory(int itemKinds) => _counts = new int[itemKinds];
 
-        public Inventory(int slotCount)
+        /// <summary>아이템 종류 수.</summary>
+        public int Kinds => _counts.Length;
+
+        /// <summary>넣는다. 반환: 실제로 들어간 개수 (없는 아이템이면 0).</summary>
+        public int Add(int itemId, int count)
         {
-            _slots = new InventorySlotData[slotCount];
-            Clear();
+            if (!IsKnown(itemId) || count <= 0) return 0;
+            _counts[itemId] += count;
+            return count;
         }
 
-        public int SlotCount => _slots.Length;
+        /// <summary>이 아이템 개수.</summary>
+        public int Count(int itemId) => IsKnown(itemId) ? _counts[itemId] : 0;
 
-        /// <summary>칸 내용 (읽기 전용 복사).</summary>
-        public InventorySlotData GetSlot(int index) => _slots[index];
-
-        /// <summary>넣는다. 반환: 실제로 들어간 개수 (0 ~ count).</summary>
-        public int TryAdd(int itemId, int count, int maxStack)
-        {
-            if (itemId == EmptyItem || count <= 0 || maxStack <= 0) return 0;
-            int left = count;
-
-            // 1) 같은 아이템 칸 채우기
-            for (int i = 0; i < _slots.Length && left > 0; i++)
-            {
-                if (_slots[i].ItemId != itemId) continue;
-                int space = maxStack - _slots[i].Count;
-                if (space <= 0) continue;
-                int put = space < left ? space : left;
-                _slots[i].Count += put;
-                left -= put;
-            }
-
-            // 2) 빈 칸에
-            for (int i = 0; i < _slots.Length && left > 0; i++)
-            {
-                if (_slots[i].ItemId != EmptyItem) continue;
-                int put = maxStack < left ? maxStack : left;
-                _slots[i].ItemId = itemId;
-                _slots[i].Count = put;
-                left -= put;
-            }
-
-            return count - left;
-        }
-
-        /// <summary>이 아이템 총 개수.</summary>
-        public int Count(int itemId)
-        {
-            int total = 0;
-            for (int i = 0; i < _slots.Length; i++)
-                if (_slots[i].ItemId == itemId) total += _slots[i].Count;
-            return total;
-        }
-
-        /// <summary>꺼낸다 (엔진·상점). 모자라면 아무것도 안 꺼내고 false. 뒤 칸부터 뺀다.</summary>
+        /// <summary>꺼낸다 (엔진·상점). 모자라면 아무것도 안 꺼내고 false.</summary>
         public bool TryRemove(int itemId, int count)
         {
             if (count <= 0) return true;
             if (Count(itemId) < count) return false;
-            int left = count;
-            for (int i = _slots.Length - 1; i >= 0 && left > 0; i--)
-            {
-                if (_slots[i].ItemId != itemId) continue;
-                int take = _slots[i].Count < left ? _slots[i].Count : left;
-                _slots[i].Count -= take;
-                left -= take;
-                if (_slots[i].Count == 0) _slots[i].ItemId = EmptyItem;
-            }
+            _counts[itemId] -= count;
             return true;
         }
 
         /// <summary>전부 비움 (사망).</summary>
-        public void Clear()
-        {
-            for (int i = 0; i < _slots.Length; i++)
-                _slots[i] = new InventorySlotData { ItemId = EmptyItem, Count = 0 };
-        }
+        public void Clear() => Array.Clear(_counts, 0, _counts.Length);
+
+        private bool IsKnown(int itemId) => itemId >= 0 && itemId < _counts.Length;
     }
 }

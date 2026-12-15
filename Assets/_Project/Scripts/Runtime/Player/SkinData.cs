@@ -17,7 +17,11 @@ namespace Game.Player
         [Tooltip("이 캐릭터가 쏜 에너지탄 머리 모양 (비우면 기본 구에 에너지 색)")]
         [SerializeField] private Mesh _boltMesh;
 
+        [Tooltip("HUD 초상화 (Tools/ui에서 만든다)")]
+        [SerializeField] private Sprite _portrait;
+
         public string DisplayName => _displayName;
+        public Sprite Portrait => _portrait;
         public GameObject VisualPrefab => _visualPrefab;
         public Color EnergyColor => _energyColor;
         public Mesh BoltMesh => _boltMesh;

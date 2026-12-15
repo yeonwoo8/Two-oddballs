@@ -17,12 +17,10 @@ namespace Game.Combat
     public sealed class ItemData : ScriptableObject
     {
         [SerializeField] private string _displayName = "Item";
-        [Tooltip("인벤토리 칸 아이콘. 없으면 색으로만 칠한다")]
+        [Tooltip("HUD 아이콘. 없으면 색으로만 칠한다")]
         [SerializeField] private Sprite _icon;
-        [Tooltip("아이콘이 없을 때 칸 색")]
+        [Tooltip("아이템 색 (보석 게이지 등)")]
         [SerializeField] private Color _color = Color.white;
-        [Tooltip("칸당 최대 개수 (기획서: 30)")]
-        [SerializeField, Min(1)] private int _maxStack = 30;
 
         [Header("바닥 뭉치")]
         [SerializeField] private Mesh _pileMesh;
@@ -42,7 +40,6 @@ namespace Game.Combat
         public string DisplayName => _displayName;
         public Sprite Icon => _icon;
         public Color Color => _color;
-        public int MaxStack => _maxStack;
         public Material PileMaterial => _pileMaterial;
         /// <summary>바닥 뭉치 기본 모양 (단계별 교체 전).</summary>
         public Mesh PileMesh => _pileMesh;
