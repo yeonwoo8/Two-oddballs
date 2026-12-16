@@ -4,49 +4,9 @@ using Unity.Mathematics;
 
 namespace Game.Tests.EditMode
 {
-    /// <summary>HUD 규칙: 아날로그 골드 숫자판, 행성 보석 게이지, 가방 홀로그램.</summary>
+    /// <summary>HUD 규칙: 행성 보석 게이지, 가방 홀로그램.</summary>
     public sealed class HudRulesTests
     {
-        [TestCase(148f, 0, 8f)]
-        [TestCase(148f, 1, 4f)]
-        [TestCase(148f, 2, 1f)]
-        [TestCase(148f, 3, 0f)]
-        [TestCase(148.5f, 0, 8.5f)]
-        [TestCase(148.5f, 1, 4f)] // 아랫자리가 9를 넘길 때까지 멈춰 있다
-        [TestCase(149.5f, 1, 4.5f)]
-        [TestCase(199.5f, 2, 1.5f)]
-        public void Odometer_WheelPosition(float shown, int digit, float expected)
-        {
-            Assert.AreEqual(expected, OdometerRules.Wheel(shown, digit), 1e-3f);
-        }
-
-        [Test]
-        public void Odometer_RollsToTargetExactly_BothWays()
-        {
-            foreach (int target in new[] { 148, 0, 9999 })
-            {
-                float shown = 60f;
-                int frames = 0;
-                while (shown != target && frames < 600)
-                {
-                    float next = OdometerRules.Step(shown, target, 6f, 6f, 1f / 60f);
-                    Assert.LessOrEqual(UnityEngine.Mathf.Abs(target - next), UnityEngine.Mathf.Abs(target - shown), "목표에서 멀어지지 않는다");
-                    shown = next;
-                    frames++;
-                }
-                Assert.AreEqual(target, shown);
-                Assert.Less(frames, 150, "2.5초 안에 도착");
-            }
-        }
-
-        [TestCase(12345, 4, 9999)]
-        [TestCase(148, 4, 148)]
-        [TestCase(-3, 4, 0)]
-        public void Odometer_ClampsToDigits(int value, int digits, int expected)
-        {
-            Assert.AreEqual(expected, OdometerRules.Clamp(value, digits));
-        }
-
         [Test]
         public void GemGauge_ShowsCarriedAfterFilled_AndStopsAtFull()
         {
