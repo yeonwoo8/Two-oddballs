@@ -13,9 +13,10 @@ MonoBehaviour:
   m_Name: Item_GemShard_Y2
   m_EditorClassIdentifier: Game.Runtime::Game.Combat.ItemData
   _displayName: Gem Shard (Y2)
-  _icon: {fileID: 0}
+  _icon: {fileID: 21300000, guid: 2e729deb2aba4d839c97ca0de9d1c870, type: 3}
   _color: {r: 0.35, g: 0.9, b: 1, a: 1}
   _carryLimit: 100
+  _healAmount: 0
   _pileMesh: {fileID: 7913664846117207706, guid: 26cddb1e636aa1a498d49a66dd6a3291, type: 3}
   _pileMaterial: {fileID: 2100000, guid: e6f094b19edb51b4b80b22db0d05e613, type: 2}
   _pileBaseScale: {x: 0.9, y: 0.9, z: 0.9}

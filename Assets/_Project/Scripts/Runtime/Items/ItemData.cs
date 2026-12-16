@@ -25,6 +25,9 @@ namespace Game.Combat
         [Tooltip("한 사람이 들 수 있는 최대 개수 (0 = 상한 없음). 넘치는 만큼은 바닥에 남는다")]
         [SerializeField, Min(0)] private int _carryLimit;
 
+        [Tooltip("하나 쓰면 회복하는 체력 (0 = 쓰는 아이템이 아님)")]
+        [SerializeField, Min(0)] private int _healAmount;
+
         [Header("바닥 뭉치")]
         [SerializeField] private Mesh _pileMesh;
         [SerializeField] private Material _pileMaterial;
@@ -44,6 +47,7 @@ namespace Game.Combat
         public Sprite Icon => _icon;
         public Color Color => _color;
         public int CarryLimit => _carryLimit;
+        public int HealAmount => _healAmount;
         public Material PileMaterial => _pileMaterial;
         /// <summary>바닥 뭉치 기본 모양 (단계별 교체 전).</summary>
         public Mesh PileMesh => _pileMesh;

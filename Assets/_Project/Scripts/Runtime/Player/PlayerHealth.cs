@@ -107,6 +107,15 @@ namespace Game.Player
             Debug.Log($"[PlayerHealth] client {OwnerClientId} 부활 (체력 {_current.Value})");
         }
 
+        /// <summary>회복한다 (캡슐). 반환: 실제로 오른 양 (가득 찼거나 죽었으면 0). 실행: 서버.</summary>
+        public int ServerHeal(int amount)
+        {
+            if (!IsServer || _serverHealth == null || _dead.Value) return 0;
+            int healed = _serverHealth.Heal(amount);
+            if (healed > 0) _current.Value = _serverHealth.Current;
+            return healed;
+        }
+
         /// <summary>체력을 가득 채운다 (우주선 귀환). 죽어 있으면 부활 대기가 맡으므로 무시. 실행: 서버.</summary>
         public void ServerRestoreFull()
         {

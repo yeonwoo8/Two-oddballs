@@ -37,6 +37,8 @@ namespace Game.UI
         [SerializeField] private RectTransform _carried;
         [SerializeField] private TMP_Text _goldText;
         [SerializeField] private ItemData _goldItem;
+        [Tooltip("나머지 아이템 칸. 가진 것만 앞에서부터 채운다")]
+        [SerializeField] private ItemSlotView[] _slots;
 
         [Header("입력")]
         [Tooltip("가방 버튼 (Player/Backpack, Tab)")]
@@ -60,6 +62,9 @@ namespace Game.UI
         private float _reveal;
         private int _side = -1;
         private int _goldId = -1;
+        private int[] _counts; // 지금 칸에 보이는 개수 (아이템 번호별)
+        private int[] _slotIds;
+        private int _slotGemId = -2;
         private int _shownGem = -1, _shownGold = -1, _shownLimit = -1, _shownNow = -1, _shownAfter = -1;
 
         private void Awake()
@@ -99,7 +104,11 @@ namespace Game.UI
             {
                 _avatar = PlayerAvatar.FindLocal();
                 if (_avatar == null) return false;
-                _goldId = _avatar.Inventory.Catalog.IdOf(_goldItem);
+                ItemCatalog catalog = _avatar.Inventory.Catalog;
+                _goldId = catalog.IdOf(_goldItem);
+                _counts = new int[catalog.Count];
+                _slotIds = new int[_slots.Length];
+                _slotGemId = -2; // 처음 한 번은 꼭 그린다
             }
             if (_camera == null)
             {
@@ -169,6 +178,8 @@ namespace Game.UI
 
             ShipEngine engine = ShipEngine.Current;
             if (engine == null || !engine.IsSpawned) return;
+            RefreshSlots(inventory, engine.CurrentGemId);
+
             int gauge = engine.CurrentGauge;
             int gems = inventory.CountSynced(engine.CurrentGemId);
             int limit = inventory.LimitOf(engine.CurrentGemId);
@@ -190,6 +201,28 @@ namespace Game.UI
             _shownAfter = after;
             if (after > now) _engineText.SetText("ENGINE {0}%  >  {1}%", now, after);
             else _engineText.SetText("ENGINE {0}%", now);
+        }
+
+        // 개수나 행성이 바뀐 때만 다시 채운다 (지난 행성 보석은 여기 칸에 보인다)
+        private void RefreshSlots(PlayerInventory inventory, int gemId)
+        {
+            bool changed = gemId != _slotGemId;
+            for (int i = 0; i < _counts.Length; i++)
+            {
+                int count = inventory.CountSynced(i);
+                if (count == _counts[i]) continue;
+                _counts[i] = count;
+                changed = true;
+            }
+            if (!changed) return;
+            _slotGemId = gemId;
+
+            HologramRules.FillSlots(_counts, _goldId, gemId, _slotIds);
+            for (int i = 0; i < _slots.Length; i++)
+            {
+                int id = _slotIds[i];
+                _slots[i].Show(inventory.Catalog.Get(id), id >= 0 ? _counts[id] : 0);
+            }
         }
     }
 }

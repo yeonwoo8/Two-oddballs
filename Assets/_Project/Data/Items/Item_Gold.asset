@@ -13,8 +13,10 @@ MonoBehaviour:
   m_Name: Item_Gold
   m_EditorClassIdentifier: Game.Runtime::Game.Combat.ItemData
   _displayName: Gold
-  _icon: {fileID: 0}
+  _icon: {fileID: 21300000, guid: 6bcb6a8f673a4e7ca887145a567d0362, type: 3}
   _color: {r: 1, g: 0.78, b: 0.2, a: 1}
+  _carryLimit: 0
+  _healAmount: 0
   _pileMesh: {fileID: 6781602578154086440, guid: a5a332b7da40b934d9cc9cc2959688dd, type: 3}
   _pileMaterial: {fileID: 2100000, guid: e6f094b19edb51b4b80b22db0d05e613, type: 2}
   _pileBaseScale: {x: 1, y: 1, z: 1}

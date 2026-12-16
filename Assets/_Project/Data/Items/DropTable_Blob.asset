@@ -21,3 +21,7 @@ MonoBehaviour:
     Chance: 0.3
     Min: 1
     Max: 1
+  - Item: {fileID: 11400000, guid: e5aac3c9a8e25bb40bfdf0ea1b9beb96, type: 2}
+    Chance: 0.1
+    Min: 1
+    Max: 1

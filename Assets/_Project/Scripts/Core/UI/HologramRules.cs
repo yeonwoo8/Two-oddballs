@@ -21,6 +21,19 @@ namespace Game.UI
     /// <summary>가방 홀로그램의 자리. 실행: 각자 로컬. 순수 C#.</summary>
     public static class HologramRules
     {
+        /// <summary>
+        /// 아이콘 칸 채우기: 가진 아이템 번호를 앞에서부터 넣고 남는 칸은 -1. 큰 줄로 보여 주는 둘(골드, 지금 행성 보석)은 뺀다.
+        /// 반환: 채운 칸 수.
+        /// </summary>
+        public static int FillSlots(int[] counts, int skipA, int skipB, int[] slots)
+        {
+            int used = 0;
+            for (int id = 0; id < counts.Length && used < slots.Length; id++)
+                if (counts[id] > 0 && id != skipA && id != skipB) slots[used++] = id;
+            for (int i = used; i < slots.Length; i++) slots[i] = -1;
+            return used;
+        }
+
         /// <summary>패널을 둘 쪽: 왼쪽(-1)이 기본, 왼쪽 화면 밖으로 나가면 오른쪽(+1).</summary>
         public static int Side(float sourceX, float gap, float panelWidth, float canvasHalfWidth, float margin) =>
             sourceX - gap - panelWidth < -canvasHalfWidth + margin ? 1 : -1;

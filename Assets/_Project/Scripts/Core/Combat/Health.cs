@@ -42,6 +42,16 @@ namespace Game.Combat
             return new DamageResult(applied, IsDead);
         }
 
+        /// <summary>회복한다. 반환: 실제로 오른 양 (가득 찼거나 죽었으면 0).</summary>
+        public int Heal(int amount)
+        {
+            if (amount <= 0 || IsDead) return 0;
+            int missing = Max - Current;
+            int healed = amount < missing ? amount : missing;
+            Current += healed;
+            return healed;
+        }
+
         /// <summary>최대 체력으로 되돌린다 (풀에서 다시 꺼낼 때).</summary>
         public void Reset() => Current = Max;
     }

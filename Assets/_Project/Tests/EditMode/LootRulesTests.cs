@@ -53,6 +53,20 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void Heal_StopsAtMax_AndDoesNothingWhenFullOrDead()
+        {
+            var health = new Health(100);
+            Assert.AreEqual(0, health.Heal(40), "가득 차 있으면 안 쓰인다");
+            health.ApplyDamage(70);
+            Assert.AreEqual(40, health.Heal(40));
+            Assert.AreEqual(30, health.Heal(40), "최대 체력까지만");
+            Assert.AreEqual(100, health.Current);
+            health.ApplyDamage(100);
+            Assert.AreEqual(0, health.Heal(40), "죽은 뒤에는 살아나지 않는다");
+            Assert.AreEqual(0, health.Current);
+        }
+
+        [Test]
         public void Bag_LidPop_OpensAndCloses()
         {
             Assert.AreEqual(0f, BagRules.LidPop(0f, 0.4f));

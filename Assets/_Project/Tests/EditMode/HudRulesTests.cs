@@ -77,6 +77,18 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void Hologram_FillSlots_OnlyHeldItems_FromTheFront()
+        {
+            var slots = new int[3];
+            // 0 골드, 1 지금 행성 보석, 2 지난 행성 보석(없음), 3 캡슐, 4 나중 아이템
+            Assert.AreEqual(2, HologramRules.FillSlots(new[] { 148, 24, 0, 2, 1 }, 0, 1, slots));
+            Assert.AreEqual(new[] { 3, 4, -1 }, slots);
+            Assert.AreEqual(3, HologramRules.FillSlots(new[] { 1, 1, 1, 1, 1 }, -1, -1, slots), "칸보다 많으면 칸만큼만");
+            Assert.AreEqual(0, HologramRules.FillSlots(new[] { 5, 5 }, 0, 1, slots));
+            Assert.AreEqual(new[] { -1, -1, -1 }, slots);
+        }
+
+        [Test]
         public void Hologram_PrefersLeft_FlipsAtEdge_StaysOnScreen()
         {
             Assert.AreEqual(-1, HologramRules.Side(0f, 110f, 440f, 960f, 24f));
