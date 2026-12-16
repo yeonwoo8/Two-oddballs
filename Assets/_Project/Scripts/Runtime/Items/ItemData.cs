@@ -22,6 +22,9 @@ namespace Game.Combat
         [Tooltip("아이템 색 (보석 게이지 등)")]
         [SerializeField] private Color _color = Color.white;
 
+        [Tooltip("한 사람이 들 수 있는 최대 개수 (0 = 상한 없음). 넘치는 만큼은 바닥에 남는다")]
+        [SerializeField, Min(0)] private int _carryLimit;
+
         [Header("바닥 뭉치")]
         [SerializeField] private Mesh _pileMesh;
         [SerializeField] private Material _pileMaterial;
@@ -40,6 +43,7 @@ namespace Game.Combat
         public string DisplayName => _displayName;
         public Sprite Icon => _icon;
         public Color Color => _color;
+        public int CarryLimit => _carryLimit;
         public Material PileMaterial => _pileMaterial;
         /// <summary>바닥 뭉치 기본 모양 (단계별 교체 전).</summary>
         public Mesh PileMesh => _pileMesh;

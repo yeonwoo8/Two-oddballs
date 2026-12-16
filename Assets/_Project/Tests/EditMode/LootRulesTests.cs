@@ -9,13 +9,16 @@ namespace Game.Tests.EditMode
     {
         private const int Gold = 0;
         private const int Gem = 1;
+        private const int GemLimit = 100;
+
+        private static Inventory NewInventory() => new Inventory(new[] { 0, GemLimit });
 
         // ---- 인벤토리 ----
 
         [Test]
         public void Inventory_SameItem_AddsUp()
         {
-            var inv = new Inventory(2);
+            Inventory inv = NewInventory();
             Assert.AreEqual(3, inv.Add(Gold, 3));
             Assert.AreEqual(2, inv.Add(Gold, 2));
             Assert.AreEqual(5, inv.Count(Gold));
@@ -23,17 +26,45 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
-        public void Inventory_HasNoLimit()
+        public void Inventory_StopsAtLimit_PerItem()
         {
-            var inv = new Inventory(2);
-            for (int i = 0; i < 1000; i++) Assert.AreEqual(30, inv.Add(Gem, 30));
-            Assert.AreEqual(30000, inv.Count(Gem));
+            Inventory inv = NewInventory();
+            Assert.AreEqual(90, inv.Add(Gem, 90));
+            Assert.AreEqual(10, inv.Add(Gem, 30), "들어갈 만큼만");
+            Assert.AreEqual(0, inv.Add(Gem, 1), "가득 참");
+            Assert.AreEqual(GemLimit, inv.Count(Gem));
+            Assert.AreEqual(5000, inv.Add(Gold, 5000), "골드는 상한이 없고 보석 자리와 무관");
+            Assert.IsTrue(inv.TryRemove(Gem, 40));
+            Assert.AreEqual(40, inv.Add(Gem, 99), "꺼낸 만큼 다시 들어간다");
+        }
+
+        [TestCase(0, 100, BagLevel.Low)]
+        [TestCase(49, 100, BagLevel.Low)]
+        [TestCase(50, 100, BagLevel.Half)]
+        [TestCase(79, 100, BagLevel.Half)]
+        [TestCase(80, 100, BagLevel.High)]
+        [TestCase(99, 100, BagLevel.High)]
+        [TestCase(100, 100, BagLevel.Full)]
+        [TestCase(199, 200, BagLevel.High)]
+        [TestCase(5000, 0, BagLevel.Low)]
+        public void Bag_Level(int count, int limit, BagLevel expected)
+        {
+            Assert.AreEqual(expected, BagRules.Level(count, limit, 50, 80));
+        }
+
+        [Test]
+        public void Bag_LidPop_OpensAndCloses()
+        {
+            Assert.AreEqual(0f, BagRules.LidPop(0f, 0.4f));
+            Assert.Greater(BagRules.LidPop(0.13f, 0.4f), 0.95f);
+            Assert.AreEqual(0f, BagRules.LidPop(0.4f, 0.4f));
+            Assert.AreEqual(0f, BagRules.LidPop(1f, 0.4f));
         }
 
         [Test]
         public void Inventory_UnknownItemOrBadCount_IsIgnored()
         {
-            var inv = new Inventory(2);
+            Inventory inv = NewInventory();
             Assert.AreEqual(0, inv.Add(-1, 3));
             Assert.AreEqual(0, inv.Add(2, 3));
             Assert.AreEqual(0, inv.Add(Gold, 0));
@@ -45,7 +76,7 @@ namespace Game.Tests.EditMode
         [Test]
         public void Inventory_Clear_EmptiesAll()
         {
-            var inv = new Inventory(2);
+            Inventory inv = NewInventory();
             inv.Add(Gold, 12);
             inv.Add(Gem, 2);
             inv.Clear();
@@ -56,7 +87,7 @@ namespace Game.Tests.EditMode
         [Test]
         public void Inventory_Remove_AllOrNothing()
         {
-            var inv = new Inventory(2);
+            Inventory inv = NewInventory();
             inv.Add(Gold, 35);
             Assert.IsFalse(inv.TryRemove(Gold, 36));
             Assert.AreEqual(35, inv.Count(Gold));

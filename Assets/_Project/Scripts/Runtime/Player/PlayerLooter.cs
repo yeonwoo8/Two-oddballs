@@ -7,7 +7,7 @@ namespace Game.Player
 {
     /// <summary>
     /// E(Player/Interact)로 줍기: 소유자는 "주울게"만 보내고, 서버가 반경 안의 뭉치를 전부 판정해 인벤토리에 넣는다.
-    /// 보석·골드는 상한이 없어 전부 들어간다. 같은 뭉치를 둘이 동시에 눌러도 서버가 순서대로 처리해 한 번만 준다.
+    /// 상한(<see cref="ItemData.CarryLimit"/>)을 넘는 만큼은 바닥에 남는다. 같은 뭉치를 둘이 동시에 눌러도 서버가 순서대로 처리해 한 번만 준다.
     /// 실행: 입력 소유자, 판정 서버.
     /// </summary>
     [RequireComponent(typeof(PlayerAvatar), typeof(PlayerInventory))]

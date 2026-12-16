@@ -66,27 +66,14 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
-        public void HoverGate_IgnoresBriefPass_AndLingersOnExit()
+        public void HoldGate_OpensOnlyWhileHeld()
         {
-            var gate = new HoverGate();
-            Assert.IsFalse(gate.Step(true, 0.1f, 0.12f, 0.25f));
-            Assert.IsFalse(gate.Step(false, 0.1f, 0.12f, 0.25f), "스치고 지나가면 안 열린다");
-            Assert.IsFalse(gate.Step(true, 0.1f, 0.12f, 0.25f), "기다린 시간은 다시 처음부터");
-            Assert.IsTrue(gate.Step(true, 0.1f, 0.12f, 0.25f));
-            Assert.IsTrue(gate.Step(false, 0.2f, 0.12f, 0.25f), "벗어나도 잠깐 남는다");
-            Assert.IsTrue(gate.Step(true, 0.1f, 0.12f, 0.25f));
-            Assert.IsTrue(gate.Step(false, 0.2f, 0.12f, 0.25f));
-            Assert.IsFalse(gate.Step(false, 0.1f, 0.12f, 0.25f));
-        }
-
-        [TestCase(100f, 150f, true)]  // 몸 가운데
-        [TestCase(139f, 150f, true)]
-        [TestCase(141f, 150f, false)] // 옆으로 벗어남
-        [TestCase(100f, 239f, true)]
-        [TestCase(100f, 241f, false)] // 머리 위
-        public void Hologram_IsOver_UsesBodyHeight(float x, float y, bool expected)
-        {
-            Assert.AreEqual(expected, HologramRules.IsOver(new float2(x, y), new float2(100f, 100f), new float2(100f, 200f), 0.4f));
+            var gate = new HoldGate();
+            Assert.IsFalse(gate.Step(true, 0.1f, 0.15f));
+            Assert.IsFalse(gate.Step(false, 0.1f, 0.15f), "톡 누르면 안 열린다");
+            Assert.IsFalse(gate.Step(true, 0.1f, 0.15f), "기다린 시간은 다시 처음부터");
+            Assert.IsTrue(gate.Step(true, 0.1f, 0.15f));
+            Assert.IsFalse(gate.Step(false, 0.01f, 0.15f), "떼면 바로 닫힌다");
         }
 
         [Test]

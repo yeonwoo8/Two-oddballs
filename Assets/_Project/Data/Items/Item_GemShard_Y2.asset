@@ -15,6 +15,7 @@ MonoBehaviour:
   _displayName: Gem Shard (Y2)
   _icon: {fileID: 0}
   _color: {r: 0.35, g: 0.9, b: 1, a: 1}
+  _carryLimit: 100
   _pileMesh: {fileID: 7913664846117207706, guid: 26cddb1e636aa1a498d49a66dd6a3291, type: 3}
   _pileMaterial: {fileID: 2100000, guid: e6f094b19edb51b4b80b22db0d05e613, type: 2}
   _pileBaseScale: {x: 0.9, y: 0.9, z: 0.9}

@@ -27,7 +27,9 @@ namespace Game.Player
         {
             _counts.OnListChanged += HandleListChanged;
             if (!IsServer) return;
-            _server = new Inventory(_catalog.Count);
+            var limits = new int[_catalog.Count];
+            for (int i = 0; i < limits.Length; i++) limits[i] = LimitOf(i);
+            _server = new Inventory(limits);
             _counts.Clear();
             for (int i = 0; i < _server.Kinds; i++) _counts.Add(0);
         }
@@ -56,6 +58,13 @@ namespace Game.Player
 
         /// <summary>이 아이템 개수 (동기화된 값, HUD·연출용). 실행: 모두.</summary>
         public int CountSynced(int itemId) => itemId >= 0 && itemId < _counts.Count ? _counts[itemId] : 0;
+
+        /// <summary>이 아이템을 몇 개까지 들 수 있나 (0 = 상한 없음). 실행: 모두.</summary>
+        public int LimitOf(int itemId)
+        {
+            ItemData item = _catalog.Get(itemId);
+            return item != null ? item.CarryLimit : 0;
+        }
 
         /// <summary>전부 비움 (사망). 실행: 서버.</summary>
         public void ServerClear()
