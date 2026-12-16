@@ -1,30 +1,26 @@
-using Game.Combat;
 using Game.Player;
 using Game.Ship;
 using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace Game.UI
 {
     /// <summary>
-    /// 가운데 위 행성 보석 게이지: 엔진에 넣은 만큼(채움) + 내가 들고 있는 만큼(빗금, "+24").
-    /// 빗금은 아직 확정이 아니다 → 죽으면 사라지고, 돌아가 넣으면 채움으로 바뀐다.
-    /// 게이지(<see cref="ShipEngine"/>)는 두 사람 공용, 빗금은 내 것만. 값이 바뀐 때만 글자를 만든다.
+    /// 가운데 위 행성 보석 게이지: 엔진에 넣은 만큼(채움) + 내가 들고 있는 만큼(분홍 칸, "+24").
+    /// 분홍 칸은 아직 확정이 아니다 → 죽으면 사라지고, 돌아가 넣으면 채움으로 바뀐다.
+    /// 게이지(<see cref="ShipEngine"/>)는 두 사람 공용, 분홍 칸은 내 것만. 값이 바뀐 때만 글자를 만든다.
     /// 실행: 각자 로컬.
     /// </summary>
     public sealed class GemGaugeView : MonoBehaviour
     {
         [SerializeField] private GameObject _root;
         [SerializeField] private TMP_Text _title;
-        [Tooltip("엔진에 넣은 만큼 (앵커로 길이를 바꾼다)")]
+        [Tooltip("엔진에 넣은 만큼 (앵커로 길이를 바꾼다). 칸 무늬는 Tiled")]
         [SerializeField] private RectTransform _fill;
-        [Tooltip("내가 들고 있는 만큼 (채움 끝에서 이어진다)")]
+        [Tooltip("넣은 것 + 들고 있는 것. 채움 뒤에 깔아 두 막대의 칸 무늬가 어긋나지 않는다")]
         [SerializeField] private RectTransform _carried;
         [SerializeField] private RectTransform _carriedLabel;
         [SerializeField] private TMP_Text _carriedText;
-        [Tooltip("지금 행성 보석 색으로 칠할 것들")]
-        [SerializeField] private Graphic[] _gemTinted;
         [Tooltip("막대가 바뀐 값을 좇는 빠르기 (1초에 남은 차이의 몇 배)")]
         [SerializeField, Min(0.1f)] private float _smoothing = 8f;
 
@@ -64,9 +60,6 @@ namespace Game.UI
             {
                 _shownPlanet = engine.PlanetIndex;
                 _snap = true; // 새 행성은 빈 막대에서
-                ItemData gem = engine.CurrentPlanet != null ? engine.CurrentPlanet.GemItem : null;
-                if (gem != null)
-                    foreach (Graphic g in _gemTinted) g.color = new Color(gem.Color.r, gem.Color.g, gem.Color.b, g.color.a);
             }
 
             int gauge = engine.CurrentGauge;
@@ -95,8 +88,13 @@ namespace Game.UI
             _fillNow = Mathf.Lerp(_fillNow, _fillTarget, t);
             _endNow = Mathf.Lerp(_endNow, _endTarget, t);
             _fill.anchorMax = new Vector2(_fillNow, 1f);
-            _carried.anchorMin = new Vector2(_fillNow, 0f);
-            _carried.anchorMax = new Vector2(Mathf.Max(_fillNow, _endNow), 1f);
+            float end = Mathf.Max(_fillNow, _endNow);
+            _carried.anchorMax = new Vector2(end, 1f);
+            // 글자는 들고 있는 구간 가운데, 단 막대 밖으로 나가지 않게
+            float half = _carriedLabel.rect.width * 0.5f / ((RectTransform)_carriedLabel.parent).rect.width;
+            float middle = Mathf.Clamp((_fillNow + end) * 0.5f, half, 1f - half);
+            _carriedLabel.anchorMin = new Vector2(middle, 0.5f);
+            _carriedLabel.anchorMax = new Vector2(middle, 0.5f);
         }
     }
 }

@@ -79,8 +79,8 @@ namespace Game.Player
             StartMiningRpc(vein.NetworkObject);
         }
 
-        // 소유자: 범위 안에서 가장 가까운, 아직 안 캔 광맥 (광맥은 몇 개뿐)
-        private Vein FindVeinInRange()
+        /// <summary>범위 안에서 가장 가까운, 아직 안 캔 광맥 (없으면 null. 광맥은 몇 개뿐). 실행: 소유자 (입력·HUD 안내).</summary>
+        public Vein FindVeinInRange()
         {
             Vein best = null;
             float bestSq = float.MaxValue;

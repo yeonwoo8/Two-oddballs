@@ -7,20 +7,23 @@ using UnityEngine.UI;
 namespace Game.UI
 {
     /// <summary>
-    /// 내 체력 막대 + 맞을 때 화면 가장자리 빨간 번쩍임·흔들림 + 죽었을 때 부활 카운트다운.
+    /// 초상화를 감싸는 내 체력 호(6칸) + 맞을 때 화면 가장자리 빨간 번쩍임·흔들림 + 죽었을 때 부활 카운트다운.
     /// 체력은 <see cref="PlayerHealth"/>가 동기화한 서버 값을 읽기만 한다 (맞는 순간 = 서버가 깎은 순간).
     /// 실행: 각자 로컬 (내 플레이어).
     /// </summary>
     public sealed class PlayerHealthView : MonoBehaviour
     {
         [SerializeField] private GameObject _barRoot;
-        [Tooltip("왼쪽 기준으로 늘어나는 채움 (앵커로 길이를 바꾼다)")]
-        [SerializeField] private RectTransform _fill;
-        [SerializeField] private Image _fillImage;
-        [SerializeField] private Color _healthyColor = new Color(0.55f, 1f, 0.7f, 0.95f);
-        [SerializeField] private Color _lowColor = new Color(1f, 0.35f, 0.35f, 1f);
-        [Tooltip("이 비율 아래면 낮은 체력 색")]
+        [Tooltip("체력 호 조각들. 모두 같은 크기로 겹쳐 두고 Filled / Radial 360 / Origin Left / 반시계로 같은 만큼 채운다")]
+        [SerializeField] private Image[] _arcSegments;
+        [Tooltip("그림에서 호가 시작·끝나는 자리 (왼쪽에서 반시계로 잰 한 바퀴의 비율)")]
+        [SerializeField, Range(0f, 1f)] private float _arcStart = 0.2f;
+        [SerializeField, Range(0f, 1f)] private float _arcEnd = 0.54f;
+        [Tooltip("이 비율 아래면 하트와 체력이 깜빡인다")]
         [SerializeField, Range(0f, 1f)] private float _lowRatio = 0.3f;
+        [SerializeField] private Image _heart;
+        [SerializeField] private Color _lowBlinkColor = new Color(1f, 1f, 1f, 0.35f);
+        [SerializeField, Min(0.1f)] private float _lowBlinkSpeed = 6f;
 
         [Header("맞을 때")]
         [Tooltip("화면 가장자리 빨간 테 (가운데가 투명한 이미지)")]
@@ -99,8 +102,15 @@ namespace Game.UI
             if (_deathRoot.activeSelf != dead) _deathRoot.SetActive(dead);
 
             float ratio = HealthBarRules.Fill(_health.Current, _health.Max);
-            _fill.anchorMax = new Vector2(ratio, 1f);
-            _fillImage.color = ratio <= _lowRatio ? _lowColor : _healthyColor;
+            float arc = Mathf.Lerp(_arcStart, _arcEnd, ratio);
+            bool low = ratio <= _lowRatio && !dead;
+            Color tint = low ? Color.Lerp(Color.white, _lowBlinkColor, 0.5f - 0.5f * Mathf.Cos(Time.time * _lowBlinkSpeed)) : Color.white;
+            for (int i = 0; i < _arcSegments.Length; i++)
+            {
+                _arcSegments[i].fillAmount = arc;
+                _arcSegments[i].color = tint;
+            }
+            _heart.color = tint;
 
             if (dead) UpdateRespawnText();
             else _shownSeconds = -1;

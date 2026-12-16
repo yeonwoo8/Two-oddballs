@@ -19,8 +19,6 @@ namespace Game.UI
         [Header("초상화")]
         [SerializeField] private Image _portrait;
         [SerializeField] private SkinCatalog _skins;
-        [Tooltip("내 스킨의 에너지 색으로 칠할 것들 (초상화·체력 틀)")]
-        [SerializeField] private Graphic[] _skinTinted;
 
         [Header("골드 숫자판")]
         [SerializeField] private ItemData _gold;
@@ -32,9 +30,6 @@ namespace Game.UI
         [SerializeField, Min(0.1f)] private float _rollCatchUp = 5f;
         [Tooltip("가장 느릴 때 초당 구르는 수")]
         [SerializeField, Min(0.1f)] private float _rollMinPerSecond = 5f;
-        [Tooltip("골드가 도는 톱니 (굴러가는 동안 같이 돈다)")]
-        [SerializeField] private RectTransform _gear;
-        [SerializeField] private float _gearDegreesPerGold = 24f;
 
         private PlayerInventory _inventory;
         private PlayerSkin _skin;
@@ -96,8 +91,6 @@ namespace Game.UI
             SkinData skin = _skins.Get(_skin.SkinIndex);
             _portrait.sprite = skin != null ? skin.Portrait : null;
             _portrait.enabled = _portrait.sprite != null;
-            if (skin != null)
-                foreach (Graphic g in _skinTinted) g.color = skin.EnergyColor;
         }
 
         private void Update()
@@ -110,9 +103,7 @@ namespace Game.UI
                 Bind(mine);
             }
             if (_shown == _target) return;
-            float before = _shown;
             _shown = OdometerRules.Step(_shown, _target, _rollCatchUp, _rollMinPerSecond, Time.deltaTime);
-            _gear.Rotate(0f, 0f, (before - _shown) * _gearDegreesPerGold);
             TurnWheels();
         }
 
