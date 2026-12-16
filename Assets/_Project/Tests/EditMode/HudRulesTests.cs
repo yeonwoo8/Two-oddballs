@@ -1,9 +1,10 @@
 using Game.UI;
 using NUnit.Framework;
+using Unity.Mathematics;
 
 namespace Game.Tests.EditMode
 {
-    /// <summary>HUD 규칙: 아날로그 골드 숫자판, 행성 보석 게이지.</summary>
+    /// <summary>HUD 규칙: 아날로그 골드 숫자판, 행성 보석 게이지, 가방 홀로그램.</summary>
     public sealed class HudRulesTests
     {
         [TestCase(148f, 0, 8f)]
@@ -62,6 +63,43 @@ namespace Game.Tests.EditMode
         public void GemGauge_Percent(int gauge, int required, int expected)
         {
             Assert.AreEqual(expected, GemGaugeRules.Percent(gauge, required));
+        }
+
+        [Test]
+        public void HoverGate_IgnoresBriefPass_AndLingersOnExit()
+        {
+            var gate = new HoverGate();
+            Assert.IsFalse(gate.Step(true, 0.1f, 0.12f, 0.25f));
+            Assert.IsFalse(gate.Step(false, 0.1f, 0.12f, 0.25f), "스치고 지나가면 안 열린다");
+            Assert.IsFalse(gate.Step(true, 0.1f, 0.12f, 0.25f), "기다린 시간은 다시 처음부터");
+            Assert.IsTrue(gate.Step(true, 0.1f, 0.12f, 0.25f));
+            Assert.IsTrue(gate.Step(false, 0.2f, 0.12f, 0.25f), "벗어나도 잠깐 남는다");
+            Assert.IsTrue(gate.Step(true, 0.1f, 0.12f, 0.25f));
+            Assert.IsTrue(gate.Step(false, 0.2f, 0.12f, 0.25f));
+            Assert.IsFalse(gate.Step(false, 0.1f, 0.12f, 0.25f));
+        }
+
+        [TestCase(100f, 150f, true)]  // 몸 가운데
+        [TestCase(139f, 150f, true)]
+        [TestCase(141f, 150f, false)] // 옆으로 벗어남
+        [TestCase(100f, 239f, true)]
+        [TestCase(100f, 241f, false)] // 머리 위
+        public void Hologram_IsOver_UsesBodyHeight(float x, float y, bool expected)
+        {
+            Assert.AreEqual(expected, HologramRules.IsOver(new float2(x, y), new float2(100f, 100f), new float2(100f, 200f), 0.4f));
+        }
+
+        [Test]
+        public void Hologram_PrefersLeft_FlipsAtEdge_StaysOnScreen()
+        {
+            Assert.AreEqual(-1, HologramRules.Side(0f, 110f, 440f, 960f, 24f));
+            Assert.AreEqual(1, HologramRules.Side(-500f, 110f, 440f, 960f, 24f));
+
+            var size = new float2(440f, 600f);
+            float2 middle = HologramRules.Center(float2.zero, -1, 110f, size, 540f, 24f);
+            Assert.AreEqual(-330f, middle.x, 1e-3f);
+            Assert.AreEqual(0f, middle.y, 1e-3f);
+            Assert.AreEqual(216f, HologramRules.Center(new float2(0f, 500f), -1, 110f, size, 540f, 24f).y, 1e-3f);
         }
     }
 }
