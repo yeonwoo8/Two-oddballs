@@ -17,6 +17,7 @@ MonoBehaviour:
   _color: {r: 0.4, g: 0.95, b: 0.5, a: 1}
   _carryLimit: 2
   _healAmount: 40
+  _dropAmount: 1
   _pileMesh: {fileID: -1405932994325332120, guid: 548494e478a52d443b9a86ea0f450df8, type: 3}
   _pileMaterial: {fileID: 2100000, guid: e6f094b19edb51b4b80b22db0d05e613, type: 2}
   _pileBaseScale: {x: 1.2, y: 1.2, z: 1.2}

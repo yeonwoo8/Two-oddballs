@@ -29,6 +29,7 @@ GameObject:
   - component: {fileID: 3115048611190354326}
   - component: {fileID: 8342869759978588567}
   - component: {fileID: 6898660778180165485}
+  - component: {fileID: 279743132817723544}
   m_Layer: 8
   m_Name: Player
   m_TagString: Untagged
@@ -450,6 +451,20 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   _healItem: {fileID: 11400000, guid: e5aac3c9a8e25bb40bfdf0ea1b9beb96, type: 2}
   _useAction: {fileID: 8512960531308797481, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+--- !u!114 &279743132817723544
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1342746575822400841}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7d888354b02f6de43b6a1d6f9c3f8965, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game.Runtime::Game.Player.PlayerDropper
+  ShowTopMostFoldoutHeaderGroup: 1
+  _settings: {fileID: 11400000, guid: bdc87e650e895114193ca483fd22b934, type: 2}
 --- !u!1 &4957361016220142774
 GameObject:
   m_ObjectHideFlags: 0

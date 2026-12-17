@@ -18,9 +18,17 @@ namespace Game.Combat
         [Tooltip("몬스터가 죽은 자리 주변에 흩뿌리는 반경 (m)")]
         [SerializeField, Min(0f)] private float _scatterRadius = 0.7f;
 
+        [Header("가방에서 떨어뜨리기")]
+        [Tooltip("캐릭터 앞 몇 m에 떨어지나 (줍기 반경보다 멀어야 바로 되줍지 않는다)")]
+        [SerializeField, Min(0f)] private float _dropDistance = 2f;
+        [Tooltip("이 거리 안에 같은 아이템 뭉치가 있으면 합친다 (m)")]
+        [SerializeField, Min(0f)] private float _mergeRadius = 1.2f;
+
         public float PickupRadius => _pickupRadius;
         public float ServerTolerance => _serverTolerance;
         public float Lifetime => _lifetime;
         public float ScatterRadius => _scatterRadius;
+        public float DropDistance => _dropDistance;
+        public float MergeRadius => _mergeRadius;
     }
 }

@@ -53,6 +53,31 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void Drop_OnlyAliveOnPlanet_AndNeverMoreThanHeld()
+        {
+            Assert.IsTrue(DropRules.CanDrop(PlayerPlace.OnPlanet, false));
+            Assert.IsFalse(DropRules.CanDrop(PlayerPlace.OnPlanet, true));
+            Assert.IsFalse(DropRules.CanDrop(PlayerPlace.InShip, false));
+            Assert.AreEqual(10, DropRules.Amount(24, 10));
+            Assert.AreEqual(4, DropRules.Amount(4, 10));
+            Assert.AreEqual(0, DropRules.Amount(0, 10));
+        }
+
+        [Test]
+        public void HoldRepeat_FiresOnPress_ThenRepeatsAfterDelay()
+        {
+            var repeat = new HoldRepeat();
+            Assert.IsTrue(repeat.Step(true, 0.02f, 0.35f, 0.1f), "누르는 순간");
+            Assert.IsFalse(repeat.Step(true, 0.3f, 0.35f, 0.1f));
+            Assert.IsTrue(repeat.Step(true, 0.1f, 0.35f, 0.1f));
+            Assert.IsFalse(repeat.Step(true, 0.05f, 0.35f, 0.1f));
+            Assert.IsTrue(repeat.Step(true, 5f, 0.35f, 0.1f), "오래 멈췄다 와도 한 번만");
+            Assert.IsFalse(repeat.Step(true, 0.01f, 0.35f, 0.1f));
+            Assert.IsFalse(repeat.Step(false, 0.1f, 0.35f, 0.1f));
+            Assert.IsTrue(repeat.Step(true, 0.01f, 0.35f, 0.1f), "다시 누르면 바로");
+        }
+
+        [Test]
         public void Heal_StopsAtMax_AndDoesNothingWhenFullOrDead()
         {
             var health = new Health(100);

@@ -13,7 +13,8 @@ namespace Game.UI
     /// 가방 홀로그램: Tab을 누르면 가방 렌즈가 켜지고, 누르고 있으면 패널이 펼쳐져 들고 있는 것을 보여 준다.
     /// 보석 막대 = 엔진에 넣은 만큼(밝은 칸, 공용) + 지금 돌아가면 더해질 만큼(분홍 칸, 내 것).
     /// 캔버스는 Screen Space - Camera: 벽에 가리지 않으면서 패널을 돌리면 원근이 생긴다.
-    /// 표시만 한다 (이동·조준·사격은 그대로). 값이 바뀐 때만 글자를 만든다.
+    /// 아이템을 클릭하면 바닥에 떨어뜨린다 (<see cref="PlayerDropper"/>). 패널 밖에서는 이동·조준·사격이 그대로다.
+    /// 값이 바뀐 때만 글자를 만든다.
     /// 실행: 각자 로컬 (내 플레이어).
     /// </summary>
     public sealed class BackpackHologramView : MonoBehaviour
@@ -39,6 +40,10 @@ namespace Game.UI
         [SerializeField] private ItemData _goldItem;
         [Tooltip("나머지 아이템 칸. 가진 것만 앞에서부터 채운다")]
         [SerializeField] private ItemSlotView[] _slots;
+        [SerializeField] private ItemDropButton _gemDrop;
+        [SerializeField] private ItemDropButton _goldDrop;
+        [Tooltip("행성에서만 떨어뜨릴 수 있다 → 우주선 안에서는 안내를 숨긴다")]
+        [SerializeField] private GameObject _dropHint;
 
         [Header("입력")]
         [Tooltip("가방 버튼 (Player/Backpack, Tab)")]
@@ -56,6 +61,7 @@ namespace Game.UI
         private RectTransform _canvasRect;
         private PlayerAvatar _avatar;
         private BackpackGearView _gear;
+        private PlayerDropper _dropper;
         private Camera _camera;
         private HoldGate _gate;
         private bool _lit, _wasOpen;
@@ -71,6 +77,25 @@ namespace Game.UI
         {
             _canvasRect = (RectTransform)_canvas.transform;
             _canvas.enabled = false;
+            Listen(_gemDrop);
+            Listen(_goldDrop);
+            foreach (ItemSlotView slot in _slots) Listen(slot.Drop);
+        }
+
+        private void Listen(ItemDropButton button)
+        {
+            button.Pressed += HandleDrop;
+            button.HeldChanged += HandleHeld;
+        }
+
+        private void HandleDrop(int itemId)
+        {
+            if (_dropper != null) _dropper.RequestDrop(itemId);
+        }
+
+        private void HandleHeld(bool held)
+        {
+            if (_dropper != null) _dropper.BlocksFire = held;
         }
 
         private void OnEnable() => _openAction.action.Enable();
@@ -93,6 +118,7 @@ namespace Game.UI
             bool visible = holding || _reveal > 0f; // 렌즈는 누르는 즉시, 패널은 조금 뒤
             SetLit(visible);
             if (!visible) return;
+            if (_group.blocksRaycasts != open) _group.blocksRaycasts = open; // 접히는 동안에는 클릭을 막지 않는다
 
             Place(chooseSide: opening && _reveal < 0.5f);
             Refresh();
@@ -106,6 +132,7 @@ namespace Game.UI
                 if (_avatar == null) return false;
                 ItemCatalog catalog = _avatar.Inventory.Catalog;
                 _goldId = catalog.IdOf(_goldItem);
+                _dropper = _avatar.GetComponent<PlayerDropper>();
                 _counts = new int[catalog.Count];
                 _slotIds = new int[_slots.Length];
                 _slotGemId = -2; // 처음 한 번은 꼭 그린다
@@ -168,12 +195,16 @@ namespace Game.UI
 
         private void Refresh()
         {
+            bool canDrop = _dropper.CanDrop;
+            if (_dropHint.activeSelf != canDrop) _dropHint.SetActive(canDrop);
+
             PlayerInventory inventory = _avatar.Inventory;
             int gold = inventory.CountSynced(_goldId);
             if (gold != _shownGold)
             {
                 _shownGold = gold;
                 _goldText.SetText("{0}", gold);
+                _goldDrop.ItemId = gold > 0 ? _goldId : -1;
             }
 
             ShipEngine engine = ShipEngine.Current;
@@ -216,12 +247,13 @@ namespace Game.UI
             }
             if (!changed) return;
             _slotGemId = gemId;
+            _gemDrop.ItemId = gemId >= 0 && _counts[gemId] > 0 ? gemId : -1;
 
             HologramRules.FillSlots(_counts, _goldId, gemId, _slotIds);
             for (int i = 0; i < _slots.Length; i++)
             {
                 int id = _slotIds[i];
-                _slots[i].Show(inventory.Catalog.Get(id), id >= 0 ? _counts[id] : 0);
+                _slots[i].Show(id, inventory.Catalog.Get(id), id >= 0 ? _counts[id] : 0);
             }
         }
     }

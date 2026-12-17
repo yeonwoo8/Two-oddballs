@@ -111,6 +111,14 @@ namespace Game.Combat
                 NetworkObject.Despawn(destroy: true); // 풀로 돌아간다
         }
 
+        /// <summary>같은 아이템을 더 얹는다 (가방에서 떨어뜨리기). 수명도 다시 센다. 실행: 서버.</summary>
+        public void ServerAdd(int count)
+        {
+            if (!IsServer || count <= 0) return;
+            _count.Value += count;
+            _serverExpiresAt = NetworkManager.ServerTime.Time + _settings.Lifetime;
+        }
+
         /// <summary>
         /// 주웠다: 모두에게 알리고(연출) 개수를 줄인다. 다 가져갔으면 디스폰. 실행: 서버.
         /// </summary>

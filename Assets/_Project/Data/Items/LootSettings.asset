@@ -16,3 +16,5 @@ MonoBehaviour:
   _serverTolerance: 0.5
   _lifetime: 60
   _scatterRadius: 0.7
+  _dropDistance: 2
+  _mergeRadius: 1.2

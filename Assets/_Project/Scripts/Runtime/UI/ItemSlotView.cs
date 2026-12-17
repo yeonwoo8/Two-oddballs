@@ -14,10 +14,15 @@ namespace Game.UI
         [Tooltip("바로 쓰는 아이템(회복)에만 보이는 키")]
         [SerializeField] private GameObject _useKey;
         [SerializeField, Range(0f, 1f)] private float _emptyAlpha = 0.35f;
+        [SerializeField] private ItemDropButton _drop;
+
+        /// <summary>클릭해서 떨어뜨리기.</summary>
+        public ItemDropButton Drop => _drop;
 
         /// <summary>내용을 바꾼다 (item이 null이면 빈 칸).</summary>
-        public void Show(ItemData item, int count)
+        public void Show(int itemId, ItemData item, int count)
         {
+            _drop.ItemId = item != null ? itemId : -1;
             bool filled = item != null;
             _group.alpha = filled ? 1f : _emptyAlpha;
             _icon.enabled = filled;
