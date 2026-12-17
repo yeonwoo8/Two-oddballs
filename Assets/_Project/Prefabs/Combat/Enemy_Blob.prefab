@@ -206,6 +206,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Runtime::Game.Combat.EnemyAnimationDriver
   _animator: {fileID: 8147711994164877447}
   _attackHitTime: 0.32
+  _flinchOnHit: 1
   _teleportSpeed: 30
   _smoothTime: 0.08
 --- !u!114 &6753714028828553541
@@ -230,7 +231,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2907942025358477977}
   - component: {fileID: 7148289541547472203}
-  m_Layer: 0
+  m_Layer: 13
   m_Name: Body
   m_TagString: Untagged
   m_Icon: {fileID: 0}

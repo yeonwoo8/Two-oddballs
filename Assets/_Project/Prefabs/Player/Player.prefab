@@ -30,6 +30,7 @@ GameObject:
   - component: {fileID: 8342869759978588567}
   - component: {fileID: 6898660778180165485}
   - component: {fileID: 279743132817723544}
+  - component: {fileID: 3895652828289410292}
   m_Layer: 8
   m_Name: Player
   m_TagString: Untagged
@@ -465,6 +466,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Runtime::Game.Player.PlayerDropper
   ShowTopMostFoldoutHeaderGroup: 1
   _settings: {fileID: 11400000, guid: bdc87e650e895114193ca483fd22b934, type: 2}
+--- !u!114 &3895652828289410292
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1342746575822400841}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5f7e7b43ed34ac246ad27e6dcec13a18, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game.Runtime::Game.Player.PlayerRoller
+  ShowTopMostFoldoutHeaderGroup: 1
+  _settings: {fileID: 11400000, guid: 6e7224e7d2ab2a543874f4c83d5d86b6, type: 2}
+  _rollAction: {fileID: 6337250642381312382, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+  _moveAction: {fileID: -1246895598473198080, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+  _debugTintInvulnerable: 0
+  _debugInvulnerableColor: {r: 1.8, g: 1.8, b: 2.4, a: 1}
 --- !u!1 &4957361016220142774
 GameObject:
   m_ObjectHideFlags: 0

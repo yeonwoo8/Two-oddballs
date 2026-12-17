@@ -29,7 +29,9 @@ namespace Game.Player
         private PlayerLocation _location;
         private PlayerShooter _shooter;
         private PlayerInventory _inventory;
+        private PlayerRoller _roller;
         private Health _serverHealth;
+        private int _serverDodged;
 
         /// <summary>체력이 바뀜 (이전, 현재). 실행: 모두, 로컬.</summary>
         public event Action<int, int> HealthChanged;
@@ -49,6 +51,7 @@ namespace Game.Player
             _location = GetComponent<PlayerLocation>();
             _shooter = GetComponent<PlayerShooter>();
             _inventory = GetComponent<PlayerInventory>();
+            _roller = GetComponent<PlayerRoller>();
             enabled = false; // 서버에서 부활 대기 중에만 Update
         }
 
@@ -68,11 +71,17 @@ namespace Game.Player
             enabled = false;
         }
 
-        /// <summary>서버 전용. 행성 위에 살아 있을 때만 깎인다.</summary>
+        /// <summary>서버 전용. 행성 위에 살아 있을 때만 깎인다. 구르기 무적 중이면 무시.</summary>
         public void ServerApplyDamage(in DamageInfo info)
         {
             if (!IsServer || _serverHealth == null || _dead.Value) return;
             if (_location.Place != PlayerPlace.OnPlanet) return;
+            if (_roller != null && _roller.ServerIsInvulnerable(NetworkManager.ServerTime.Time))
+            {
+                _serverDodged++;
+                Debug.Log($"[PlayerHealth] client {OwnerClientId} 구르기 무적으로 피함: 피해 {info.Amount} 무시 (누적 {_serverDodged})");
+                return;
+            }
 
             DamageResult result = _serverHealth.ApplyDamage(info.Amount);
             if (result.Applied == 0) return;

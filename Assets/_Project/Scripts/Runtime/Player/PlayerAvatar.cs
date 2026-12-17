@@ -37,6 +37,9 @@ namespace Game.Player
         /// <summary>들고 있는 인벤토리.</summary>
         public PlayerInventory Inventory { get; private set; }
 
+        /// <summary>구르기 (무적·쿨타임).</summary>
+        public PlayerRoller Roller { get; private set; }
+
         /// <summary>행성 위에 플레이어가 한 명이라도 있나 (매 프레임 불려도 할당 없음).</summary>
         public static bool AnyOnPlanet()
         {
@@ -59,6 +62,7 @@ namespace Game.Player
             Movement = GetComponent<PlayerMovement>();
             Health = GetComponent<PlayerHealth>();
             Inventory = GetComponent<PlayerInventory>();
+            Roller = GetComponent<PlayerRoller>();
         }
 
         public override void OnNetworkSpawn()

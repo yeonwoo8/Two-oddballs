@@ -24,6 +24,7 @@ namespace Game.Player
         private bool _localMining;      // 소유자: 지금 캐는 중으로 보나 (요청을 보낸 순간부터)
         private Vein _localVein;
         private Vein _serverVein;        // 서버: 이 플레이어가 캐는 광맥
+        private PlayerRoller _roller;
 
         public PlayerAvatar Avatar { get; private set; }
 
@@ -39,6 +40,7 @@ namespace Game.Player
         private void Awake()
         {
             Avatar = GetComponent<PlayerAvatar>();
+            _roller = GetComponent<PlayerRoller>();
             enabled = false;
         }
 
@@ -61,16 +63,17 @@ namespace Game.Player
         {
             bool holding = _mineAction.action.IsPressed();
             bool moving = _moveAction.action.ReadValue<Vector2>().sqrMagnitude > MoveCancelThreshold * MoveCancelThreshold;
+            bool rolling = _roller != null && _roller.IsRolling; // 채굴 중 Space: 손을 놓고 구른다
 
             if (_localMining)
             {
                 bool lost = _localVein == null || !_localVein.IsSpawned || _localVein.IsCompleted;
-                if (!holding || moving || lost) StopLocal();
+                if (!holding || moving || rolling || lost) StopLocal();
                 return;
             }
 
             // 새로 누른 순간에만 시작 (누른 채 다가가도 시작하지 않게: E는 줍기와 같이 쓴다)
-            if (!_mineAction.action.WasPressedThisFrame() || moving) return;
+            if (!_mineAction.action.WasPressedThisFrame() || moving || rolling) return;
             if (Avatar.Location.Place != PlayerPlace.OnPlanet || Avatar.Health.IsDead) return;
             Vein vein = FindVeinInRange();
             if (vein == null) return;

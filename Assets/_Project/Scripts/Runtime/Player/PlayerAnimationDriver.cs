@@ -16,6 +16,9 @@ namespace Game.Player
     {
         private static readonly int SpeedHash = Animator.StringToHash("Speed");
         private static readonly int ShootHash = Animator.StringToHash("Shoot");
+        private static readonly int RollHash = Animator.StringToHash("Roll");
+        private static readonly int RollSpeedHash = Animator.StringToHash("RollSpeed");
+        private const string RollClipSuffix = "|Roll";
 
         [Tooltip("이보다 빠른 한 프레임 이동은 순간이동으로 보고 무시한다 (m/s).")]
         [SerializeField, Min(0f)] private float _teleportSpeed = 30f;
@@ -23,17 +26,21 @@ namespace Game.Player
         [SerializeField, Min(0f)] private float _smoothTime = 0.08f;
 
         private PlayerSkin _skin;
+        private PlayerRoller _roller;
         private NetworkObject _networkObject;
         private Animator _animator;
         private Vector3 _lastPosition;
         private float _speed;
         private float _speedVelocity;
+        private float _rollEndTime = float.NegativeInfinity;
 
         private void Awake()
         {
             _skin = GetComponent<PlayerSkin>();
             _networkObject = GetComponent<NetworkObject>();
+            _roller = GetComponent<PlayerRoller>();
             _skin.VisualChanged += HandleVisualChanged;
+            if (_roller != null) _roller.RollStarted += HandleRollStarted;
             BoltRequests.SpawnRequested += HandleBoltSpawned;
             enabled = false; // 외형(Animator)이 생기면 켠다
         }
@@ -42,6 +49,29 @@ namespace Game.Player
         {
             if (_skin != null) _skin.VisualChanged -= HandleVisualChanged;
             BoltRequests.SpawnRequested -= HandleBoltSpawned;
+            if (_roller != null) _roller.RollStarted -= HandleRollStarted;
+        }
+
+        // 구르기 시작 (소유자는 누른 순간, 남은 서버 알림) → 앞구르기
+        private void HandleRollStarted()
+        {
+            if (_animator == null) return;
+            _animator.ResetTrigger(ShootHash);
+            _animator.SetTrigger(RollHash);
+            // 구르는 동안은 위치 변화(초당 ~11m)를 Speed로 쓰지 않는다: 남아 있던 값이 끝난 뒤 Idle→Run을 잠깐 틀어 버린다
+            _rollEndTime = Time.time + _roller.Duration;
+        }
+
+        // 클립 길이를 구르는 시간에 맞춘다 (외형이 바뀔 때만, 클립은 몇 개뿐)
+        private void ApplyRollSpeed()
+        {
+            if (_animator == null || _roller == null || _animator.runtimeAnimatorController == null) return;
+            foreach (AnimationClip clip in _animator.runtimeAnimatorController.animationClips)
+            {
+                if (clip == null || !clip.name.EndsWith(RollClipSuffix, System.StringComparison.Ordinal)) continue;
+                _animator.SetFloat(RollSpeedHash, clip.length / Mathf.Max(0.05f, _roller.Duration));
+                return;
+            }
         }
 
         // 내 화면에 이 플레이어의 탄이 생김 (소유자 예측·원격 발사 모두) → 쏘는 동작
@@ -58,6 +88,7 @@ namespace Game.Player
             _lastPosition = transform.position;
             _speed = 0f;
             _speedVelocity = 0f;
+            ApplyRollSpeed();
             enabled = _animator != null;
         }
 
@@ -70,6 +101,14 @@ namespace Game.Player
             Vector3 delta = position - _lastPosition;
             _lastPosition = position;
             delta.y = 0f;
+
+            if (Time.time < _rollEndTime)
+            {
+                _speed = 0f;
+                _speedVelocity = 0f;
+                _animator.SetFloat(SpeedHash, 0f);
+                return;
+            }
 
             float rawSpeed = delta.magnitude / dt;
             if (rawSpeed > _teleportSpeed) rawSpeed = 0f;

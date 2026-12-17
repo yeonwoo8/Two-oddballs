@@ -22,6 +22,7 @@ namespace Game.Player
         private NetworkTransform _networkTransform;
         private PlayerLocation _location;
         private PlayerAim _aim;
+        private PlayerRoller _roller;
         private IMoveSpeedModifier[] _speedModifiers;
         private Transform _cameraTransform;
         private float _verticalVelocity;
@@ -36,6 +37,7 @@ namespace Game.Player
             _networkTransform = GetComponent<NetworkTransform>();
             _location = GetComponent<PlayerLocation>();
             _aim = GetComponent<PlayerAim>();
+            _roller = GetComponent<PlayerRoller>();
             _speedModifiers = GetComponents<IMoveSpeedModifier>();
             enabled = false; // 소유자 확인 전까지는 움직이지 않는다
         }
@@ -97,6 +99,11 @@ namespace Game.Player
 
             float3 horizontal = QuarterViewMovement.HorizontalVelocity(input, cameraYaw, _settings.MoveSpeed * SpeedMultiplier());
 
+            // 구르는 중: 이동 입력·속도 배율(조준·채굴) 대신 구르기 이동량 (PlayerRoller가 시간으로 계산, 프레임 속도와 무관)
+            float2 rollStep = float2.zero;
+            bool rolling = _roller != null && _roller.TryTakeRollStep(out rollStep);
+            if (rolling) horizontal = dt > 0f ? new float3(rollStep.x, 0f, rollStep.y) / dt : float3.zero;
+
             _verticalVelocity = _controller.isGrounded
                 ? QuarterViewMovement.GroundedVerticalVelocity(_settings.GroundedStickVelocity, math.length(horizontal), _controller.slopeLimit)
                 : _verticalVelocity + _settings.Gravity * dt;
@@ -104,7 +111,16 @@ namespace Game.Player
             var velocity = new Vector3(horizontal.x, _verticalVelocity, horizontal.z);
             _controller.Move(velocity * dt);
 
-            UpdateFacing(horizontal, dt);
+            if (rolling) FaceInstantly(_roller.Direction);
+            else UpdateFacing(horizontal, dt);
+        }
+
+        // 구르는 중: 커서가 아니라 구르는 방향을 바로 본다 (클립은 앞구르기 하나)
+        private void FaceInstantly(float2 direction)
+        {
+            if (math.lengthsq(direction) < 1e-6f) return;
+            _yaw = QuarterViewMovement.YawOf(new float3(direction.x, 0f, direction.y));
+            transform.rotation = Quaternion.Euler(0f, _yaw, 0f);
         }
 
         // 조준 중 느려짐 등 (나중에 Y2 저속·늪도 여기로). 할당 없이 곱한다.

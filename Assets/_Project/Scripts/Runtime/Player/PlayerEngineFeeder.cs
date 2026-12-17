@@ -15,7 +15,7 @@ namespace Game.Player
     /// 실행: 입력·줌·이동/사격 막기 소유자, 판정 서버.
     /// </summary>
     [RequireComponent(typeof(PlayerAvatar))]
-    public sealed class PlayerEngineFeeder : NetworkBehaviour, IMoveSpeedModifier, IFireBlocker
+    public sealed class PlayerEngineFeeder : NetworkBehaviour, IMoveSpeedModifier, IFireBlocker, IRollBlocker
     {
         private const float MoveCancelThreshold = 0.2f;
 
@@ -53,6 +53,7 @@ namespace Game.Player
 
         public float SpeedMultiplier => _focused ? 0f : 1f;
         public bool BlocksFire => _focused;
+        public bool BlocksRoll => _focused; // 엔진 앞 줌 중에는 Space로 구르지 않는다
 
         private void Awake()
         {

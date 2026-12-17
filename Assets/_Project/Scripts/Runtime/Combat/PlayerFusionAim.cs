@@ -33,6 +33,7 @@ namespace Game.Combat
         [SerializeField] private AudioSource _approvedSound;
 
         private PlayerLocation _location;
+        private PlayerRoller _roller;
         private PlayerAim _aim;
         private PlayerSkin _skin;
         private Color _lineColor = Color.clear;
@@ -72,6 +73,7 @@ namespace Game.Combat
         private void Awake()
         {
             _location = GetComponent<PlayerLocation>();
+            _roller = GetComponent<PlayerRoller>();
             _skin = GetComponent<PlayerSkin>();
             _aim = GetComponent<PlayerAim>();
             _line.useWorldSpace = true;
@@ -133,7 +135,7 @@ namespace Game.Combat
             }
             else
             {
-                aiming = _aimAction.action.IsPressed() && onPlanet;
+                aiming = _aimAction.action.IsPressed() && onPlanet && !(_roller != null && _roller.IsRolling); // 구르는 동안 조준 불가
                 if (_aim.TryGetDirection(out float2 direction)) AimDirection = direction;
             }
             IsAiming = aiming;
