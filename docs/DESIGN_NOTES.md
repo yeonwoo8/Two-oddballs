@@ -657,7 +657,14 @@ Bootstrap (항상)        NetworkManager, 세션 메뉴, 카메라
   - 참고 이미지처럼 땅은 거의 평평하게: 언덕 ±1.5 → **±0.6m**(폭 20m). 대신 격자점마다 **잔 울퉁불퉁함 ±0.2m**(`Bump`, 격자보다 촘촘한 노이즈를 격자점에서만 읽음)을 더해 이웃 면의 명암이 달라지게 했다. 평지·가장자리에는 안 들어간다. 최대 경사 Y1 21.7°, Y2 24.9°.
   - 대가: 반경 3m 구덩이는 삼각형 몇 개짜리 각진 구멍이 된다. 땅 꼭짓점은 약 33,000 → 4,536개로 줄었다.
   - 검증: 저폴리 테스트(격자점 = 매끈한 높이, 삼각형 안 평면·법선 하나, 이음매 없음, 최대 경사 시드 3개, 커서, 평지에 울퉁불퉁함 없음, 구덩이도 격자점에서), EditMode 462개 통과. 격자 1/1.5/2m와 최종(3m, ±0.6m) 화면을 플레이 중 찍어 비교.
-- 코드: `TerrainShape.cs`, `PlanetSurface.cs`, `TerrainSettings.cs`, `PlanetGround.cs`, `GroundChunks.cs`(면별 꼭짓점), `CraterField.cs`(TryPlan), `PlanetGroundTools.cs`(격자 굽기), 에셋 `Data/Planets/Y1_Terrain`·`Y2_Terrain`
+- **격자 티 없애기·색·조명 (2026-12-18)**: 균일 격자는 대각선 줄무늬로 보였다.
+  - `LowPolyGrid`(순수 C#) 한 곳이 삼각형 배치를 정한다: 격자점을 시드로 XZ ±22% 흔들고(테두리 근처는 그대로, 밖은 원 위로), 칸마다 해시로 "/"·"\" 대각선을 고른다. 땅 공식은 점이 든 삼각형을 자기 칸 + 주변 8칸에서 찾아 무게중심으로 높이를 섞고, 땅 조각·굽기 도구도 같은 규칙이라 **흔들어도 공식 = 메시**(공식과 화면이 미세하게 어긋나도 된다는 안 대신).
+  - 흔들림 상한 0.24: 0.25 이상이면 한 점이 맞은편 대각선을 넘어 삼각형이 뒤집힌다(꼭짓점 합 2j < 1 − 2j). 참고안의 25~35%는 구멍·겹침이 생겨 쓰지 않았다. 테스트 `Grid_NoTriangleFlips`·`Grid_CoversWholeGround_WithoutGaps`가 지킨다.
+  - 색: 삼각형 중심에서 넓은 노이즈를 한 번 읽어(`GroundTone`) 연살구·코랄·로즈 세 톤 중 하나를 꼭짓점 색으로 → 색이 삼각형 경계에서 딱 떨어진다. 색·패치 크기는 `TerrainSettings`(Y2는 민트 세 톤).
+  - 셰이더 `TwoOddballs/LowPolyGround`(HLSL): 꼭짓점 색 × 기본색, 완전 무광(반사 없음), 해를 등진 면·그림자 속은 검게 어두워지는 대신 라벤더(`#7E6C9E`)로 섞는다(`lerp(그림자색, 빛색, N·L × 그림자)`) + 약한 환경광. Shader Graph 대신 손으로 쓴 이유: 코드로 만들고 검토할 수 있고 패스(그림자·깊이)를 직접 고를 수 있다.
+  - 조명(Y1·Y2): 해 #FFF0DE, X 40°(낮게 비춰 완만한 면끼리 밝기 차이), 환경광 3색 연보라·분홍·더스티 플럼.
+  - 검증: EditMode 466개(격자 덮임·흔들림 한계·뒤집힘 없음·대각선 섞임·삼각형 평면·구덩이), 씬 메시 = 공식, 최대 경사 Y1 21.8°·Y2 20.8°, 셰이더 컴파일 메시지 0, 플레이 화면 확인. 남은 것(사람): 색 패치 크기·면별 흔들림 정도 손맛, 캐릭터·바위가 새 조명에서 괜찮은지.
+- 코드: `TerrainShape.cs`, `LowPolyGrid.cs`, `GroundTone.cs`, `PlanetSurface.cs`, `TerrainSettings.cs`, `PlanetGround.cs`, `GroundChunks.cs`(면별 꼭짓점·색), `CraterField.cs`(TryPlan), `PlanetGroundTools.cs`(굽기), `Art/Shaders/LowPolyGround.shader`, 에셋 `Data/Planets/Y1_Terrain`·`Y2_Terrain`
 
 ---
 *새 기능을 끝낼 때마다 해당 절을 추가하거나 갱신한다.*

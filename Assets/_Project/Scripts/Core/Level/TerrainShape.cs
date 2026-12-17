@@ -28,12 +28,15 @@ namespace Game.Level
         public readonly float Cell;
         /// <summary>저폴리 격자점마다 더하는 잔 울퉁불퉁함 (m, ±). 이웃 면이 조금씩 다른 방향을 봐 면이 드러난다. 격자가 있을 때만.</summary>
         public readonly float Bump;
+        /// <summary>저폴리 격자점을 XZ로 흔드는 정도 (칸 크기의 ±비율). 격자 티를 없앤다.</summary>
+        public readonly float Jitter;
         /// <summary>시드로 정한 노이즈 시작점.</summary>
         public readonly float2 Offset;
 
         public TerrainShape(float amplitude, float wavelength, int seed,
-            float flatCenterRadius = 0f, float flatBlend = 0f, float edgeWidth = 0f, float edgeDrop = 0f, float2 flatCenter = default, float cell = 0f, float bump = 0f)
+            float flatCenterRadius = 0f, float flatBlend = 0f, float edgeWidth = 0f, float edgeDrop = 0f, float2 flatCenter = default, float cell = 0f, float bump = 0f, float jitter = 0f)
         {
+            Jitter = math.clamp(jitter, 0f, LowPolyGrid.MaxJitter);
             Cell = math.max(0f, cell);
             Bump = math.max(0f, bump);
             FlatCenter = flatCenter;

@@ -33,6 +33,7 @@ namespace Game.Level
             public int[] Corners;     // 꼭짓점 → 격자점 번호
             public Vector3[] Vertices;
             public Vector3[] Normals;
+            public Color32[] Colors;  // 삼각형마다 한 색 (파여도 안 바뀜)
             public Vector3[] Grid;    // 격자점 위치 (구덩이 포함)
             public float[] Depths;    // 격자점 파인 깊이
             public int2 FirstCell;
@@ -44,6 +45,7 @@ namespace Game.Level
         private Chunk[] _chunks; // 행성 밖 조각은 null
         private int _perSide;
         private float _cellSize;
+        private LowPolyGrid _grid;
         private Material[] _intact, _dug;
         private readonly List<int> _groundTriangles = new List<int>();
         private readonly List<int> _soilTriangles = new List<int>();
@@ -72,7 +74,8 @@ namespace Game.Level
             int side = _cellsPerChunk + 1;
             _intact = new[] { source.sharedMaterial };
             _dug = new[] { source.sharedMaterial, _soil };
-            _cellSize = _surface.Relief.Cell > 0f ? _surface.Relief.Cell : _cell;
+            _cellSize = _surface.IsLowPoly ? _surface.Relief.Cell : _cell;
+            _grid = _surface.IsLowPoly ? _surface.Grid : new LowPolyGrid(_cell, 0f, _surface.WalkRadius, 1u);
             _perSide = 2 * (int)math.ceil(_surface.WalkRadius / (_cellSize * _cellsPerChunk));
             _chunks = new Chunk[_perSide * _perSide];
 
@@ -92,6 +95,7 @@ namespace Game.Level
                     Triangles = new int[triangles.Count],
                     Vertices = new Vector3[triangles.Count],
                     Normals = new Vector3[triangles.Count],
+                    Colors = new Color32[triangles.Count],
                     Grid = new Vector3[side * side],
                     Depths = new float[side * side],
                     Mesh = new Mesh { name = "GroundChunk" },
@@ -106,6 +110,7 @@ namespace Game.Level
                 chunk.Collider.cookingOptions = MeshColliderCookingOptions.UseFastMidphase; // 격자라 겹친 점·찌그러진 면을 정리할 필요가 없다
                 _chunks[i] = chunk;
                 Shape(chunk, float2.zero, float.PositiveInfinity);
+                Paint(chunk);
                 Upload(chunk);
             }
             source.enabled = false;
@@ -122,11 +127,13 @@ namespace Game.Level
                 {
                     int2 c = first + new int2(x, z);
                     if (!IsInside(c) && !IsInside(c + new int2(1, 0)) && !IsInside(c + new int2(0, 1)) && !IsInside(c + 1)) continue;
-                    int a = z * side + x, b = a + 1, d = a + side, e = d + 1;
-                    triangles.Add(a); triangles.Add(d); triangles.Add(b);
-                    triangles.Add(b); triangles.Add(d); triangles.Add(e);
+                    _grid.Triangles(c, out int2 a0, out int2 a1, out int2 a2, out int2 b0, out int2 b1, out int2 b2);
+                    triangles.Add(Local(first, a0, side)); triangles.Add(Local(first, a1, side)); triangles.Add(Local(first, a2, side));
+                    triangles.Add(Local(first, b0, side)); triangles.Add(Local(first, b1, side)); triangles.Add(Local(first, b2, side));
                 }
         }
+
+        private static int Local(int2 first, int2 point, int side) => (point.y - first.y) * side + (point.x - first.x);
 
         private bool IsInside(int2 point) => math.length((float2)point * _cellSize) < _surface.WalkRadius;
 
@@ -161,9 +168,7 @@ namespace Game.Level
             int side = _cellsPerChunk + 1;
             for (int i = 0; i < chunk.Grid.Length; i++)
             {
-                float2 p = (float2)(chunk.FirstCell + new int2(i % side, i / side)) * _cellSize;
-                float r = math.length(p);
-                if (r > _surface.WalkRadius) p *= _surface.WalkRadius / r;
+                float2 p = _grid.Vertex(chunk.FirstCell + new int2(i % side, i / side)); // 흔든 위치, 행성 밖은 테두리 위
                 if (math.distancesq(p, center) > radius * radius) continue;
                 // 시작할 때는 PlanetGround.Awake보다 먼저 올 수 있어 땅 모양은 직접 만든 것을 쓴다
                 float depth = _ground.Craters != null ? _ground.Craters.DepthAt(p) : 0f;
@@ -181,10 +186,27 @@ namespace Game.Level
             }
         }
 
+        // 삼각형 색: 땅 설정이 있으면 중심의 톤으로 한 색, 없으면 흰색(머티리얼 색 그대로)
+        private void Paint(Chunk chunk)
+        {
+            TerrainSettings terrain = _ground.Terrain;
+            for (int k = 0; k < chunk.Colors.Length; k += 3)
+            {
+                Color32 color = Color.white;
+                if (terrain != null)
+                {
+                    Vector3 c = (chunk.Grid[chunk.Corners[k]] + chunk.Grid[chunk.Corners[k + 1]] + chunk.Grid[chunk.Corners[k + 2]]) / 3f;
+                    color = terrain.ToneColor(GroundTone.At(new float2(c.x, c.z), _surface.Relief.Offset, terrain.PatchSize));
+                }
+                chunk.Colors[k] = chunk.Colors[k + 1] = chunk.Colors[k + 2] = color;
+            }
+        }
+
         private void Upload(Chunk chunk)
         {
             chunk.Mesh.SetVertices(chunk.Vertices);
             chunk.Mesh.SetNormals(chunk.Normals);
+            chunk.Mesh.SetColors(chunk.Colors);
             SplitSoil(chunk);
             chunk.Collider.sharedMesh = null; // 같은 메시라도 다시 넣어야 충돌 모양이 갱신된다
             chunk.Collider.sharedMesh = chunk.Mesh;

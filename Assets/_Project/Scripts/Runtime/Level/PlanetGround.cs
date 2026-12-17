@@ -21,6 +21,9 @@ namespace Game.Level
         [Tooltip("구덩이 안에서 쏜 탄·조준선이 이 거리(m)에 걸쳐 원래 높이로 올라온다 (그림만)")]
         [SerializeField, Min(0.1f)] private float _shotRiseDistance = 6f;
 
+        /// <summary>땅 모양·색 설정 (없으면 null = 평평, 색은 머티리얼 그대로).</summary>
+        public TerrainSettings Terrain => _terrain;
+
         /// <summary>지금 행성의 땅 (없으면 null).</summary>
         public static PlanetGround Current { get; private set; }
 

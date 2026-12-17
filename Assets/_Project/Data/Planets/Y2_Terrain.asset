@@ -16,9 +16,14 @@ MonoBehaviour:
   _wavelength: 20
   _cell: 3
   _bump: 0.2
+  _jitter: 0.22
   _seed: 2
   _flatCenter: {x: 0, y: 0}
   _flatCenterRadius: 22
   _flatBlend: 6
   _edgeWidth: 5
   _edgeDrop: 1
+  _light: {r: 0.88, g: 0.95, b: 0.91, a: 1}
+  _base: {r: 0.74, g: 0.86, b: 0.83, a: 1}
+  _dark: {r: 0.58, g: 0.72, b: 0.75, a: 1}
+  _patchSize: 12

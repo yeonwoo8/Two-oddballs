@@ -167,21 +167,21 @@ namespace Game.Tests.EditMode
             Assert.IsFalse(s.TryPoint(new float3(0f, 16f, -14f), new float3(0f, 0f, 1f), out _));
         }
 
-        // ---- 저폴리 (격자 1.5m) ----
+        // ---- 저폴리: 게임에서 쓰는 수치 (언덕 ±0.6m·폭 20m, 격자 3m, 울퉁불퉁함 0.2m, 흔들림 22%) ----
 
-        private const float Cell = 1.5f;
+        private const float Cell = 3f;
 
         private static PlanetSurface LowPoly(int seed = 1, float flatCenter = 0f) =>
-            new PlanetSurface(Walk, new TerrainShape(Amp, 18f, seed, flatCenter, 6f, EdgeWidth, EdgeDrop, default, Cell, 0.2f));
+            new PlanetSurface(Walk, new TerrainShape(0.6f, 20f, seed, flatCenter, 6f, EdgeWidth, EdgeDrop, default, Cell, 0.2f, 0.22f));
 
         [Test]
         public void LowPoly_Bump_StaysOutOfFlatArea()
         {
             // 착륙 지점처럼 평지로 둔 곳은 잔 울퉁불퉁함도 없다 (평지 끝에서 격자 두 칸 안쪽까지)
-            PlanetSurface s = LowPoly(flatCenter: 10f);
-            for (float x = -7f; x <= 7f; x += 0.37f)
-                for (float z = -7f; z <= 7f; z += 0.37f)
-                    if (x * x + z * z <= 49f) Assert.AreEqual(0f, s.HeightAt(new float2(x, z)), 1e-5f);
+            PlanetSurface s = LowPoly(flatCenter: 14f);
+            for (float x = -6.5f; x <= 6.5f; x += 0.37f)
+                for (float z = -6.5f; z <= 6.5f; z += 0.37f)
+                    if (x * x + z * z <= 42f) Assert.AreEqual(0f, s.HeightAt(new float2(x, z)), 1e-5f);
         }
 
         [Test]
@@ -191,10 +191,10 @@ namespace Game.Tests.EditMode
             PlanetSurface s = LowPoly();
             var craters = new CraterField(s, new ObstacleField(new Aabb2[0]), new KeepFlat[0], 1.5f);
             craters.Add(new Crater { Center = new float2(4f, 4f), Radius = 3f, Depth = 0.7f });
-            var corner = new float2(3f, 4.5f); // 격자점 (1.5의 배수)
+            float2 corner = s.Grid.Vertex(new int2(1, 1)); // 구덩이 가운데 근처 격자점 (3, 3) ± 흔들림
+            Assert.Greater(craters.DepthAt(corner), 0.1f);
             Assert.AreEqual(s.SmoothHeightAt(corner) - craters.DepthAt(corner), s.HeightAt(corner, craters), 1e-4f);
-            var inside = new float2(3.4f, 4.7f);
-            Assert.Less(s.HeightAt(inside, craters), s.HeightAt(inside) - 0.1f, "파인 곳은 낮다");
+            Assert.Less(s.HeightAt(corner, craters), s.HeightAt(corner) - 0.1f, "파인 곳은 낮다");
         }
 
         [Test]
@@ -204,7 +204,7 @@ namespace Game.Tests.EditMode
             for (int x = -20; x <= 20; x += 3)
                 for (int z = -20; z <= 20; z += 3)
                 {
-                    var p = new float2(x, z) * Cell;
+                    float2 p = s.Grid.Vertex(new int2(x, z));
                     Assert.AreEqual(s.SmoothHeightAt(p), s.HeightAt(p), 1e-4f, $"{p}");
                 }
         }
@@ -212,22 +212,97 @@ namespace Game.Tests.EditMode
         [Test]
         public void LowPoly_EachTriangle_IsFlat()
         {
-            // 한 삼각형 안의 여러 점: 법선이 같고, 높이가 그 평면 위에 있다
+            // 한 삼각형 안의 두 점: 법선이 같고, 높이가 그 평면 위에 있다
             PlanetSurface s = LowPoly();
-            for (int k = 0; k < 40; k++)
-            {
-                var corner = new float2(k % 8 - 4, k / 8 - 2) * Cell;
-                foreach (bool upper in new[] { false, true })
+            LowPolyGrid grid = s.Grid;
+            int checkedTriangles = 0;
+            for (float x = -20f; x < 20f; x += 1.13f)
+                for (float z = -20f; z < 20f; z += 1.37f)
                 {
-                    float2 p1 = corner + (upper ? new float2(0.8f, 0.7f) : new float2(0.2f, 0.1f)) * Cell;
-                    float2 p2 = corner + (upper ? new float2(0.6f, 0.9f) : new float2(0.1f, 0.6f)) * Cell;
+                    var p1 = new float2(x, z);
+                    if (!grid.TryLocate(p1, out int2 i0, out int2 i1, out int2 i2, out _)) continue;
+                    float2 p2 = 0.5f * grid.Vertex(i0) + 0.3f * grid.Vertex(i1) + 0.2f * grid.Vertex(i2); // 같은 삼각형 안
                     float3 n = s.NormalAt(p1);
-                    Assert.Less(math.distance(n, s.NormalAt(p2)), 1e-4f, $"{corner} {(upper ? "위" : "아래")} 삼각형");
-                    // 평면: p2 높이 = p1 높이 − (법선 xz · 이동) / 법선 y
+                    Assert.Less(math.distance(n, s.NormalAt(p2)), 1e-3f, $"{p1}");
                     float expected = s.HeightAt(p1) - math.dot(n.xz, p2 - p1) / n.y;
-                    Assert.AreEqual(expected, s.HeightAt(p2), 1e-3f);
+                    Assert.AreEqual(expected, s.HeightAt(p2), 1e-3f, $"{p1}");
+                    checkedTriangles++;
                 }
-            }
+            Assert.Greater(checkedTriangles, 500);
+        }
+
+        [Test]
+        public void Grid_CoversWholeGround_WithoutGaps()
+        {
+            // 흔든 점 때문에 생긴 빈틈이 없다: 행성 안 어느 점이든 삼각형 하나에 들어간다
+            LowPolyGrid grid = LowPoly().Grid;
+            for (float x = -44f; x <= 44f; x += 0.29f)
+                for (float z = -44f; z <= 44f; z += 0.31f)
+                {
+                    var p = new float2(x, z);
+                    if (math.length(p) > Walk - 0.5f) continue;
+                    Assert.IsTrue(grid.TryLocate(p, out _, out _, out _, out _), $"{p}");
+                }
+        }
+
+        [Test]
+        public void Grid_Jitter_IsBounded_AndRimStaysRound()
+        {
+            LowPolyGrid grid = LowPoly().Grid;
+            float moved = 0f;
+            for (int x = -30; x <= 30; x++)
+                for (int z = -30; z <= 30; z++)
+                {
+                    var i = new int2(x, z);
+                    float2 basePos = (float2)i * Cell;
+                    float2 p = grid.Vertex(i);
+                    float r = math.length(basePos);
+                    if (r > Walk) Assert.AreEqual(Walk, math.length(p), 1e-3f, "행성 밖 점은 테두리 원 위");
+                    else if (r > Walk - 1.5f * Cell) Assert.AreEqual(basePos, p, "테두리 근처는 그대로");
+                    else
+                    {
+                        Assert.LessOrEqual(math.abs(p.x - basePos.x), 0.22f * Cell + 1e-4f);
+                        Assert.LessOrEqual(math.abs(p.y - basePos.y), 0.22f * Cell + 1e-4f);
+                        moved = math.max(moved, math.distance(p, basePos));
+                    }
+                }
+            Assert.Greater(moved, 0.15f * Cell, "흔들리긴 해야 함");
+        }
+
+        [Test]
+        public void Grid_NoTriangleFlips()
+        {
+            // 흔들어도 모든 삼각형이 위를 본다 (뒤집히면 땅에 구멍·겹침)
+            LowPolyGrid grid = new LowPolyGrid(Cell, LowPolyGrid.MaxJitter, 1000f, 7u);
+            for (int x = -40; x < 40; x++)
+                for (int z = -40; z < 40; z++)
+                {
+                    grid.Triangles(new int2(x, z), out int2 a0, out int2 a1, out int2 a2, out int2 b0, out int2 b1, out int2 b2);
+                    Assert.Greater(UpArea(grid, a0, a1, a2), 0f, $"{x},{z} a");
+                    Assert.Greater(UpArea(grid, b0, b1, b2), 0f, $"{x},{z} b");
+                }
+        }
+
+        // 위에서 본 넓이 (양수 = 법선이 위, 메시와 같은 감기 순서)
+        private static float UpArea(in LowPolyGrid grid, int2 i0, int2 i1, int2 i2)
+        {
+            float2 a = grid.Vertex(i0), b = grid.Vertex(i1), c = grid.Vertex(i2);
+            return math.cross(new float3(b.x - a.x, 0f, b.y - a.y), new float3(c.x - a.x, 0f, c.y - a.y)).y;
+        }
+
+        [Test]
+        public void Grid_MixesBothDiagonals()
+        {
+            LowPolyGrid grid = LowPoly().Grid;
+            int slash = 0, back = 0;
+            for (int x = -10; x < 10; x++)
+                for (int z = -10; z < 10; z++)
+                {
+                    grid.Triangles(new int2(x, z), out int2 a0, out _, out int2 a2, out _, out _, out _);
+                    if (a2.Equals(new int2(x + 1, z))) slash++; else back++;
+                }
+            Assert.Greater(slash, 100);
+            Assert.Greater(back, 100);
         }
 
         [Test]

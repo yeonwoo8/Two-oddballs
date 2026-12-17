@@ -5,8 +5,8 @@ namespace Game.Level
     /// <summary>
     /// 행성 윗면의 모양. XZ 위치 → 땅 높이를 공식으로 구한다: 높이 0 평면 + 언덕(<see cref="TerrainShape"/>).
     /// 언덕이 없으면 평평한 땅. 언덕에 격자(<see cref="TerrainShape.Cell"/>)가 있으면 저폴리:
-    /// 격자점에서만 언덕 높이를 재고, 칸마다 대각선(+X 모서리 ↔ +Z 모서리)으로 나눈 삼각형 두 개의 평면으로 잇는다.
-    /// 땅 메시(GroundChunks)도 같은 격자·같은 대각선이라 공식과 메시가 정확히 같다.
+    /// 격자점(<see cref="LowPolyGrid"/>: 흔든 위치, 칸마다 섞인 대각선)에서만 언덕 높이를 재고 삼각형 평면으로 잇는다.
+    /// 땅 메시(GroundChunks)도 같은 <see cref="LowPolyGrid"/>를 써서 공식과 메시가 정확히 같다.
     /// 모두 같은 공식을 쓰므로 높이는 동기화하지 않아도 되고, 판정은 지금처럼 XZ 평면에서 한다.
     /// 실행: 모두. 순수 C#.
     /// </summary>
@@ -32,6 +32,12 @@ namespace Game.Level
         /// <summary>언덕이 없는 평지.</summary>
         public bool IsFlat => !Relief.HasRelief;
 
+        /// <summary>저폴리 땅인가 (격자가 있는 언덕).</summary>
+        public bool IsLowPoly => Relief.Cell > 0f && !IsFlat;
+
+        /// <summary>저폴리 삼각형 배치 (<see cref="IsLowPoly"/>일 때만 의미 있음).</summary>
+        public LowPolyGrid Grid => new LowPolyGrid(Relief.Cell, Relief.Jitter, WalkRadius, math.hash(Relief.Offset));
+
         /// <summary>파이기 전 땅 높이 (가운데 = 0).</summary>
         public float HeightAt(float2 xz) => HeightAt(xz, null);
 
@@ -41,23 +47,18 @@ namespace Game.Level
         /// </summary>
         public float HeightAt(float2 xz, CraterField craters)
         {
-            float cell = Relief.Cell;
-            if (cell <= 0f || IsFlat) return SmoothHeightAt(xz) - (craters != null ? craters.DepthAt(xz) : 0f);
+            if (!IsLowPoly || math.lengthsq(xz) >= WalkRadius * WalkRadius)
+                return SmoothHeightAt(xz) - (craters != null ? craters.DepthAt(xz) : 0f);
 
-            float2 g = xz / cell;
-            float2 i = math.floor(g);
-            float2 f = g - i;
-            float2 a = i * cell;
-            float hb = CornerHeight(a + new float2(cell, 0f), craters);
-            float hd = CornerHeight(a + new float2(0f, cell), craters);
-            if (f.x + f.y <= 1f)
-            {
-                float ha = CornerHeight(a, craters);
-                return ha + f.x * (hb - ha) + f.y * (hd - ha);
-            }
-            float he = CornerHeight(a + cell, craters);
-            return he + (1f - f.x) * (hd - he) + (1f - f.y) * (hb - he);
+            LowPolyGrid grid = Grid;
+            if (!grid.TryLocate(xz, out int2 i0, out int2 i1, out int2 i2, out float3 w))
+                return SmoothHeightAt(xz) - (craters != null ? craters.DepthAt(xz) : 0f);
+            return w.x * CornerHeight(grid.Vertex(i0), craters)
+                 + w.y * CornerHeight(grid.Vertex(i1), craters)
+                 + w.z * CornerHeight(grid.Vertex(i2), craters);
         }
+
+        private float3 Point3(float2 xz) => new float3(xz.x, SmoothHeightAt(xz), xz.y);
 
         private float CornerHeight(float2 corner, CraterField craters) =>
             SmoothHeightAt(corner) - (craters != null ? craters.DepthAt(corner) : 0f);
@@ -81,30 +82,17 @@ namespace Game.Level
             if (IsFlat) return new float3(0f, 1f, 0f);
             float d = math.length(xz);
             if (d > WalkRadius) xz *= WalkRadius / d;
-            float cell = Relief.Cell;
-            if (cell > 0f)
+            if (IsLowPoly)
             {
                 // 저폴리: 그 점이 속한 삼각형의 면 방향 (삼각형 안에서는 어디나 같다)
-                float2 g = xz / cell;
-                float2 i = math.floor(g);
-                float2 f = g - i;
-                float2 a = i * cell;
-                float hb = SmoothHeightAt(a + new float2(cell, 0f));
-                float hd = SmoothHeightAt(a + new float2(0f, cell));
-                float sx, sz;
-                if (f.x + f.y <= 1f)
+                LowPolyGrid grid = Grid;
+                if (d >= WalkRadius) xz *= (WalkRadius - 1e-3f) / math.max(d, 1e-3f);
+                if (grid.TryLocate(xz, out int2 i0, out int2 i1, out int2 i2, out _))
                 {
-                    float ha = SmoothHeightAt(a);
-                    sx = hb - ha;
-                    sz = hd - ha;
+                    float3 a = Point3(grid.Vertex(i0)), b = Point3(grid.Vertex(i1)), c = Point3(grid.Vertex(i2));
+                    float3 n = math.cross(b - a, c - a);
+                    return math.normalize(n.y < 0f ? -n : n);
                 }
-                else
-                {
-                    float he = SmoothHeightAt(a + cell);
-                    sx = he - hd;
-                    sz = he - hb;
-                }
-                return math.normalize(new float3(-sx, cell, -sz));
             }
             // 노이즈는 식으로 미분하기 번거로워 양옆 높이 차이로 기울기를 잰다
             float dx = HeightAt(xz + new float2(SlopeStep, 0f)) - HeightAt(xz - new float2(SlopeStep, 0f));

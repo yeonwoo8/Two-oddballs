@@ -27,7 +27,7 @@ namespace Game.EditorTools
         /// <summary>땅 메시를 설정값으로 다시 굽는다. 끝나면 NavMesh도 다시 구워야 한다.</summary>
         public static Mesh Rebuild(PlanetGround ground)
         {
-            Mesh mesh = BuildTop(ground.CreateSurface());
+            Mesh mesh = BuildTop(ground.CreateSurface(), ground.Terrain);
             mesh.name = ground.gameObject.scene.name + "_Ground";
             if (!AssetDatabase.IsValidFolder(MeshFolder))
                 AssetDatabase.CreateFolder(System.IO.Path.GetDirectoryName(MeshFolder).Replace('\\', '/'), System.IO.Path.GetFileName(MeshFolder));
@@ -82,52 +82,61 @@ namespace Game.EditorTools
             if (tilt) t.rotation = Quaternion.FromToRotation(t.up, surface.NormalAt(xz)) * t.rotation;
         }
 
-        // 격자 땅 (게임 중 GroundChunks와 같은 모양: 같은 격자·대각선, 행성 밖 격자점은 테두리 원 위로 당겨 붙인다).
-        // 삼각형마다 꼭짓점을 따로 둬 면 법선으로 칠한다 (저폴리).
-        private static Mesh BuildTop(in PlanetSurface surface)
+        // 땅 메시 (게임 중 GroundChunks와 같은 모양: 같은 LowPolyGrid — 흔든 격자점, 칸마다 섞인 대각선, 행성 밖 점은 테두리 원 위).
+        // 삼각형마다 꼭짓점을 따로 둬 면 법선과 한 색(GroundTone)으로 칠한다.
+        private static Mesh BuildTop(in PlanetSurface surface, TerrainSettings terrain)
         {
-            float cell = surface.Relief.Cell > 0f ? surface.Relief.Cell : DefaultCell;
+            LowPolyGrid grid = surface.IsLowPoly ? surface.Grid : new LowPolyGrid(DefaultCell, 0f, surface.WalkRadius, 1u);
+            float cell = grid.Cell;
             int half = (int)math.ceil(surface.WalkRadius / cell);
-            int side = 2 * half + 1;
-            var grid = new Vector3[side * side];
-            var inside = new bool[grid.Length];
-            for (int z = 0; z < side; z++)
-                for (int x = 0; x < side; x++)
-                {
-                    int i = z * side + x;
-                    float2 p = new float2(x - half, z - half) * cell;
-                    float r = math.length(p);
-                    inside[i] = r < surface.WalkRadius;
-                    if (r > surface.WalkRadius) p *= surface.WalkRadius / r;
-                    grid[i] = new Vector3(p.x, surface.SmoothHeightAt(p), p.y);
-                }
 
-            var vertices = new List<Vector3>((side - 1) * (side - 1) * 6);
-            var normals = new List<Vector3>(vertices.Capacity);
-            var triangles = new List<int>(vertices.Capacity);
-            for (int z = 0; z < side - 1; z++)
-                for (int x = 0; x < side - 1; x++)
+            var vertices = new List<Vector3>();
+            var normals = new List<Vector3>();
+            var colors = new List<Color>();
+            var triangles = new List<int>();
+            for (int z = -half; z < half; z++)
+                for (int x = -half; x < half; x++)
                 {
-                    int a = z * side + x, b = a + 1, d = a + side, e = d + 1;
-                    if (!inside[a] && !inside[b] && !inside[d] && !inside[e]) continue;
-                    AddFace(grid[a], grid[d], grid[b], vertices, normals, triangles);
-                    AddFace(grid[b], grid[d], grid[e], vertices, normals, triangles);
+                    var c = new int2(x, z);
+                    if (!Inside(c, cell, surface) && !Inside(c + new int2(1, 0), cell, surface)
+                        && !Inside(c + new int2(0, 1), cell, surface) && !Inside(c + 1, cell, surface)) continue;
+                    grid.Triangles(c, out int2 a0, out int2 a1, out int2 a2, out int2 b0, out int2 b1, out int2 b2);
+                    AddFace(Point(grid, a0, surface), Point(grid, a1, surface), Point(grid, a2, surface), surface, terrain, vertices, normals, colors, triangles);
+                    AddFace(Point(grid, b0, surface), Point(grid, b1, surface), Point(grid, b2, surface), surface, terrain, vertices, normals, colors, triangles);
                 }
 
             var mesh = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
             mesh.SetVertices(vertices);
             mesh.SetNormals(normals);
+            mesh.SetColors(colors);
             mesh.SetTriangles(triangles, 0);
             mesh.RecalculateBounds();
             return mesh;
         }
 
-        private static void AddFace(Vector3 a, Vector3 b, Vector3 c, List<Vector3> vertices, List<Vector3> normals, List<int> triangles)
+        private static bool Inside(int2 index, float cell, in PlanetSurface surface) => math.length((float2)index * cell) < surface.WalkRadius;
+
+        private static Vector3 Point(in LowPolyGrid grid, int2 index, in PlanetSurface surface)
+        {
+            float2 p = grid.Vertex(index);
+            return new Vector3(p.x, surface.SmoothHeightAt(p), p.y);
+        }
+
+        private static void AddFace(Vector3 a, Vector3 b, Vector3 c, in PlanetSurface surface, TerrainSettings terrain,
+            List<Vector3> vertices, List<Vector3> normals, List<Color> colors, List<int> triangles)
         {
             Vector3 n = Vector3.Cross(b - a, c - a).normalized;
-            triangles.Add(vertices.Count); vertices.Add(a); normals.Add(n);
-            triangles.Add(vertices.Count); vertices.Add(b); normals.Add(n);
-            triangles.Add(vertices.Count); vertices.Add(c); normals.Add(n);
+            Vector3 mid = (a + b + c) / 3f;
+            Color color = terrain != null
+                ? terrain.ToneColor(GroundTone.At(new float2(mid.x, mid.z), surface.Relief.Offset, terrain.PatchSize))
+                : Color.white;
+            foreach (Vector3 v in new[] { a, b, c })
+            {
+                triangles.Add(vertices.Count);
+                vertices.Add(v);
+                normals.Add(n);
+                colors.Add(color);
+            }
         }
     }
 }
