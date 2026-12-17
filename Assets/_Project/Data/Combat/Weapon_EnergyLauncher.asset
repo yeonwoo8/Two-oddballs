@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Weapon_EnergyLauncher
   m_EditorClassIdentifier: Game.Runtime::Game.Combat.WeaponData
   _fireInterval: 0.2
-  _muzzleDistance: 0.7
-  _muzzleHeight: 0.5
+  _muzzleDistance: 0.9
+  _muzzleHeight: 0.65
   _damage: 10
   _speed: 20
   _maxBounces: 0

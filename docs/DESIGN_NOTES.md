@@ -664,7 +664,8 @@ Bootstrap (항상)        NetworkManager, 세션 메뉴, 카메라
   - 셰이더 `TwoOddballs/LowPolyGround`(HLSL): 꼭짓점 색 × 기본색, 완전 무광(반사 없음), 해를 등진 면·그림자 속은 검게 어두워지는 대신 라벤더(`#7E6C9E`)로 섞는다(`lerp(그림자색, 빛색, N·L × 그림자)`) + 약한 환경광. Shader Graph 대신 손으로 쓴 이유: 코드로 만들고 검토할 수 있고 패스(그림자·깊이)를 직접 고를 수 있다.
   - 조명(Y1·Y2): 해 #FFF0DE, X 40°(낮게 비춰 완만한 면끼리 밝기 차이), 환경광 3색 연보라·분홍·더스티 플럼.
   - 검증: EditMode 466개(격자 덮임·흔들림 한계·뒤집힘 없음·대각선 섞임·삼각형 평면·구덩이), 씬 메시 = 공식, 최대 경사 Y1 21.8°·Y2 20.8°, 셰이더 컴파일 메시지 0, 플레이 화면 확인. 남은 것(사람): 색 패치 크기·면별 흔들림 정도 손맛, 캐릭터·바위가 새 조명에서 괜찮은지.
-- 코드: `TerrainShape.cs`, `LowPolyGrid.cs`, `GroundTone.cs`, `PlanetSurface.cs`, `TerrainSettings.cs`, `PlanetGround.cs`, `GroundChunks.cs`(면별 꼭짓점·색), `CraterField.cs`(TryPlan), `PlanetGroundTools.cs`(굽기), `Art/Shaders/LowPolyGround.shader`, 에셋 `Data/Planets/Y1_Terrain`·`Y2_Terrain`
+- **우주선 조명 분리 (2026-12-18)**: 우주선 씬에는 해가 없고 활성 씬(행성)의 해·환경광을 같이 받아, 행성 조명을 밝고 따뜻하게 바꾸자 우주선 안까지 쎄졌다. `ShipLighting`(우주선 씬, 로컬)이 **내 플레이어가 우주선 안일 때만** 해·환경광을 `LightingProfile` 에셋(예전 값: #FFEDFA·50°·환경광 #8C7ABF)으로 덮고, 나가면 덮기 전 행성 값으로 되돌린다. 다음 행성으로 바뀌면(활성 씬 변경) 새 해를 다시 덮는다. 대안: 행성 해의 컬링 마스크로 우주선 레이어 빼기(우주선 물체 58개 레이어를 바꿔야 하고 환경광은 못 나눔), 우주선 씬에 해를 하나 더(해 두 개가 겹쳐 그림자 두 번). 검증: 호스트에서 행성 → 우주선 → 행성으로 옮기며 해 색·각도·환경광이 바뀌고 돌아오는 것 확인.
+- 코드: `TerrainShape.cs`, `LowPolyGrid.cs`, `GroundTone.cs`, `LightingProfile.cs`, `ShipLighting.cs`, `PlanetSurface.cs`, `TerrainSettings.cs`, `PlanetGround.cs`, `GroundChunks.cs`(면별 꼭짓점·색), `CraterField.cs`(TryPlan), `PlanetGroundTools.cs`(굽기), `Art/Shaders/LowPolyGround.shader`, 에셋 `Data/Planets/Y1_Terrain`·`Y2_Terrain`
 
 ---
 *새 기능을 끝낼 때마다 해당 절을 추가하거나 갱신한다.*
