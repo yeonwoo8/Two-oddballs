@@ -45,6 +45,7 @@ namespace Game.Combat
 
         // 소유자
         private float _nextFireTime;
+        private double _lastFireTime = double.NegativeInfinity; // 직전 발사에 적은 서버 시각 (거부돼도 남는다)
         private bool _waitForRelease;
         private PlayerPlace _lastPlace;
         private ushort _nextShotId;
@@ -126,7 +127,8 @@ namespace Game.Combat
             if (place != PlayerPlace.OnPlanet) return; // 우주선 안: 같은 버튼이 상호작용
             if (IsFireBlocked()) return; // 광맥 캐는 중 등
             if (Time.time < _nextFireTime) return;
-            double fireTime = NetworkManager.ServerTime.Time;
+            double fireTime = FireRules.StampFireTime(
+                NetworkManager.ServerTime.Time, _lastFireTime, _weapon.FireInterval, _netSettings.MaxClockRewindSeconds);
             if (!HeatRules.CanFire(_heat, fireTime)) return; // 과열: 60까지 식을 때까지 못 쏨
             if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return;
             float2 direction = _botDirection;
@@ -135,6 +137,7 @@ namespace Game.Combat
             ulong headTarget = !_botControlled && _aim.HoverZone == AimZone.Head ? _aim.HoverTargetId : 0UL;
 
             _nextFireTime = Time.time + _weapon.FireInterval;
+            _lastFireTime = fireTime;
             ushort shotId = _nextShotId++;
             Vector3 p = transform.position;
             float2 origin = new float2(p.x, p.z) + direction * _weapon.MuzzleDistance;
@@ -155,6 +158,13 @@ namespace Game.Combat
 
         // 땅에서 잰 총구 높이 (기둥 위면 기둥만큼 더 높다). 실행: 모두
         private float MuzzleAboveGround(Vector3 feet) => PlanetGround.HeightAbove(feet) + _weapon.MuzzleHeight;
+
+        // 이 화면에 보이는 총구. 남의 몸은 보간 때문에 조금 과거 위치라 탄의 실제 원점과 다르다 (그림 전용). 실행: 쏜 사람이 아닌 쪽
+        private float2 ShownMuzzle(float2 direction)
+        {
+            Vector3 p = transform.position;
+            return new float2(p.x, p.z) + direction * _weapon.MuzzleDistance;
+        }
 
         // 소유자: 사격을 막는 행동 중인가 (캐싱한 배열, 할당 없음)
         private bool IsFireBlocked()
@@ -201,7 +211,7 @@ namespace Game.Combat
             if (!IsOwner)
                 BoltRequests.Spawn(new BoltSpawn(OwnerClientId, shotId, request.Origin, unitDirection, MuzzleAboveGround(p),
                     _params, FireRules.CatchUpTicks(now, fireTime, _limits.MaxCatchUpSeconds), _weapon.Damage, _skin.EnergyColor, _skin.SkinIndex,
-                    headTarget, _weapon.HeadshotDamage));
+                    headTarget, _weapon.HeadshotDamage, ShownMuzzle(unitDirection)));
 
             // 쏜 사람과 서버를 뺀 모두에게 (2인 게임에서 호스트가 쏘면 클라 1명, 클라가 쏘면 아무도 없음)
             _observerExcludes[0] = OwnerClientId;
@@ -242,7 +252,8 @@ namespace Game.Combat
         {
             int catchUp = FireRules.CatchUpTicks(NetworkManager.ServerTime.Time, fireTime, _limits.MaxCatchUpSeconds);
             BoltRequests.Spawn(new BoltSpawn(OwnerClientId, shotId, origin, direction,
-                MuzzleAboveGround(transform.position), _params, catchUp, _weapon.Damage, _skin.EnergyColor, _skin.SkinIndex));
+                MuzzleAboveGround(transform.position), _params, catchUp, _weapon.Damage, _skin.EnergyColor, _skin.SkinIndex,
+                visualOrigin: ShownMuzzle(direction)));
         }
     }
 }

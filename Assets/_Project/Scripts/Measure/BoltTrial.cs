@@ -75,7 +75,8 @@ namespace Game.Measure
                     for (int i = 0; i < probe.Count; i++)
                     {
                         probe.Read(i, out ulong who, out ushort id, out float2 at);
-                        log.Row("POS", nm.ServerTime.Time, who, id, at.x, at.y);
+                        float2 shown = probe.Shown(i);
+                        log.Row("POS", nm.ServerTime.Time, who, id, at.x, at.y, shown.x, shown.y);
                     }
                 }
                 shooter.DebugSetBotFire(false, float2.zero);

@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Runtime::Game.Combat.CombatNetSettings
   _intervalTolerance: 0.03
   _originSlack: 1.5
-  _maxLagSeconds: 0.5
+  _maxLagSeconds: 1
   _maxFutureSeconds: 0.1
   _maxCatchUpSeconds: 0.25
+  _maxClockRewindSeconds: 0.6

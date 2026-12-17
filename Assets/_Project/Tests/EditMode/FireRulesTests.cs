@@ -60,6 +60,31 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void StampFireTime_NormalClock_KeepsNow()
+        {
+            Assert.AreEqual(Now, FireRules.StampFireTime(Now, double.NegativeInfinity, Interval, 0.6f)); // 첫 발
+            Assert.AreEqual(Now, FireRules.StampFireTime(Now, Now - 1.0, Interval, 0.6f));                // 쉬었다 쏨
+        }
+
+        [Test]
+        public void StampFireTime_ClockRewound_RaisedToInterval_AndAccepted()
+        {
+            // 직전 발사 뒤 추정 시계가 0.3초 뒤로 튐: 그대로 적으면 TooFast, 바로잡으면 통과
+            double last = Now - Interval, rewound = Now - 0.3;
+            Assert.AreEqual(FireRejectReason.TooFast, Check(Shot(rewound), last: last));
+            double stamped = FireRules.StampFireTime(rewound, last, Interval, 0.6f);
+            Assert.AreEqual(last + Interval, stamped, 1e-9);
+            Assert.AreEqual(FireRejectReason.None, Check(Shot(stamped), last: last));
+        }
+
+        [Test]
+        public void StampFireTime_LastShotFarAhead_IsDropped()
+        {
+            // 직전 시각이 한도보다 크게 앞서면 그 값이 틀린 것: 따라가지 않고 지금 시각으로 돌아온다
+            Assert.AreEqual(Now, FireRules.StampFireTime(Now, Now + 0.7, Interval, 0.6f));
+        }
+
+        [Test]
         public void CatchUpTicks_FloorsAndClamps()
         {
             Assert.AreEqual(0, FireRules.CatchUpTicks(Now, Now + 0.05, 0.25f));       // 미래 → 0

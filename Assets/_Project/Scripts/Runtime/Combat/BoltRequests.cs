@@ -51,6 +51,11 @@ namespace Game.Combat
 
         public static void RaiseHit(in BoltHit hit) => HitSimulated?.Invoke(hit);
 
+        /// <summary>맞은 탄의 그림이 맞은 자리에 닿음 (불꽃). 늦게 받은 탄은 <see cref="HitSimulated"/>보다 늦다. 실행: 각자 로컬.</summary>
+        public static event Action<BoltHit> HitShown;
+
+        public static void RaiseHitShown(in BoltHit hit) => HitShown?.Invoke(hit);
+
         public static void Remove(ulong shooter, ushort shotId) => RemoveRequested?.Invoke(shooter, shotId);
     }
 }

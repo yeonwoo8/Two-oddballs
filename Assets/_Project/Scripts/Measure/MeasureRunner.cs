@@ -85,6 +85,10 @@ namespace Game.Measure
                 case "bolts": yield return BoltTrial.Run(_nm, _log, me); break;
                 case "fusion": yield return FusionTrial.Run(_nm, _log, me); break;
                 case "perf": yield return BoltPerf.Run(_log, me); break;
+                case "play": // 사람이 직접: 봇 없이 몬스터만 켜고 창을 닫을 때까지 둔다
+                    if (_nm.IsServer) SetEnemies(true);
+                    while (_nm.IsListening) yield return null;
+                    break;
             }
             Finish("ok");
         }

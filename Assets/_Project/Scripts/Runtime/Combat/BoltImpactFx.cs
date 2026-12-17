@@ -5,7 +5,7 @@ namespace Game.Combat
     /// <summary>
     /// 탄이 몬스터에 맞은 자리의 작은 파편. 파티클 시스템 하나에 <see cref="ParticleSystem.Emit(ParticleSystem.EmitParams, int)"/>로
     /// 위치를 바꿔 뿌린다 → 명중마다 오브젝트를 만들지 않아 풀링도 필요 없다. 헤드샷은 더 많이, 빨갛게.
-    /// 실행: 각자 로컬 (이 화면 시뮬레이션의 명중, <see cref="BoltRequests.HitSimulated"/>).
+    /// 실행: 각자 로컬 (탄 그림이 닿는 순간, <see cref="BoltRequests.HitShown"/>).
     /// </summary>
     [RequireComponent(typeof(ParticleSystem))]
     public sealed class BoltImpactFx : MonoBehaviour
@@ -24,13 +24,13 @@ namespace Game.Combat
         private void Awake()
         {
             _particles = GetComponent<ParticleSystem>();
-            BoltRequests.HitSimulated += HandleHit;
+            BoltRequests.HitShown += HandleHit;
             Enemy.LocalDeflected += HandleDeflected;
         }
 
         private void OnDestroy()
         {
-            BoltRequests.HitSimulated -= HandleHit;
+            BoltRequests.HitShown -= HandleHit;
             Enemy.LocalDeflected -= HandleDeflected;
         }
 

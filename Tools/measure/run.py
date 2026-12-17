@@ -3,6 +3,7 @@
   python Tools/measure/run.py bolts  --delay 75 --loss 0.02
   python Tools/measure/run.py fusion --delay 75 --loss 0.02
   python Tools/measure/run.py perf
+  python Tools/measure/run.py play --delay 75 --loss 0.02   # 직접 조작. 한 창을 닫으면 끝
   python Tools/measure/run.py join --when travel --offset 300   # 행성 이동이 시작되고 300ms 뒤 접속
 결과는 --out(기본: 임시 폴더의 TwoOddballs-measure)/<이름>/ 에 쌓이고 analyze.py가 읽는다. delay는 편도 ms.
 """
@@ -13,7 +14,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 EXE = os.path.join(ROOT, "Builds", "Measure", "TwoOddballs.exe")
 
 a = argparse.ArgumentParser()
-a.add_argument("scenario", choices=["bolts", "fusion", "perf", "join"])
+a.add_argument("scenario", choices=["bolts", "fusion", "perf", "join", "play"])
 a.add_argument("--delay", type=float, default=75)
 a.add_argument("--jitter", type=float, default=0)
 a.add_argument("--loss", type=float, default=0)
@@ -48,20 +49,23 @@ else:
     stop = threading.Event()
     t = threading.Thread(target=proxy, args=(7812, 7811, o.delay, o.jitter, o.loss, os.path.join(out, "packets.csv"), stop))
     t.start()
-    procs = [launch("host", 7811, (640, 360))]
+    size = (940, 530) if o.scenario == "play" else (640, 360)
+    procs = [launch("host", 7811, size)]
     time.sleep(o.gap)
-    procs.append(launch("client", 7812, (640, 360)))
+    procs.append(launch("client", 7812, size))
 
-deadline = time.time() + o.timeout
+play = o.scenario == "play"
+deadline = float("inf") if play else time.time() + o.timeout
 try:
     # 클라가 먼저 끝나도 호스트가 정리할 때까지 기다린다
-    while any(p.poll() is None for p in procs) and time.time() < deadline:
+    alive = all if play else any
+    while alive(p.poll() is None for p in procs) and time.time() < deadline:
         time.sleep(0.5)
 finally:
     for p in procs:
         if p.poll() is None:
             p.kill()
-            print("killed (timeout)")
+            print("closed" if play else "killed (timeout)")
     if stop:
         stop.set()
         t.join()

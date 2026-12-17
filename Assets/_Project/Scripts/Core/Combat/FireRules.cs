@@ -93,6 +93,17 @@ namespace Game.Combat
             return FireRejectReason.None;
         }
 
+        /// <summary>
+        /// 발사 요청에 적을 시각. 클라의 서버 시각 추정은 패킷 손실 때 뒤로 튈 수 있어, 그대로 적으면 정상 연사가 TooFast가 된다.
+        /// 그래서 직전 발사 + 연사 간격보다 이르지 않게 올린다. 단 그 값이 <paramref name="maxRewindSeconds"/>보다 크게 앞서면
+        /// 직전 시각 쪽이 틀린 것으로 보고 버린다 (앞으로 튄 값이 계속 이어지지 않게). 실행: 소유자.
+        /// </summary>
+        public static double StampFireTime(double now, double lastFireTime, float fireInterval, float maxRewindSeconds)
+        {
+            double earliest = lastFireTime + fireInterval;
+            return earliest > now && earliest - now <= maxRewindSeconds ? earliest : now;
+        }
+
         /// <summary>쏜 뒤 지난 틱 수 (0 ~ 최대치). 미래 시각이면 0.</summary>
         public static int CatchUpTicks(double now, double fireTime, float maxCatchUpSeconds)
         {

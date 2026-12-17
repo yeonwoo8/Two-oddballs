@@ -30,10 +30,13 @@ namespace Game.Combat
         public readonly ulong HeadTarget;
         /// <summary>헤드샷일 때 피해.</summary>
         public readonly int HeadshotDamage;
+        /// <summary>그림이 시작할 자리 (이 화면에 보이는 총구). 판정은 <see cref="Origin"/>만 쓴다.</summary>
+        public readonly float2 VisualOrigin;
 
         public BoltSpawn(ulong shooter, ushort shotId, float2 origin, float2 direction, float height, BoltParams p, int catchUpTicks,
-            int damage, Color color, int colorIndex, ulong headTarget = 0, int headshotDamage = 0)
+            int damage, Color color, int colorIndex, ulong headTarget = 0, int headshotDamage = 0, float2? visualOrigin = null)
         {
+            VisualOrigin = visualOrigin ?? origin;
             HeadTarget = headTarget;
             HeadshotDamage = headshotDamage;
             Damage = damage;
@@ -63,6 +66,18 @@ namespace Game.Combat
         [Tooltip("한 번에 볼 수 있는 표적(몬스터) 수")]
         [SerializeField, Min(1)] private int _targetCapacity = 64;
 
+        [Header("늦게 받은 탄의 그림 (판정과 무관)")]
+        [Tooltip("보이는 총구에서 시작하게 한다. 끄면 판정 위치에 바로 나타난다")]
+        [SerializeField] private bool _startAtMuzzle = true;
+        [Tooltip("그림 속도 ÷ 탄속. 1이면 끝까지 탄속 그대로 (판정보다 늦게 닿음), 크면 초반에 빨라져 판정을 따라잡는다")]
+        [SerializeField, Min(1f)] private float _visualSpeedScale = 1f;
+        [Tooltip("판정이 끝난 뒤 남은 거리를 날 때 마지막 속도 ÷ 시작 속도. 서서히 빨라진다. 1이면 그대로, 클수록 표적이 먼저 반응하는 시간이 짧다")]
+        [SerializeField, Min(1f)] private float _visualEndScale = 2f;
+        [Tooltip("움직이며 쏠 때 몸과 실제 발사 위치가 옆으로 어긋난 만큼을 없애는 시간 (초)")]
+        [SerializeField, Min(0f)] private float _visualSideSeconds = 0.35f;
+        [Tooltip("보이는 총구가 실제 발사 위치에서 이보다 멀면 실제 위치에서 시작 (m). 이동 중 보간 지연보다 넉넉하게")]
+        [SerializeField, Min(0f)] private float _maxVisualGap = 2.5f;
+
         private BoltState[] _bolts;
         private BoltParams[] _params;
         private ShotPath[] _paths;
@@ -77,6 +92,11 @@ namespace Game.Combat
         private int[] _finishTicks;
         private BoltHit[] _finishHits;
         private IBoltTarget[] _finishTargets;
+        // 그림이 판정 위치에서 처음 어긋난 만큼과 그 뒤 지난 시간
+        private float2[] _visualOffsets;
+        private float[] _visualTimes;
+        private bool[] _hitPending; // 맞아서 끝남: 그림이 닿을 때 _finishHits를 보여 준다
+        private BoltTails _tails;
 
         private TargetField _targets;
         private IBoltTarget[] _targetRefs;
@@ -108,6 +128,10 @@ namespace Game.Combat
             _finishTicks = new int[_capacity];
             _finishHits = new BoltHit[_capacity];
             _finishTargets = new IBoltTarget[_capacity];
+            _visualOffsets = new float2[_capacity];
+            _visualTimes = new float[_capacity];
+            _hitPending = new bool[_capacity];
+            _tails = new BoltTails(_capacity);
             _targets = new TargetField(_targetCapacity);
             _targetRefs = new IBoltTarget[_targetCapacity];
             _clock = new FixedTickClock(CombatTick.Rate);
@@ -154,10 +178,24 @@ namespace Game.Combat
             // 앞당기는 사이 몬스터를 지나치면 그때 맞은 것으로 본다.
             RefreshTargets();
             BoltState bolt = BoltState.Spawn(spawn.Origin, spawn.Direction, spawn.Params);
-            ShotPath path = PlanetGround.ShotFrom(spawn.Origin, spawn.Height);
+            float2 visualStart = BoltVisualRules.Start(spawn.Origin, spawn.VisualOrigin, _maxVisualGap);
+            ShotPath path = PlanetGround.ShotFrom(visualStart, spawn.Height);
             if (!FireRules.Advance(ref bolt, spawn.Params, _field, _targets, spawn.CatchUpTicks, out int hit))
             {
-                if (hit >= 0) ReportHit(hit, spawn.Shooter, spawn.ShotId, spawn.Damage, spawn.HeadTarget, spawn.HeadshotDamage, spawn.ColorIndex, bolt.Position, path);
+                BoltHit? reported = null;
+                if (hit >= 0) reported = ReportHit(hit, spawn.Shooter, spawn.ShotId, spawn.Damage, spawn.HeadTarget, spawn.HeadshotDamage, spawn.ColorIndex, bolt.Position, path);
+                // 앞당기는 사이 끝난 탄: 판정은 위에서 끝, 그림만 총구에서 끝난 자리까지 (너무 짧거나 보정이 꺼져 있으면 생략)
+                float tailSeconds = _startAtMuzzle ? BoltVisualRules.TailSeconds(visualStart, bolt.Position, spawn.Params.Speed * _visualSpeedScale, _visualEndScale) : 0f;
+                if (tailSeconds <= 0f)
+                {
+                    if (reported.HasValue) BoltRequests.RaiseHitShown(reported.Value);
+                    return;
+                }
+                BoltView shown = _pool.Get();
+                shown.SetLook(spawn.Color, spawn.ColorIndex);
+                shown.Place(PlanetGround.PointOn(path, visualStart));
+                _tails.Add(shown, visualStart, bolt.Position, path, tailSeconds, reported);
+                enabled = true;
                 return;
             }
             bolt.PreviousPosition = bolt.Position; // 원점에서 끌려오지 않게 보간 시작점도 맞춘다
@@ -173,9 +211,12 @@ namespace Game.Combat
             _headTargets[i] = spawn.HeadTarget;
             _headshotDamages[i] = spawn.HeadshotDamage;
             _finishTicks[i] = -1;
+            _visualOffsets[i] = _startAtMuzzle ? visualStart - bolt.Position : float2.zero;
+            _visualTimes[i] = 0f;
+            _hitPending[i] = false;
             _views[i] = _pool.Get();
             _views[i].SetLook(spawn.Color, spawn.ColorIndex);
-            _views[i].Place(PlanetGround.PointOn(path, bolt.Position));
+            _views[i].Place(PlanetGround.PointOn(path, bolt.Position + _visualOffsets[i]));
             enabled = true;
         }
 
@@ -231,6 +272,7 @@ namespace Game.Combat
         private void Finish(int i)
         {
             _bolts[i].Alive = false;
+            _hitPending[i] = true;
             if (_finishTargets[i].IsBoltTargetActive) _finishTargets[i].HandleBoltHit(_finishHits[i]);
             BoltRequests.RaiseHit(_finishHits[i]);
         }
@@ -249,7 +291,9 @@ namespace Game.Combat
                         continue;
                     }
                     BoltSimulation.Step(ref _bolts[i], _params[i], _field, _targets, out int hit);
-                    if (hit >= 0) ReportHit(hit, _shooters[i], _shotIds[i], _damages[i], _headTargets[i], _headshotDamages[i], _colorIndices[i], _bolts[i].Position, _paths[i]);
+                    if (hit < 0) continue;
+                    _hitPending[i] = true;
+                    _finishHits[i] = ReportHit(hit, _shooters[i], _shotIds[i], _damages[i], _headTargets[i], _headshotDamages[i], _colorIndices[i], _bolts[i].Position, _paths[i]);
                 }
                 RemoveDead();
             }
@@ -259,10 +303,15 @@ namespace Game.Combat
             for (int i = 0; i < _count; i++)
             {
                 float2 p = math.lerp(_bolts[i].PreviousPosition, _bolts[i].Position, alpha);
+                p += BoltVisualRules.Offset(_visualOffsets[i], _bolts[i].Direction, _params[i].Speed, _visualSpeedScale, _visualTimes[i], _visualSideSeconds);
+                _visualTimes[i] += Time.deltaTime; // 그린 뒤에 더해 첫 프레임은 총구에서 시작
                 _views[i].MoveTo(PlanetGround.PointOn(_paths[i], p));
             }
 
-            if (_count == 0) enabled = false;
+            _tails.Advance(Time.deltaTime, _visualEndScale);
+            while (_tails.TryTakeFinished(out BoltView done)) _pool.Release(done);
+
+            if (_count == 0 && _tails.Count == 0) enabled = false;
         }
 
         // 죽은 탄은 마지막 탄과 자리를 바꿔 지운다 (순서는 상관없음, 할당 없음)
@@ -271,7 +320,7 @@ namespace Game.Combat
             for (int i = _count - 1; i >= 0; i--)
             {
                 if (_bolts[i].Alive) continue;
-                _pool.Release(_views[i]);
+                ReleaseView(i);
                 int last = --_count;
                 _bolts[i] = _bolts[last];
                 _params[i] = _params[last];
@@ -286,9 +335,30 @@ namespace Game.Combat
                 _finishTicks[i] = _finishTicks[last];
                 _finishHits[i] = _finishHits[last];
                 _finishTargets[i] = _finishTargets[last];
+                _visualOffsets[i] = _visualOffsets[last];
+                _visualTimes[i] = _visualTimes[last];
+                _hitPending[i] = _hitPending[last];
                 _finishTargets[last] = null;
                 _views[last] = null;
             }
+        }
+
+        // 죽은 탄의 그림: 아직 뒤처져 있으면 끝난 자리까지 점점 빠르게 마저 날리고(닿을 때 불꽃), 아니면 바로 풀로
+        private void ReleaseView(int i)
+        {
+            if (math.any(_visualOffsets[i] != 0f))
+            {
+                Vector3 p = _views[i].transform.position;
+                var shown = new float2(p.x, p.z);
+                float seconds = BoltVisualRules.TailSeconds(shown, _bolts[i].Position, _params[i].Speed * _visualSpeedScale, _visualEndScale);
+                if (seconds > 0f)
+                {
+                    _tails.Add(_views[i], shown, _bolts[i].Position, _paths[i], seconds, _hitPending[i] ? _finishHits[i] : (BoltHit?)null);
+                    return;
+                }
+            }
+            _pool.Release(_views[i]);
+            if (_hitPending[i]) BoltRequests.RaiseHitShown(_finishHits[i]);
         }
 
         // 몬스터는 움직이므로 프레임마다 위치를 다시 모은다 (한 프레임 안의 틱 동안은 멈춰 있다고 본다)
@@ -310,7 +380,7 @@ namespace Game.Combat
 
         // 맞은 표적에 알린다. 그 피해로 죽었으면 이번 프레임 남은 틱에서 시체에 탄이 막히지 않게 뺀다.
         // 헤드샷: 머리를 노린 바로 그 몬스터를 맞혔을 때만 (호스트에서는 이 판정이 곧 서버 판정)
-        private void ReportHit(int targetIndex, ulong shooter, ushort shotId, int damage, ulong headTarget, int headshotDamage,
+        private BoltHit ReportHit(int targetIndex, ulong shooter, ushort shotId, int damage, ulong headTarget, int headshotDamage,
             int colorIndex, float2 position, in ShotPath path)
         {
             IBoltTarget target = _targetRefs[targetIndex];
@@ -319,11 +389,13 @@ namespace Game.Combat
             target.HandleBoltHit(boltHit);
             BoltRequests.RaiseHit(boltHit);
             if (!target.IsBoltTargetActive) _targets.Disable(targetIndex);
+            return boltHit;
         }
 
         private void Clear()
         {
             for (int i = 0; i < _count; i++) _pool.Release(_views[i]);
+            while (_tails.TryTakeFinished(out BoltView view, all: true)) _pool.Release(view);
             _count = 0;
             enabled = false;
         }
