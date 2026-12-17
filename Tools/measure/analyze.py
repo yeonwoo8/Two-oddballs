@@ -138,6 +138,38 @@ def fusion(folder):
               (name, len(press["클라"]), len(press["호스트"]), len(used), len(ids) - len(set(ids)), len(no), dict(why)))
 
 
+def roll(folder):
+    """게스트가 자기 화면 기준 무적 안에 맞도록 구른 시도 중 서버에서 맞은 것"""
+    h, c = rows(folder + "/host.csv"), rows(folder + "/client.csv")
+    events = sorted((float(r[2]), r[0]) for r in h if r[0] in ("HIT", "DODGE"))
+    rejects = [r for r in h if r[0] == "REJECT"]
+    late = sum(1 for r in c if r[0] == "LATE")
+    times = [e[0] for e in events]
+    for phase in ("inplace", "away"):
+        tries = [r for r in c if r[0] == "ATTEMPT" and r[2] == phase and r[6] == "1"]
+        buckets = defaultdict(lambda: defaultdict(int))
+        for r in tries:
+            strike, lead = float(r[3]), float(r[5])
+            i = bisect.bisect_left(times, strike - 0.02)
+            out = "MISS"
+            while i < len(times) and times[i] <= strike + 0.5:  # 판정을 미루면 최대 0.4초 뒤에 기록된다
+                out = events[i][1]
+                if out == "HIT":
+                    break
+                i += 1
+            b = min(2, max(0, int(lead / 0.1)))
+            buckets[b][out] += 1
+            buckets["all"][out] += 1
+        print("  %s: 구른 시도 %d (예고가 늦게 와 못 구름 %d)" % (phase, len(tries), late))
+        for b, name in ((0, "치기 0~0.1초 전"), (1, "0.1~0.2초 전"), (2, "0.2~0.3초 전"), ("all", "전체")):
+            d = buckets[b]
+            n = sum(d.values())
+            if n:
+                print("    %-14s %3d번: 맞음 %3d (%4.0f%%)  무적으로 피함 %3d  범위 밖 %3d" % (name, n, d["HIT"], 100 * d["HIT"] / n, d["DODGE"], d["MISS"]))
+    if rejects:
+        print("  서버가 받아 주지 않은 구르기 %d번: %s" % (len(rejects), rejects[0][3]))
+
+
 def perf(folder):
     for r in rows(folder + "/perf.csv"):
         if r[0] == "INFO":
@@ -150,4 +182,4 @@ def perf(folder):
 
 for d in sys.argv[1:]:
     print(os.path.basename(d.rstrip("/\\")))
-    {"b": bolts, "f": fusion, "p": perf}[os.path.basename(d.rstrip("/\\"))[0]](d)
+    {"b": bolts, "f": fusion, "p": perf, "r": roll}[os.path.basename(d.rstrip("/\\"))[0]](d)

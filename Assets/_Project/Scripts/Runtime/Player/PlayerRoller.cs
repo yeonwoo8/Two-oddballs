@@ -210,8 +210,19 @@ namespace Game.Player
         [Rpc(SendTo.NotOwner)]
         private void RollShownRpc() => ShowStart();
 
-        /// <summary>지금 무적인가 (서버가 받아 준 시작 시각 기준). 실행: 서버.</summary>
-        public bool ServerIsInvulnerable(double serverNow) => RollRules.IsInvulnerable(_serverLastStart, serverNow, _params);
+        /// <summary>그 서버 시각에 무적이었나 (서버가 받아 준 시작 시각 기준). 실행: 서버.</summary>
+        public bool ServerIsInvulnerable(double serverTime) => RollRules.IsInvulnerable(_serverLastStart, serverTime, _params);
+
+        /// <summary>
+        /// 이 플레이어가 받을 피해를 판정까지 미룰 시간 (초). 게스트는 늦게 보고 늦게 알리므로 그만큼 기다려야 구르기가 통한다.
+        /// 호스트 자신은 0. 실행: 서버.
+        /// </summary>
+        public float ServerDamageDelay()
+        {
+            bool ownerIsHost = OwnerClientId == NetworkManager.ServerClientId;
+            float rtt = ownerIsHost ? 0f : NetworkManager.NetworkConfig.NetworkTransport.GetCurrentRtt(OwnerClientId) / 1000f;
+            return RollRules.DamageDelay(ownerIsHost, rtt, _settings.DamageDelayBase, _settings.DamageDelayMax);
+        }
 
         // 모두: 동작 + 디버그 깜빡임 시작
         private void ShowStart()

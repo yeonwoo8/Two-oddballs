@@ -2,6 +2,7 @@
 
   python Tools/measure/run.py bolts  --delay 75 --loss 0.02
   python Tools/measure/run.py fusion --delay 75 --loss 0.02
+  python Tools/measure/run.py roll   --delay 75 --loss 0.02   # 게스트 구르기 무적
   python Tools/measure/run.py perf
   python Tools/measure/run.py play --delay 75 --loss 0.02   # 직접 조작. 한 창을 닫으면 끝
   python Tools/measure/run.py join --when travel --offset 300   # 행성 이동이 시작되고 300ms 뒤 접속
@@ -14,7 +15,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 EXE = os.path.join(ROOT, "Builds", "Measure", "TwoOddballs.exe")
 
 a = argparse.ArgumentParser()
-a.add_argument("scenario", choices=["bolts", "fusion", "perf", "join", "play"])
+a.add_argument("scenario", choices=["bolts", "fusion", "roll", "perf", "join", "play"])
 a.add_argument("--delay", type=float, default=75)
 a.add_argument("--jitter", type=float, default=0)
 a.add_argument("--loss", type=float, default=0)

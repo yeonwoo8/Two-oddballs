@@ -137,6 +137,23 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(RollRejectReason.Dead,
                 RollRules.Validate(Now, RollRules.Never, Now, true, P, Tolerance, MaxAge, out _));
 
+        [Test]
+        public void DamageDelay_HostZero_GuestBasePlusRtt_Capped()
+        {
+            Assert.AreEqual(0f, RollRules.DamageDelay(true, 0.3f, 0.1f, 0.4f));
+            Assert.AreEqual(0.25f, RollRules.DamageDelay(false, 0.15f, 0.1f, 0.4f), 1e-6f);
+            Assert.AreEqual(0.4f, RollRules.DamageDelay(false, 0.5f, 0.1f, 0.4f), 1e-6f, "조작으로 늘릴 수 있는 폭 제한");
+            Assert.AreEqual(0.1f, RollRules.DamageDelay(false, float.NaN, 0.1f, 0.4f), 1e-6f, "아직 못 잰 왕복은 0으로");
+        }
+
+        [Test]
+        public void LateRoll_StillCoversEarlierStrike()
+        {
+            // 서버가 치는 시각 100.0에 피해를 미뤄 두고, 게스트가 99.85에 시작한 구르기가 뒤늦게 도착 → 판정 시 무적
+            Assert.IsTrue(RollRules.IsInvulnerable(99.85, 100.0, P));
+            Assert.IsFalse(RollRules.IsInvulnerable(99.65, 100.0, P), "0.3초 전보다 이른 시작은 무적이 끝남");
+        }
+
         private static RollRejectReason Check(double requested, double last, out double accepted) =>
             RollRules.Validate(requested, last, Now, false, P, Tolerance, MaxAge, out accepted);
     }

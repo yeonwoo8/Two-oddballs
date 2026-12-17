@@ -23,6 +23,12 @@ namespace Game.Player
         [Tooltip("시계가 뒤로 튀었을 때 시작 시각을 최대 얼마나 올려 찍나 (초)")]
         [SerializeField, Min(0f)] private float _maxStampRewind = 0.6f;
 
+        [Header("지연 보정 (게스트 피해 판정 미루기)")]
+        [Tooltip("게스트 피해를 미루는 기본 시간 (초). 측정: 게스트가 늦는 정도 ≈ 0.06초 + 왕복 → 여유를 두고 0.1")]
+        [SerializeField, Min(0f)] private float _damageDelayBase = 0.1f;
+        [Tooltip("미루는 시간 상한 (초). 조작으로 무적을 늘릴 수 있는 폭이기도 하다. 0이면 보정 끔")]
+        [SerializeField, Min(0f)] private float _damageDelayMax = 0.4f;
+
         [Header("충돌")]
         [Tooltip("구르는 동안 통과하는 레이어 (몬스터 몸)")]
         [SerializeField] private LayerMask _passThroughLayers;
@@ -30,6 +36,8 @@ namespace Game.Player
         public float IntervalTolerance => _intervalTolerance;
         public float MaxStartAge => _maxStartAge;
         public float MaxStampRewind => _maxStampRewind;
+        public float DamageDelayBase => _damageDelayBase;
+        public float DamageDelayMax => _damageDelayMax;
         public LayerMask PassThroughLayers => _passThroughLayers;
 
         /// <summary>순수 규칙에 넘길 수치.</summary>

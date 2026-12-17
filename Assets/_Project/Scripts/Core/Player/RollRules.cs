@@ -104,6 +104,18 @@ namespace Game.Player
         }
 
         /// <summary>
+        /// 게스트가 받을 피해를 서버가 미뤄 둘 시간 (초). 게스트는 늦은 시계로 예고를 보고, 구르기 알림은 다시 편도만큼 늦게 온다
+        /// (측정: 늦음 ≈ 0.06초 + 왕복). 그만큼 기다렸다 판정해야 게스트 화면에서 피한 구르기가 통한다.
+        /// 호스트 자신은 지연이 없어 0. maxSeconds로 묶어 조작으로 무적을 늘릴 수 있는 폭을 제한한다.
+        /// </summary>
+        public static float DamageDelay(bool ownerIsHost, float rttSeconds, float baseSeconds, float maxSeconds)
+        {
+            if (ownerIsHost) return 0f;
+            if (!(rttSeconds >= 0f)) rttSeconds = 0f; // 아직 못 잼(NaN·음수)
+            return math.clamp(baseSeconds + rttSeconds, 0f, maxSeconds);
+        }
+
+        /// <summary>
         /// 서버 검증. 받아 주면 <paramref name="acceptedStart"/>에 무적 계산에 쓸 시작 시각을 넣는다
         /// (미래 시각이면 지금으로 당긴다: 클라 시계가 앞서도 무적이 늘어나지 않게).
         /// </summary>

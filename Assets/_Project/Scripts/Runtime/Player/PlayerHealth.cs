@@ -32,6 +32,7 @@ namespace Game.Player
         private PlayerRoller _roller;
         private Health _serverHealth;
         private int _serverDodged;
+        private readonly DeferredDamage _deferred = new DeferredDamage(); // 서버: 판정을 미뤄 둔 피해 (게스트 구르기 지연 보정)
 
         /// <summary>체력이 바뀜 (이전, 현재). 실행: 모두, 로컬.</summary>
         public event Action<int, int> HealthChanged;
@@ -71,19 +72,38 @@ namespace Game.Player
             enabled = false;
         }
 
-        /// <summary>서버 전용. 행성 위에 살아 있을 때만 깎인다. 구르기 무적 중이면 무시.</summary>
+        /// <summary>
+        /// 서버 전용. 행성 위에 살아 있을 때만 깎인다. 맞은 순간 구르기 무적이면 무시.
+        /// 게스트는 구르기 알림이 늦게 오므로 판정을 그 지연만큼 미룬다(<see cref="PlayerRoller.ServerDamageDelay"/>, 호스트는 바로).
+        /// 대가: 게스트 체력 바가 최대 그만큼 늦게 준다.
+        /// </summary>
         public void ServerApplyDamage(in DamageInfo info)
         {
             if (!IsServer || _serverHealth == null || _dead.Value) return;
             if (_location.Place != PlayerPlace.OnPlanet) return;
-            if (_roller != null && _roller.ServerIsInvulnerable(NetworkManager.ServerTime.Time))
+
+            double now = NetworkManager.ServerTime.Time;
+            float delay = _roller != null ? _roller.ServerDamageDelay() : 0f;
+            if (delay > 0f && _deferred.TryAdd(now, now + delay, info.Amount))
+            {
+                enabled = true; // Update에서 기한이 오면 판정
+                return;
+            }
+            ServerResolve(now, info.Amount);
+        }
+
+        // 서버: 맞은 시각 기준으로 판정 (그사이 도착한 구르기도 본다)
+        private void ServerResolve(double strikeTime, int amount)
+        {
+            if (_dead.Value || _location.Place != PlayerPlace.OnPlanet) return; // 그사이 죽었거나 우주선으로 감
+            if (_roller != null && _roller.ServerIsInvulnerable(strikeTime))
             {
                 _serverDodged++;
-                Debug.Log($"[PlayerHealth] client {OwnerClientId} 구르기 무적으로 피함: 피해 {info.Amount} 무시 (누적 {_serverDodged})");
+                Debug.Log($"[PlayerHealth] client {OwnerClientId} 구르기 무적으로 피함: 피해 {amount} 무시 (누적 {_serverDodged})");
                 return;
             }
 
-            DamageResult result = _serverHealth.ApplyDamage(info.Amount);
+            DamageResult result = _serverHealth.ApplyDamage(amount);
             if (result.Applied == 0) return;
             _current.Value = _serverHealth.Current;
             if (result.Died) ServerDie();
@@ -92,6 +112,7 @@ namespace Game.Player
         // 서버: 우주선으로 옮기고 부활 대기
         private void ServerDie()
         {
+            _deferred.Clear(); // 남은 피해는 버린다 (이미 죽었다)
             _dead.Value = true;
             _respawnAt.Value = NetworkManager.ServerTime.Time + _settings.RespawnWaitSeconds;
             if (_shooter != null) _shooter.ServerResetHeat();
@@ -105,15 +126,20 @@ namespace Game.Player
             enabled = true;
         }
 
-        // 서버: 부활 대기
+        // 서버: 미뤄 둔 피해 판정, 부활 대기. 둘 다 없으면 꺼진다.
         private void Update()
         {
-            if (!_dead.Value || NetworkManager.ServerTime.Time < _respawnAt.Value) return;
-            _serverHealth.Reset();
-            _current.Value = _serverHealth.Current;
-            _dead.Value = false;
-            enabled = false;
-            Debug.Log($"[PlayerHealth] client {OwnerClientId} 부활 (체력 {_current.Value})");
+            double now = NetworkManager.ServerTime.Time;
+            while (_deferred.TryTakeDue(now, out double strikeTime, out int amount)) ServerResolve(strikeTime, amount);
+
+            if (_dead.Value && now >= _respawnAt.Value)
+            {
+                _serverHealth.Reset();
+                _current.Value = _serverHealth.Current;
+                _dead.Value = false;
+                Debug.Log($"[PlayerHealth] client {OwnerClientId} 부활 (체력 {_current.Value})");
+            }
+            enabled = _dead.Value || _deferred.Count > 0;
         }
 
         /// <summary>회복한다 (캡슐). 반환: 실제로 오른 양 (가득 찼거나 죽었으면 0). 실행: 서버.</summary>
