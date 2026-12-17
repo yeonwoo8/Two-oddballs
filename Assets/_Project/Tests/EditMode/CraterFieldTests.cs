@@ -7,11 +7,12 @@ namespace Game.Tests.EditMode
 {
     public class CraterFieldTests
     {
-        private static readonly PlanetSurface Dome = new PlanetSurface(60f, 30f);
+        // 가장자리 10 m에 걸쳐 4 m 내려가는 땅 (언덕 없이 경사만 있어 결과가 일정하다)
+        private static readonly PlanetSurface Ground = new PlanetSurface(30f, new TerrainShape(0f, 0f, 0, edgeWidth: 10f, edgeDrop: 4f));
         private static readonly Crater Standard = new Crater { Center = new float2(5f, 5f), Radius = 3f, Depth = 0.7f };
 
         private static CraterField Field(Aabb2[] boxes = null, KeepFlat[] keep = null) =>
-            new CraterField(Dome, new ObstacleField(boxes ?? new Aabb2[0]), keep ?? new KeepFlat[0], 1.5f);
+            new CraterField(Ground, new ObstacleField(boxes ?? new Aabb2[0]), keep ?? new KeepFlat[0], 1.5f);
 
         [Test]
         public void Bowl_IsDeepestInTheMiddle_AndMeetsTheGroundAtTheRim()
@@ -72,7 +73,7 @@ namespace Game.Tests.EditMode
         public void PlannedCrater_CanBeWalkedOutOf(float distance)
         {
             CraterField f = Field();
-            Assert.IsTrue(CraterRules.TryPlan(new float2(distance, 0f), 3f, 0.7f, 0.15f, 40f, Dome, f, out Crater c));
+            Assert.IsTrue(CraterRules.TryPlan(new float2(distance, 0f), 3f, 0.7f, 0.15f, 40f, Ground, f, out Crater c));
             f.Add(c);
             const float h = 0.05f;
             for (float x = distance - 3.2f; x < distance + 3.2f && x < 28f; x += 0.1f)
@@ -82,14 +83,14 @@ namespace Game.Tests.EditMode
             }
         }
 
-        private static float Height(CraterField f, float x) => Dome.HeightAt(new float2(x, 0f)) - f.DepthAt(new float2(x, 0f));
+        private static float Height(CraterField f, float x) => Ground.HeightAt(new float2(x, 0f)) - f.DepthAt(new float2(x, 0f));
 
         [Test]
         public void NearTheEdge_IsShallower_ThanOnTop()
         {
             CraterField f = Field();
-            CraterRules.TryPlan(float2.zero, 3f, 0.7f, 0.15f, 40f, Dome, f, out Crater top);
-            CraterRules.TryPlan(new float2(24f, 0f), 3f, 0.7f, 0.15f, 40f, Dome, f, out Crater edge);
+            CraterRules.TryPlan(float2.zero, 3f, 0.7f, 0.15f, 40f, Ground, f, out Crater top);
+            CraterRules.TryPlan(new float2(24f, 0f), 3f, 0.7f, 0.15f, 40f, Ground, f, out Crater edge);
             Assert.AreEqual(0.7f, top.Depth, 1e-4f);
             Assert.Less(edge.Depth, top.Depth);
         }
@@ -98,8 +99,8 @@ namespace Game.Tests.EditMode
         public void InsideWallOrOnVein_IsNotDug()
         {
             CraterField f = Field(new[] { new Aabb2(new float2(-1f), new float2(1f)) }, new[] { new KeepFlat(new float2(10f, 0f), 1.3f) });
-            Assert.IsFalse(CraterRules.TryPlan(float2.zero, 3f, 0.7f, 0.15f, 40f, Dome, f, out _));
-            Assert.IsFalse(CraterRules.TryPlan(new float2(10f, 0f), 3f, 0.7f, 0.15f, 40f, Dome, f, out _));
+            Assert.IsFalse(CraterRules.TryPlan(float2.zero, 3f, 0.7f, 0.15f, 40f, Ground, f, out _));
+            Assert.IsFalse(CraterRules.TryPlan(new float2(10f, 0f), 3f, 0.7f, 0.15f, 40f, Ground, f, out _));
         }
 
         [Test]

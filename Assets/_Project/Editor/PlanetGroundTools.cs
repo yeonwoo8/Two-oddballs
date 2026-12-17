@@ -8,7 +8,7 @@ using UnityEngine;
 namespace Game.EditorTools
 {
     /// <summary>
-    /// 둥근 행성 씬 작업 도구 (Tools > Planet). 땅 모양은 <see cref="PlanetGround"/>의 값이 원본이고 메시는 거기서 굽는다.
+    /// 행성 씬 작업 도구 (Tools > Planet). 땅 모양은 <see cref="PlanetGround"/>의 값이 원본이고 메시는 거기서 굽는다.
     ///   Rebuild Ground: 열린 씬의 PlanetGround 값으로 땅 메시 에셋을 다시 굽고 MeshFilter·MeshCollider에 연결
     ///   Snap Selection: 고른 물건을 땅 높이에 놓는다 (Tilted: 경사에 맞춰 기울임 = 소품 / Upright: 세운 채 = 지점)
     /// 실행: 에디터 전용.
@@ -16,8 +16,7 @@ namespace Game.EditorTools
     public static class PlanetGroundTools
     {
         private const string MeshFolder = "Assets/_Project/Art/Models/Planets/Generated";
-        private const int Segments = 96;
-        private const int Rings = 40;
+        private const float Cell = 0.5f; // 격자 간격 (m). 게임 중 GroundChunks의 칸과 맞춘다
 
         [MenuItem("Tools/Planet/Rebuild Ground")]
         private static void RebuildGround()
@@ -83,31 +82,37 @@ namespace Game.EditorTools
             if (tilt) t.rotation = Quaternion.FromToRotation(t.up, surface.NormalAt(xz)) * t.rotation;
         }
 
-        // 높이 공식의 단면을 세로축으로 돌린 윗면
+        // 격자 땅 (게임 중 GroundChunks와 같은 모양: 행성 밖 격자점은 테두리 원 위로 당겨 붙인다)
         private static Mesh BuildTop(in PlanetSurface surface)
         {
-            const int columns = Segments + 1;
-            var vertices = new Vector3[(Rings + 1) * columns];
+            int half = (int)math.ceil(surface.WalkRadius / Cell);
+            int side = 2 * half + 1;
+            var vertices = new Vector3[side * side];
             var normals = new Vector3[vertices.Length];
-            for (int r = 0; r <= Rings; r++)
-                for (int s = 0; s < columns; s++)
+            var inside = new bool[vertices.Length];
+            for (int z = 0; z < side; z++)
+                for (int x = 0; x < side; x++)
                 {
-                    math.sincos(2f * math.PI * (s % Segments) / Segments, out float sin, out float cos);
-                    float2 xz = new float2(cos, sin) * (surface.WalkRadius * r / Rings);
-                    vertices[r * columns + s] = new Vector3(xz.x, surface.HeightAt(xz), xz.y);
-                    normals[r * columns + s] = surface.NormalAt(xz);
+                    int i = z * side + x;
+                    float2 p = new float2(x - half, z - half) * Cell;
+                    float r = math.length(p);
+                    inside[i] = r < surface.WalkRadius;
+                    if (r > surface.WalkRadius) p *= surface.WalkRadius / r;
+                    vertices[i] = new Vector3(p.x, surface.HeightAt(p), p.y);
+                    normals[i] = surface.NormalAt(p);
                 }
 
-            var triangles = new List<int>(Rings * Segments * 6);
-            for (int r = 0; r < Rings; r++)
-                for (int s = 0; s < Segments; s++)
+            var triangles = new List<int>((side - 1) * (side - 1) * 6);
+            for (int z = 0; z < side - 1; z++)
+                for (int x = 0; x < side - 1; x++)
                 {
-                    int a = r * columns + s, b = a + 1, c = a + columns, d = c + 1;
-                    if (r > 0) { triangles.Add(a); triangles.Add(b); triangles.Add(c); } // 가운데 고리는 a와 b가 같은 점
-                    triangles.Add(b); triangles.Add(d); triangles.Add(c);
+                    int a = z * side + x, b = a + 1, d = a + side, e = d + 1;
+                    if (!inside[a] && !inside[b] && !inside[d] && !inside[e]) continue;
+                    triangles.Add(a); triangles.Add(d); triangles.Add(b);
+                    triangles.Add(b); triangles.Add(d); triangles.Add(e);
                 }
 
-            var mesh = new Mesh { vertices = vertices, normals = normals };
+            var mesh = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32, vertices = vertices, normals = normals };
             mesh.SetTriangles(triangles, 0);
             mesh.RecalculateBounds();
             return mesh;

@@ -4,7 +4,7 @@ namespace Game.Level
 {
     /// <summary>
     /// 땅의 기복(언덕) 설정값. 시드로 정해지는 노이즈라 모두 같은 언덕을 본다 (동기화 없음).
-    /// 가운데 <see cref="FlatCenterRadius"/> 안은 평지(착륙 지점, Y2 중앙), 바깥 <see cref="EdgeWidth"/>는 언덕이 사라지며 <see cref="EdgeDrop"/>만큼 내려간다.
+    /// <see cref="FlatCenter"/>에서 <see cref="FlatCenterRadius"/> 안은 평지(Y1 착륙 지점, Y2 중앙), 바깥 <see cref="EdgeWidth"/>는 언덕이 사라지며 <see cref="EdgeDrop"/>만큼 내려간다.
     /// 기본값(default)은 기복 없음. 실행: 모두. 순수 C#.
     /// </summary>
     public readonly struct TerrainShape
@@ -13,7 +13,9 @@ namespace Game.Level
         public readonly float Amplitude;
         /// <summary>언덕 하나의 폭 (m). 클수록 완만하다.</summary>
         public readonly float Wavelength;
-        /// <summary>가운데 평지 반경 (m). 0 = 평지 없음.</summary>
+        /// <summary>평지의 중심 (XZ, m).</summary>
+        public readonly float2 FlatCenter;
+        /// <summary>평지 반경 (m). 0 = 평지 없음.</summary>
         public readonly float FlatCenterRadius;
         /// <summary>평지에서 언덕으로 넘어가는 거리 (m).</summary>
         public readonly float FlatBlend;
@@ -25,8 +27,9 @@ namespace Game.Level
         public readonly float2 Offset;
 
         public TerrainShape(float amplitude, float wavelength, int seed,
-            float flatCenterRadius = 0f, float flatBlend = 0f, float edgeWidth = 0f, float edgeDrop = 0f)
+            float flatCenterRadius = 0f, float flatBlend = 0f, float edgeWidth = 0f, float edgeDrop = 0f, float2 flatCenter = default)
         {
+            FlatCenter = flatCenter;
             Amplitude = math.max(0f, amplitude);
             Wavelength = math.max(0f, wavelength);
             FlatCenterRadius = math.max(0f, flatCenterRadius);
@@ -41,7 +44,7 @@ namespace Game.Level
         public bool HasRelief => (Amplitude > 0f && Wavelength > 0f) || (EdgeWidth > 0f && EdgeDrop > 0f);
 
         /// <summary>
-        /// 중심에서 distance 떨어진 xz의 기복 높이 (m). 가운데 평지 = 0, 가장자리 끝 = −EdgeDrop.
+        /// 행성 중심에서 distance 떨어진 xz의 기복 높이 (m). 평지 = 0, 가장자리 끝 = −EdgeDrop.
         /// </summary>
         public float HeightAt(float2 xz, float distance, float walkRadius)
         {
@@ -50,7 +53,7 @@ namespace Game.Level
             if (Amplitude > 0f && Wavelength > 0f)
             {
                 float center = FlatCenterRadius > 0f
-                    ? math.smoothstep(FlatCenterRadius, FlatCenterRadius + math.max(FlatBlend, 1e-3f), distance)
+                    ? math.smoothstep(FlatCenterRadius, FlatCenterRadius + math.max(FlatBlend, 1e-3f), math.distance(xz, FlatCenter))
                     : 1f;
                 hills = Amplitude * noise.snoise(xz / Wavelength + Offset) * center * (1f - edge);
             }

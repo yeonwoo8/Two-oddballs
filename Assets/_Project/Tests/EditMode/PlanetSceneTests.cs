@@ -15,7 +15,7 @@ namespace Game.Tests.EditMode
     /// </summary>
     public abstract class PlanetSceneTests
     {
-        protected const float GroundRadius = 30f;
+        protected const float GroundRadius = 45f;
 
         private readonly string _name;
         private Scene _scene;
@@ -75,7 +75,7 @@ namespace Game.Tests.EditMode
         {
             int mask = GameLayers.PlayerBlockerMask;
             PlanetSurface surface = Ground().CreateSurface();
-            const float startRadius = GroundRadius - 5f; // 돔이라 가운데에서 수평으로 쏘면 가장자리 경계 위로 지나간다
+            const float startRadius = GroundRadius - 5f; // 가장자리가 내려가 가운데에서 수평으로 쏘면 경계 위로 지나간다
 
             for (int deg = 0; deg < 360; deg += 2)
             {
@@ -196,7 +196,7 @@ namespace Game.Tests.EditMode
         public void GroundSlope_IsWalkable()
         {
             var controller = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Player/Player.prefab").GetComponent<CharacterController>();
-            Assert.Less(Ground().CreateSurface().EdgeSlopeDegrees, controller.slopeLimit - 5f);
+            Assert.Less(Ground().CreateSurface().SteepestSlopeDegrees(0.5f), controller.slopeLimit - 5f);
         }
 
         [Test]

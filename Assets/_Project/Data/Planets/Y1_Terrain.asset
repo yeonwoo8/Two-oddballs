@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 27de1b4c75026a44b87b61736e81134a, type: 3}
+  m_Name: Y1_Terrain
+  m_EditorClassIdentifier: Game.Runtime::Game.Level.TerrainSettings
+  _amplitude: 1.5
+  _wavelength: 18
+  _seed: 1
+  _flatCenter: {x: 0, y: -18}
+  _flatCenterRadius: 10
+  _flatBlend: 6
+  _edgeWidth: 5
+  _edgeDrop: 1

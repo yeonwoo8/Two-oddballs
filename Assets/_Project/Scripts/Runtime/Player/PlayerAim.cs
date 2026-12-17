@@ -99,7 +99,7 @@ namespace Game.Player
                 targetId = 0;
             }
 
-            // 2) 둥근 행성 위: 커서 아래 땅 (지평선 너머 하늘을 가리켜도 방향은 나온다)
+            // 2) 언덕 있는 행성 위: 커서 아래 땅 (언덕에 가려지면 앞 언덕)
             PlanetGround ground = PlanetGround.Current;
             if (ground != null && !ground.Surface.IsFlat && _location.Place == PlayerPlace.OnPlanet)
                 return ground.TryPoint(ray.origin, ray.direction, out float2 point) && TryDirectionTo(point, position, out direction);

@@ -451,7 +451,7 @@ Bootstrap (항상)        NetworkManager, 세션 메뉴, 카메라
 - **근거·검증**: EditMode 10개(누른 순간 1개·1초 뒤 11개·시작 전 0·144/20fps 같은 결과·가진 수/빈자리 제한·가득/없음 0·출발 조건) → 전체 285/285. 호스트(키 입력 주입): 엔진 앞 E → 줌·카메라 켜짐·그 누름으론 안 들어감(0), 누르고 있기 → 가방 30개가 다 들어가자 서버가 넣기 종료, Esc → 줌 해제, 200개 들고 다시 → **70개를 6.9초**(초당 10.1)에 넣고 100에서 멈춤·가방 130 남음·출발 가능 true. 스크린샷 2장(가득 찬 줌 화면, 넣는 중 29/100).
 - 코드: `EngineFeedRules.cs`, `ShipEngine.cs`, `EngineSettings.cs`, `PlayerEngineFeeder.cs`, `EngineFocusCamera.cs`, `EngineGaugeView.cs`, `EngineFeedFx.cs`, `EnginePromptView.cs`, `EngineFeedView.cs`, `PlanetData.cs`(`GemItem`), `PlayerInventory.cs`(`ServerRemove`, `CountSynced`), `GemEngine.prefab`, Ship 씬(`EngineFocus`), Bootstrap(`EngineHud`, 브레인 블렌드)
 
-## 33. 둥근 행성: 판정은 평면 그대로, 높이만 공식으로
+## 33. 둥근 행성: 판정은 평면 그대로, 높이만 공식으로 (2026-12-18 돔 → 언덕, 44장)
 - **문제**: 납작한 원판 행성을 반구처럼 둥글게 하고 싶다. 하지만 탄·융합·몬스터 이동이 모두 XZ 평면 2D 계산이고(결정적 시뮬레이션, 테스트), 중력은 −Y다.
 - **선택**:
   - **땅 높이를 공식 하나로**(`PlanetSurface`, 순수 C#): 반지름이 큰 구의 윗부분. XZ → 높이·법선. 판정은 전부 XZ에 그대로 두고 **높이는 그릴 때만** 더한다. 모두 같은 공식을 쓰므로 동기화할 것이 없다(몬스터·구체의 `NetworkTransform`은 여전히 Y를 보내지 않음). 반지름 0 = 평지(Y2 중앙).
@@ -636,6 +636,22 @@ Bootstrap (항상)        NetworkManager, 세션 메뉴, 카메라
   - 측정 도구에서 고친 것: 판정이 늦게 기록되니 분석기가 맞은 시각 뒤 0.1초만 보던 것을 0.5초로 넓혔다(처음엔 전부 "범위 밖"으로 잘못 나옴).
   - 겪은 것: 무적 표시를 깜빡임(렌더러 끄기)으로 했더니 Animator가 멈춰 동작이 끊겼다 → 몸 색 밝히기로 바꿨다가, 어색하다는 피드백으로 기본은 표시 없음(디버그 옵션으로만 남김). 구른 뒤 Run이 끼던 것도 함께 고침(11장 표).
 - 코드: `RollRules.cs`, `DeferredDamage.cs`, `PlayerRoller.cs`, `RollSettings.cs`, `IRollBlocker.cs`, 측정 `Measure/RollTrial.cs`·`run.py roll`, `PlayerMovement`·`PlayerHealth`·`PlayerMiner`·`PlayerFusionAim`·`PlayerAnimationDriver`
+
+## 44. 언덕 지형: 돔 대신 시드 노이즈, 판정은 여전히 평면
+- **문제**: 돔(곡률 R60)은 "둥근 행성" 느낌은 주지만 땅이 밋밋하고, 맵(반경 30m)이 좁다. 아스트로니어처럼 곳곳에 높낮이가 있는 행성을 원했다. 판정(XZ 평면 탄 시뮬레이션)과 네트워크는 건드리고 싶지 않다.
+- **선택** (`TerrainShape`·`PlanetSurface`·`TerrainSettings`):
+  - 높이 = 시드 심플렉스 노이즈 언덕(±1.5m, 폭 18m) × 평지·가장자리 감쇠 − 구덩이. 공식이 한 곳이라 탄·조준선(`ShotPath`가 이미 "파이기 전 땅"을 따라감)·몬스터·드롭·구덩이가 코드 변경 없이 따라온다.
+  - 시드가 같으면 모두 같은 땅을 계산 → **동기화 없음**. 판정은 여전히 XZ라 언덕이 탄을 막지 않고, 그림만 땅 위 일정 높이로 넘어간다.
+  - `FlatCenter` + `FlatCenterRadius`: 그 원 안은 높이 0 평지. Y1은 우주선 자리(0,−18) 반경 10m, Y2는 가운데 반경 22m(기둥·고리 기획의 중앙 평지).
+  - 가장자리 5m는 언덕이 사라지며 1m 내려간다. 수치는 행성마다 SO 에셋(`Y1_Terrain`, `Y2_Terrain`).
+  - 커서 조준: 구와 광선의 식 대신 **광선을 0.25m씩 전진**시켜 처음 땅 밑으로 들어간 구간을 찾고 이분법 12번으로 좁힌다. 언덕 뒤를 가리키면 앞 언덕에 맞는다. 땅 높이 범위 [−(높이+내려감), +높이] 안에서만 걸어 걸음 수가 작다(쿼터뷰에서 약 30걸음).
+  - 법선은 양옆 높이 차이(0.05m)로. 구덩이 깊이 맞추기(`CraterRules.TryPlan`)는 "돔이면 바깥 끝이 가장 가파르다"는 가정을 버리고 가운데+둘레 8곳의 경사 중 최대를 쓴다.
+  - 맵 반경 30 → 45m. 땅 메시 굽기를 원형 고리에서 0.5m 격자(게임 중 `GroundChunks`와 같은 모양)로 바꿔 언덕을 표현, NavMesh 다시 구움. 배치물은 ×1.5로 밀고 땅에 붙임(우주선·착륙 지점은 그대로).
+- **대안**: 높이맵 텍스처(구덩이 공식과 따로 놀고 크기 고정), Unity Terrain(네모·원형 가장자리와 안 맞고 런타임 구덩이가 무거움), 돔 + 노이즈(가장자리 경사가 더해져 걷기 한계를 넘음), 언덕을 서버가 보내기(공식이면 필요 없음).
+- **근거·검증**: `TerrainReliefTests` 13개(같은 시드 같은 땅·높이 범위·중심/비켜 둔 평지·가장자리·최대 경사 시드 3개·커서 정확도·튐 없음·하늘/카메라 뒤), EditMode 453개 통과(돔 전용 테스트 제거). 씬 검사: 메시 높이 = 공식(0.03m 안), 장애물이 땅에 박힘, 경계 틈 없음, 가장 가파른 곳 < Slope Limit − 5°.
+- **겪은 것 (가장자리 경사)**: 처음 가장자리를 2m 내렸더니 최대 경사 45.8°(걷기 한계 45°). 언덕만으로 이미 약 31°인데, 가장자리 5m 안에서 "언덕이 사라지는 경사"와 "내려가는 경사"가 더해졌다. 내려감을 1m로 줄여 시드 1~3에서 36~39°. 테스트가 먼저 잡았다.
+- **겪은 것 (장애물이 뜸)**: 배치를 옮긴 직후 콜라이더 bounds를 읽어 높이를 맞췄더니 옛 자리 기준이었다(물리 동기화 전). `Physics.SyncTransforms` 후 상자 바닥 9×9 지점의 최저 높이로 다시 맞춤.
+- 코드: `TerrainShape.cs`, `PlanetSurface.cs`, `TerrainSettings.cs`, `PlanetGround.cs`, `CraterField.cs`(TryPlan), `PlanetGroundTools.cs`(격자 굽기), 에셋 `Data/Planets/Y1_Terrain`·`Y2_Terrain`
 
 ---
 *새 기능을 끝낼 때마다 해당 절을 추가하거나 갱신한다.*

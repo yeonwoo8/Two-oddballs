@@ -15,10 +15,17 @@ namespace Game.Tests.EditMode
         protected override int ExpectedSpawners => 1; // 잡몹만 (대형 몬스터는 플레이테스트 후)
 
         [Test]
-        public void Ground_IsFlat()
+        public void Ground_IsFlatInTheMiddle()
         {
-            // 기둥 위에서 먼 고리를 쏘는 행성이라 가운데는 평지 (기획서 11장)
-            Assert.IsTrue(LevelAssert.FindInScene<PlanetGround>(OpenedScene).Single().CreateSurface().IsFlat);
+            // 기둥 위에서 먼 고리를 쏘는 행성이라 가운데는 평지, 바깥은 언덕 (기획서 11장)
+            PlanetSurface surface = LevelAssert.FindInScene<PlanetGround>(OpenedScene).Single().CreateSurface();
+            for (int deg = 0; deg < 360; deg += 15)
+                for (float r = 0f; r <= 20f; r += 2.5f)
+                {
+                    Vector3 p = Quaternion.Euler(0f, deg, 0f) * Vector3.forward * r;
+                    Assert.AreEqual(0f, surface.HeightAt(new Unity.Mathematics.float2(p.x, p.z)), 1e-4f, $"{p}");
+                }
+            Assert.IsFalse(surface.IsFlat, "바깥 언덕");
         }
 
         [Test]

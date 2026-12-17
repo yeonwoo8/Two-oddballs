@@ -100,13 +100,24 @@ namespace Game.Level
             in PlanetSurface surface, CraterField field, out Crater crater)
         {
             crater = default;
-            float3 normal = surface.NormalAt(center * (1f + radius / math.max(radius, math.length(center)))); // 구덩이의 바깥쪽 끝이 가장 가파르다
-            float groundSlope = math.length(normal.xz) / normal.y;
+            // 언덕이라 어디가 가장 가파른지 몰라 가운데와 둘레 8곳을 잰다
+            float groundSlope = SlopeAt(surface, center);
+            for (int i = 0; i < 8; i++)
+            {
+                math.sincos(i * math.PI / 4f, out float sin, out float cos);
+                groundSlope = math.max(groundSlope, SlopeAt(surface, center + new float2(cos, sin) * radius));
+            }
             float allowed = math.tan(math.radians(maxSlopeDegrees)) - groundSlope;
             float fitted = math.min(depth, allowed * radius / SteepestSlope);
             if (fitted * field.OpenShare(center) < minDepth) return false;
             crater = new Crater { Center = center, Radius = radius, Depth = fitted };
             return true;
+        }
+
+        private static float SlopeAt(in PlanetSurface surface, float2 xz)
+        {
+            float3 normal = surface.NormalAt(xz);
+            return math.length(normal.xz) / normal.y;
         }
     }
 }

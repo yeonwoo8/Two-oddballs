@@ -16,7 +16,9 @@ namespace Game.Level
         [Tooltip("같은 시드면 같은 언덕")]
         [SerializeField] private int _seed = 1;
 
-        [Header("가운데 평지 (착륙 지점, Y2 중앙)")]
+        [Header("평지 (Y1 착륙 지점, Y2 중앙)")]
+        [Tooltip("평지의 중심 (월드 X, Z)")]
+        [SerializeField] private Vector2 _flatCenter;
         [Tooltip("이 반경 안은 평지 (m). 0 = 평지 없음")]
         [SerializeField, Min(0f)] private float _flatCenterRadius;
         [Tooltip("평지에서 언덕으로 넘어가는 거리 (m)")]
@@ -30,6 +32,7 @@ namespace Game.Level
 
         /// <summary>순수 로직에 넘길 설정값.</summary>
         public TerrainShape Shape =>
-            new TerrainShape(_amplitude, _wavelength, _seed, _flatCenterRadius, _flatBlend, _edgeWidth, _edgeDrop);
+            new TerrainShape(_amplitude, _wavelength, _seed, _flatCenterRadius, _flatBlend, _edgeWidth, _edgeDrop,
+                new Unity.Mathematics.float2(_flatCenter.x, _flatCenter.y));
     }
 }

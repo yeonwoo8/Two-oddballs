@@ -13,10 +13,10 @@ namespace Game.Level
     /// </summary>
     public sealed class PlanetGround : MonoBehaviour
     {
-        [Tooltip("땅의 곡률 반지름 (m). 작을수록 둥글다. 0 = 평평")]
-        [SerializeField, Min(0f)] private float _curvatureRadius = 60f;
+        [Tooltip("언덕 모양. 비우면 평평")]
+        [SerializeField] private TerrainSettings _terrain;
         [Tooltip("걸어 다니는 반경 (m)")]
-        [SerializeField, Min(1f)] private float _walkRadius = 30f;
+        [SerializeField, Min(1f)] private float _walkRadius = 45f;
 
         [Tooltip("구덩이 안에서 쏜 탄·조준선이 이 거리(m)에 걸쳐 원래 높이로 올라온다 (그림만)")]
         [SerializeField, Min(0.1f)] private float _shotRiseDistance = 6f;
@@ -42,7 +42,7 @@ namespace Game.Level
         }
 
         /// <summary>지금 설정값의 땅 모양 (메시 굽기·레벨 검증용. 게임 중에는 <see cref="Surface"/>).</summary>
-        public PlanetSurface CreateSurface() => new PlanetSurface(_curvatureRadius, _walkRadius);
+        public PlanetSurface CreateSurface() => new PlanetSurface(_walkRadius, _terrain != null ? _terrain.Shape : default);
 
         /// <summary>이 행성을 파일 수 있게 한다.</summary>
         public void UseCraters(CraterField craters) => Craters = craters;

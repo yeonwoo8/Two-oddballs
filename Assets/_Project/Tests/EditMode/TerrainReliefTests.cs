@@ -12,15 +12,14 @@ namespace Game.Tests.EditMode
         private const float EdgeDrop = 1f;
 
         private static PlanetSurface Hills(int seed = 1, float flatCenter = 0f) =>
-            new PlanetSurface(0f, Walk, new TerrainShape(Amp, 18f, seed, flatCenter, 6f, EdgeWidth, EdgeDrop));
+            new PlanetSurface(Walk, new TerrainShape(Amp, 18f, seed, flatCenter, 6f, EdgeWidth, EdgeDrop));
 
         private static float3 Toward(float3 from, float3 to) => math.normalize(to - from);
 
         [Test]
-        public void NoRelief_KeepsOldShapes()
+        public void NoRelief_IsFlat()
         {
-            Assert.IsTrue(new PlanetSurface(0f, Walk).IsFlat);
-            Assert.AreEqual(new PlanetSurface(60f, 30f).HeightAt(new float2(30f, 0f)), -8.04f, 0.01f);
+            Assert.IsTrue(new PlanetSurface(Walk).IsFlat);
             Assert.IsFalse(Hills().IsFlat);
         }
 
@@ -73,6 +72,19 @@ namespace Game.Tests.EditMode
                 outside = math.max(outside, math.abs(s.HeightAt(new float2(cos, sin) * 20f)));
             }
             Assert.Greater(outside, 0.2f);
+        }
+
+        [Test]
+        public void FlatCenter_CanSitOffCenter()
+        {
+            // Y1: 착륙 지점(우주선 자리)이 행성 가운데가 아니다
+            var spot = new float2(0f, -27f);
+            var s = new PlanetSurface(Walk, new TerrainShape(Amp, 18f, 1, 10f, 6f, EdgeWidth, EdgeDrop, spot));
+            for (int deg = 0; deg < 360; deg += 30)
+            {
+                math.sincos(math.radians(deg), out float sin, out float cos);
+                Assert.AreEqual(0f, s.HeightAt(spot + new float2(cos, sin) * 9.9f), 1e-5f, $"{deg}°");
+            }
         }
 
         [Test]
