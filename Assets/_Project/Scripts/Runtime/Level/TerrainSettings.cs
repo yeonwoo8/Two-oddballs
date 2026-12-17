@@ -10,9 +10,13 @@ namespace Game.Level
     public sealed class TerrainSettings : ScriptableObject
     {
         [Tooltip("언덕 높이 (m, ±). 높으면 쿼터뷰에서 언덕 뒤 적이 가려진다")]
-        [SerializeField, Min(0f)] private float _amplitude = 1.5f;
+        [SerializeField, Min(0f)] private float _amplitude = 0.6f;
         [Tooltip("언덕 하나의 폭 (m). 클수록 완만하다")]
-        [SerializeField, Min(1f)] private float _wavelength = 18f;
+        [SerializeField, Min(1f)] private float _wavelength = 20f;
+        [Tooltip("저폴리 삼각형 크기 (m). 클수록 면이 크고 각지다. 0 = 매끈함")]
+        [SerializeField, Min(0f)] private float _cell = 3f;
+        [Tooltip("격자점마다 더하는 잔 울퉁불퉁함 (m, ±). 이웃 면의 명암이 달라져 저폴리 면이 보인다")]
+        [SerializeField, Min(0f)] private float _bump = 0.2f;
         [Tooltip("같은 시드면 같은 언덕")]
         [SerializeField] private int _seed = 1;
 
@@ -33,6 +37,6 @@ namespace Game.Level
         /// <summary>순수 로직에 넘길 설정값.</summary>
         public TerrainShape Shape =>
             new TerrainShape(_amplitude, _wavelength, _seed, _flatCenterRadius, _flatBlend, _edgeWidth, _edgeDrop,
-                new Unity.Mathematics.float2(_flatCenter.x, _flatCenter.y));
+                new Unity.Mathematics.float2(_flatCenter.x, _flatCenter.y), _cell, _bump);
     }
 }

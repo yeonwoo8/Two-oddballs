@@ -12,8 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 27de1b4c75026a44b87b61736e81134a, type: 3}
   m_Name: Y1_Terrain
   m_EditorClassIdentifier: Game.Runtime::Game.Level.TerrainSettings
-  _amplitude: 1.5
-  _wavelength: 18
+  _amplitude: 0.6
+  _wavelength: 20
+  _cell: 3
+  _bump: 0.2
   _seed: 1
   _flatCenter: {x: 0, y: -18}
   _flatCenterRadius: 10

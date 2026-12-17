@@ -16,7 +16,7 @@ namespace Game.EditorTools
     public static class PlanetGroundTools
     {
         private const string MeshFolder = "Assets/_Project/Art/Models/Planets/Generated";
-        private const float Cell = 0.5f; // 격자 간격 (m). 게임 중 GroundChunks의 칸과 맞춘다
+        private const float DefaultCell = 0.5f; // 땅 모양에 저폴리 격자가 없을 때 (m)
 
         [MenuItem("Tools/Planet/Rebuild Ground")]
         private static void RebuildGround()
@@ -82,40 +82,52 @@ namespace Game.EditorTools
             if (tilt) t.rotation = Quaternion.FromToRotation(t.up, surface.NormalAt(xz)) * t.rotation;
         }
 
-        // 격자 땅 (게임 중 GroundChunks와 같은 모양: 행성 밖 격자점은 테두리 원 위로 당겨 붙인다)
+        // 격자 땅 (게임 중 GroundChunks와 같은 모양: 같은 격자·대각선, 행성 밖 격자점은 테두리 원 위로 당겨 붙인다).
+        // 삼각형마다 꼭짓점을 따로 둬 면 법선으로 칠한다 (저폴리).
         private static Mesh BuildTop(in PlanetSurface surface)
         {
-            int half = (int)math.ceil(surface.WalkRadius / Cell);
+            float cell = surface.Relief.Cell > 0f ? surface.Relief.Cell : DefaultCell;
+            int half = (int)math.ceil(surface.WalkRadius / cell);
             int side = 2 * half + 1;
-            var vertices = new Vector3[side * side];
-            var normals = new Vector3[vertices.Length];
-            var inside = new bool[vertices.Length];
+            var grid = new Vector3[side * side];
+            var inside = new bool[grid.Length];
             for (int z = 0; z < side; z++)
                 for (int x = 0; x < side; x++)
                 {
                     int i = z * side + x;
-                    float2 p = new float2(x - half, z - half) * Cell;
+                    float2 p = new float2(x - half, z - half) * cell;
                     float r = math.length(p);
                     inside[i] = r < surface.WalkRadius;
                     if (r > surface.WalkRadius) p *= surface.WalkRadius / r;
-                    vertices[i] = new Vector3(p.x, surface.HeightAt(p), p.y);
-                    normals[i] = surface.NormalAt(p);
+                    grid[i] = new Vector3(p.x, surface.SmoothHeightAt(p), p.y);
                 }
 
-            var triangles = new List<int>((side - 1) * (side - 1) * 6);
+            var vertices = new List<Vector3>((side - 1) * (side - 1) * 6);
+            var normals = new List<Vector3>(vertices.Capacity);
+            var triangles = new List<int>(vertices.Capacity);
             for (int z = 0; z < side - 1; z++)
                 for (int x = 0; x < side - 1; x++)
                 {
                     int a = z * side + x, b = a + 1, d = a + side, e = d + 1;
                     if (!inside[a] && !inside[b] && !inside[d] && !inside[e]) continue;
-                    triangles.Add(a); triangles.Add(d); triangles.Add(b);
-                    triangles.Add(b); triangles.Add(d); triangles.Add(e);
+                    AddFace(grid[a], grid[d], grid[b], vertices, normals, triangles);
+                    AddFace(grid[b], grid[d], grid[e], vertices, normals, triangles);
                 }
 
-            var mesh = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32, vertices = vertices, normals = normals };
+            var mesh = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            mesh.SetVertices(vertices);
+            mesh.SetNormals(normals);
             mesh.SetTriangles(triangles, 0);
             mesh.RecalculateBounds();
             return mesh;
+        }
+
+        private static void AddFace(Vector3 a, Vector3 b, Vector3 c, List<Vector3> vertices, List<Vector3> normals, List<int> triangles)
+        {
+            Vector3 n = Vector3.Cross(b - a, c - a).normalized;
+            triangles.Add(vertices.Count); vertices.Add(a); normals.Add(n);
+            triangles.Add(vertices.Count); vertices.Add(b); normals.Add(n);
+            triangles.Add(vertices.Count); vertices.Add(c); normals.Add(n);
         }
     }
 }

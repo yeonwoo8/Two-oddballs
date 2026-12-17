@@ -7,7 +7,8 @@ namespace Game.Level
     /// <summary>
     /// 파일 수 있는 땅. 구워 둔 땅 메시는 통째로 고치면 무거우므로, 게임이 시작되면 네모 조각(청크)으로 나눈 메시로 바꿔 끼우고
     /// 구덩이가 생기면 걸친 조각만 다시 만든다 (보이는 메시 + 걷는 충돌). 높이 공식은 <see cref="PlanetGround.GroundHeight"/>와 같다.
-    /// 격자점이 행성 밖이면 테두리 원 위로 당겨 붙여 가장자리를 둥글게 맞춘다. 길찾기(NavMesh)는 다시 굽지 않는다 — 길은 XZ로만 쓰고 높이는 땅 공식.
+    /// 격자점이 행성 밖이면 테두리 원 위로 당겨 붙여 가장자리를 둥글게 맞춘다.
+    /// 저폴리: 격자 간격은 땅 모양(<see cref="TerrainShape.Cell"/>)을 따르고, 삼각형마다 꼭짓점을 따로 둬 면 하나가 한 방향(면 법선)으로 칠해진다. 길찾기(NavMesh)는 다시 굽지 않는다 — 길은 XZ로만 쓰고 높이는 땅 공식.
     /// 실행: 모두, 로컬. 고칠 조각이 있을 때만 LateUpdate.
     /// </summary>
     [RequireComponent(typeof(PlanetGround), typeof(MeshRenderer), typeof(MeshCollider))]
@@ -15,7 +16,7 @@ namespace Game.Level
     {
         private const float SlopeStep = 0.1f; // 구덩이 기울기를 재는 간격 (m)
 
-        [Tooltip("격자 간격 (m). 작을수록 구덩이가 매끈하고 무겁다")]
+        [Tooltip("격자 간격 (m). 땅 모양에 저폴리 격자가 있으면 그 값을 쓴다. 작을수록 구덩이가 매끈하고 무겁다")]
         [SerializeField, Range(0.25f, 2f)] private float _cell = 0.5f;
         [Tooltip("조각 한 변의 칸 수")]
         [SerializeField, Range(4, 64)] private int _cellsPerChunk = 16;
@@ -28,10 +29,12 @@ namespace Game.Level
             public Mesh Mesh;
             public MeshCollider Collider;
             public MeshRenderer Renderer;
-            public int[] Triangles;
+            public int[] Triangles;   // 0, 1, 2, ... (삼각형마다 꼭짓점 따로)
+            public int[] Corners;     // 꼭짓점 → 격자점 번호
             public Vector3[] Vertices;
             public Vector3[] Normals;
-            public float[] Depths;
+            public Vector3[] Grid;    // 격자점 위치 (구덩이 포함)
+            public float[] Depths;    // 격자점 파인 깊이
             public int2 FirstCell;
             public bool Dirty;
         }
@@ -40,6 +43,7 @@ namespace Game.Level
         private PlanetSurface _surface;
         private Chunk[] _chunks; // 행성 밖 조각은 null
         private int _perSide;
+        private float _cellSize;
         private Material[] _intact, _dug;
         private readonly List<int> _groundTriangles = new List<int>();
         private readonly List<int> _soilTriangles = new List<int>();
@@ -68,7 +72,8 @@ namespace Game.Level
             int side = _cellsPerChunk + 1;
             _intact = new[] { source.sharedMaterial };
             _dug = new[] { source.sharedMaterial, _soil };
-            _perSide = 2 * (int)math.ceil(_surface.WalkRadius / (_cell * _cellsPerChunk));
+            _cellSize = _surface.Relief.Cell > 0f ? _surface.Relief.Cell : _cell;
+            _perSide = 2 * (int)math.ceil(_surface.WalkRadius / (_cellSize * _cellsPerChunk));
             _chunks = new Chunk[_perSide * _perSide];
 
             var triangles = new List<int>(_cellsPerChunk * _cellsPerChunk * 6);
@@ -83,14 +88,17 @@ namespace Game.Level
                 var chunk = new Chunk
                 {
                     FirstCell = first,
-                    Triangles = triangles.ToArray(),
-                    Vertices = new Vector3[side * side],
-                    Normals = new Vector3[side * side],
+                    Corners = triangles.ToArray(),
+                    Triangles = new int[triangles.Count],
+                    Vertices = new Vector3[triangles.Count],
+                    Normals = new Vector3[triangles.Count],
+                    Grid = new Vector3[side * side],
                     Depths = new float[side * side],
                     Mesh = new Mesh { name = "GroundChunk" },
                     Collider = go.GetComponent<MeshCollider>(),
                     Renderer = go.GetComponent<MeshRenderer>(),
                 };
+                for (int t = 0; t < chunk.Triangles.Length; t++) chunk.Triangles[t] = t;
                 chunk.Mesh.MarkDynamic();
                 go.GetComponent<MeshFilter>().sharedMesh = chunk.Mesh;
                 chunk.Renderer.shadowCastingMode = source.shadowCastingMode;
@@ -120,11 +128,11 @@ namespace Game.Level
                 }
         }
 
-        private bool IsInside(int2 point) => math.length((float2)point * _cell) < _surface.WalkRadius;
+        private bool IsInside(int2 point) => math.length((float2)point * _cellSize) < _surface.WalkRadius;
 
         private void HandleDug(Crater crater)
         {
-            float size = _cell * _cellsPerChunk;
+            float size = _cellSize * _cellsPerChunk;
             int2 min = (int2)math.floor((crater.Center - crater.Radius) / size) + _perSide / 2;
             int2 max = (int2)math.floor((crater.Center + crater.Radius) / size) + _perSide / 2;
             min = math.max(min, 0);
@@ -147,21 +155,29 @@ namespace Game.Level
             enabled = false;
         }
 
-        // 그 원 안에 있는 격자점만 높이와 법선을 지금 땅으로 다시 쓴다 (구덩이가 쌓여도 새로 파인 넓이만큼만 일한다)
+        // 그 원 안에 있는 격자점만 높이를 지금 땅으로 다시 쓰고, 삼각형 꼭짓점·면 법선을 다시 맞춘다
         private void Shape(Chunk chunk, float2 center, float radius)
         {
             int side = _cellsPerChunk + 1;
-            for (int i = 0; i < chunk.Vertices.Length; i++)
+            for (int i = 0; i < chunk.Grid.Length; i++)
             {
-                float2 p = (float2)(chunk.FirstCell + new int2(i % side, i / side)) * _cell;
+                float2 p = (float2)(chunk.FirstCell + new int2(i % side, i / side)) * _cellSize;
                 float r = math.length(p);
                 if (r > _surface.WalkRadius) p *= _surface.WalkRadius / r;
                 if (math.distancesq(p, center) > radius * radius) continue;
                 // 시작할 때는 PlanetGround.Awake보다 먼저 올 수 있어 땅 모양은 직접 만든 것을 쓴다
                 float depth = _ground.Craters != null ? _ground.Craters.DepthAt(p) : 0f;
                 chunk.Depths[i] = depth;
-                chunk.Vertices[i] = new Vector3(p.x, _surface.HeightAt(p) - depth, p.y);
-                chunk.Normals[i] = NormalAt(p);
+                chunk.Grid[i] = new Vector3(p.x, _surface.SmoothHeightAt(p) - depth, p.y); // 격자점 = 매끈한 높이 (저폴리 공식과 같은 점)
+            }
+
+            // 조각 하나에 최대 1536개라 통째로 다시 맞춘다 (파일 때만)
+            for (int k = 0; k < chunk.Vertices.Length; k += 3)
+            {
+                Vector3 a = chunk.Grid[chunk.Corners[k]], b = chunk.Grid[chunk.Corners[k + 1]], c = chunk.Grid[chunk.Corners[k + 2]];
+                Vector3 n = Vector3.Cross(b - a, c - a).normalized;
+                chunk.Vertices[k] = a; chunk.Vertices[k + 1] = b; chunk.Vertices[k + 2] = c;
+                chunk.Normals[k] = n; chunk.Normals[k + 1] = n; chunk.Normals[k + 2] = n;
             }
         }
 
@@ -183,7 +199,8 @@ namespace Game.Level
             int[] t = chunk.Triangles;
             for (int i = 0; i < t.Length; i += 3)
             {
-                bool soil = chunk.Depths[t[i]] + chunk.Depths[t[i + 1]] + chunk.Depths[t[i + 2]] > _soilDepth * 3f;
+                int[] g = chunk.Corners;
+                bool soil = chunk.Depths[g[t[i]]] + chunk.Depths[g[t[i + 1]]] + chunk.Depths[g[t[i + 2]]] > _soilDepth * 3f;
                 List<int> into = soil ? _soilTriangles : _groundTriangles;
                 into.Add(t[i]); into.Add(t[i + 1]); into.Add(t[i + 2]);
             }
@@ -192,17 +209,6 @@ namespace Game.Level
             chunk.Mesh.SetTriangles(_groundTriangles, 0);
             if (dug) chunk.Mesh.SetTriangles(_soilTriangles, 1);
             chunk.Renderer.sharedMaterials = dug ? _dug : _intact;
-        }
-
-        private Vector3 NormalAt(float2 p)
-        {
-            float3 n = _surface.NormalAt(p);
-            CraterField craters = _ground.Craters;
-            if (craters == null || craters.Count == 0) return n;
-            n /= n.y;
-            n.x += (craters.DepthAt(p + new float2(SlopeStep, 0f)) - craters.DepthAt(p - new float2(SlopeStep, 0f))) / (2f * SlopeStep);
-            n.z += (craters.DepthAt(p + new float2(0f, SlopeStep)) - craters.DepthAt(p - new float2(0f, SlopeStep))) / (2f * SlopeStep);
-            return math.normalize(n);
         }
     }
 }

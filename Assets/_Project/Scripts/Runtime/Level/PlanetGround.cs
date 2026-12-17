@@ -55,7 +55,7 @@ namespace Game.Level
         }
 
         /// <summary>이 땅의 높이 (구덩이 포함).</summary>
-        public float GroundHeight(float2 xz) => Craters != null ? Surface.HeightAt(xz) - Craters.DepthAt(xz) : Surface.HeightAt(xz);
+        public float GroundHeight(float2 xz) => Surface.HeightAt(xz, Craters);
 
         /// <summary>커서 광선이 가리키는 땅 위치. 구덩이 안이면 낮아진 바닥까지 광선을 더 따라간다.</summary>
         public bool TryPoint(float3 origin, float3 direction, out float2 xz)

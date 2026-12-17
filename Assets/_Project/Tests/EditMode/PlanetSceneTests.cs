@@ -183,7 +183,7 @@ namespace Game.Tests.EditMode
             var collider = Ground().GetComponent<MeshCollider>();
             Assert.AreSame(collider.sharedMesh, Ground().GetComponent<MeshFilter>().sharedMesh);
             for (int deg = 0; deg < 360; deg += 15)
-            for (float r = 0f; r < GroundRadius - 0.5f; r += 1.7f)
+            for (float r = 0f; r < GroundRadius - 2f; r += 1.7f) // 테두리 칸은 격자점을 원 위로 당겨 붙여 공식과 조금 다르다
             {
                 Vector3 p = Quaternion.Euler(0f, deg, 0f) * Vector3.forward * r;
                 float height = surface.HeightAt(new float2(p.x, p.z));

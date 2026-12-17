@@ -20,7 +20,7 @@ namespace Game.Tests.EditMode
             // 기둥 위에서 먼 고리를 쏘는 행성이라 가운데는 평지, 바깥은 언덕 (기획서 11장)
             PlanetSurface surface = LevelAssert.FindInScene<PlanetGround>(OpenedScene).Single().CreateSurface();
             for (int deg = 0; deg < 360; deg += 15)
-                for (float r = 0f; r <= 20f; r += 2.5f)
+                for (float r = 0f; r <= 15f; r += 2.5f) // 평지 22m에서 저폴리 격자 두 칸 안쪽
                 {
                     Vector3 p = Quaternion.Euler(0f, deg, 0f) * Vector3.forward * r;
                     Assert.AreEqual(0f, surface.HeightAt(new Unity.Mathematics.float2(p.x, p.z)), 1e-4f, $"{p}");
