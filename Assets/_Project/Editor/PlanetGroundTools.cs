@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Game.Level;
+using Unity.AI.Navigation;
 using Unity.Mathematics;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -9,7 +10,9 @@ namespace Game.EditorTools
 {
     /// <summary>
     /// 행성 씬 작업 도구 (Tools > Planet). 땅 모양은 <see cref="PlanetGround"/>의 값이 원본이고 메시는 거기서 굽는다.
-    ///   Rebuild Ground: 열린 씬의 PlanetGround 값으로 땅 메시 에셋을 다시 굽고 MeshFilter·MeshCollider에 연결
+    ///   Rebuild Ground: 열린 씬의 PlanetGround 값으로 땅 메시 에셋을 다시 굽고 MeshFilter·MeshCollider에 연결한 뒤,
+    ///                   <see cref="GroundAnchor"/> 물건을 전부 땅에 다시 맞추고 NavMesh를 다시 굽는다 (지형을 바꾸면 이것 하나만 누른다)
+    ///   Snap All Anchors: 땅은 두고 표식 물건만 다시 맞춘다
     ///   Snap Selection: 고른 물건을 땅 높이에 놓는다 (Tilted: 경사에 맞춰 기울임 = 소품 / Upright: 세운 채 = 지점)
     /// 실행: 에디터 전용.
     /// </summary>
@@ -21,7 +24,52 @@ namespace Game.EditorTools
         [MenuItem("Tools/Planet/Rebuild Ground")]
         private static void RebuildGround()
         {
-            foreach (PlanetGround ground in Object.FindObjectsByType<PlanetGround>(FindObjectsSortMode.None)) Rebuild(ground);
+            foreach (PlanetGround ground in Object.FindObjectsByType<PlanetGround>(FindObjectsSortMode.None))
+            {
+                Rebuild(ground);
+                int moved = SnapAnchors(ground);
+                BakeNavMesh(ground);
+                Debug.Log($"[Planet] {ground.gameObject.scene.name}: 땅 다시 굽기, 표식 물건 {moved}개 맞춤, NavMesh 다시 굽기");
+            }
+        }
+
+        [MenuItem("Tools/Planet/Snap All Anchors")]
+        private static void SnapAllAnchors()
+        {
+            foreach (PlanetGround ground in Object.FindObjectsByType<PlanetGround>(FindObjectsSortMode.None))
+                Debug.Log($"[Planet] {ground.gameObject.scene.name}: 표식 물건 {SnapAnchors(ground)}개 맞춤 (NavMesh는 Rebuild Ground에서)");
+        }
+
+        /// <summary>땅과 같은 씬의 GroundAnchor를 전부 땅에 맞춘다. 맞춘 개수를 돌려준다.</summary>
+        public static int SnapAnchors(PlanetGround ground)
+        {
+            PlanetSurface surface = ground.CreateSurface();
+            int count = 0;
+            foreach (GroundAnchor anchor in Object.FindObjectsByType<GroundAnchor>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (anchor.gameObject.scene != ground.gameObject.scene) continue;
+                Undo.RecordObject(anchor.transform, "Snap anchors to planet ground");
+                anchor.Snap(surface);
+                count++;
+            }
+            Physics.SyncTransforms();
+            EditorSceneManager.MarkSceneDirty(ground.gameObject.scene);
+            return count;
+        }
+
+        // 물건을 옮긴 뒤에 굽는다 (장애물이 걸을 수 있는 곳을 깎으므로 순서가 중요)
+        private static void BakeNavMesh(PlanetGround ground)
+        {
+            foreach (NavMeshSurface nav in Object.FindObjectsByType<NavMeshSurface>(FindObjectsSortMode.None))
+            {
+                if (nav.gameObject.scene != ground.gameObject.scene) continue;
+                // BuildNavMesh는 메모리에 새 데이터를 만든다 → 예전 에셋 경로에 덮어 써야 씬·빌드에 남는다
+                string path = nav.navMeshData != null ? AssetDatabase.GetAssetPath(nav.navMeshData) : null;
+                nav.BuildNavMesh();
+                if (!string.IsNullOrEmpty(path)) AssetDatabase.CreateAsset(nav.navMeshData, path);
+                else Debug.LogWarning($"[Planet] {nav.name}: NavMesh 에셋 경로가 없어 저장하지 못함 (Navigation 창에서 한 번 Bake)");
+                EditorUtility.SetDirty(nav);
+            }
         }
 
         /// <summary>땅 메시를 설정값으로 다시 굽는다. 끝나면 NavMesh도 다시 구워야 한다.</summary>

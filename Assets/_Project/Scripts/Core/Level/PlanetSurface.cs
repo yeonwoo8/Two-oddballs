@@ -58,6 +58,39 @@ namespace Game.Level
                  + w.z * CornerHeight(grid.Vertex(i2), craters);
         }
 
+        /// <summary>
+        /// 물건이 덮는 사각형(XZ) 아래 땅의 평균 높이 (n×n 점). 배치물의 밑바닥을 여기에 맞추면
+        /// 비탈에서 묻히는 쪽과 뜨는 쪽이 반반이 된다 (한 점이나 가장 낮은 점에 맞추면 한쪽만 크게 묻힌다).
+        /// </summary>
+        public float RestHeight(float2 min, float2 max, int samples = 5)
+        {
+            GroundUnder(min, max, samples, out float average, out _);
+            return average;
+        }
+
+        /// <summary>사각형 아래 가장 낮은 땅 (n×n 점, 모서리 포함). 큰 장애물처럼 밑에 틈이 보이면 안 되는 물건용.</summary>
+        public float LowestHeight(float2 min, float2 max, int samples = 5)
+        {
+            GroundUnder(min, max, samples, out _, out float lowest);
+            return lowest;
+        }
+
+        private void GroundUnder(float2 min, float2 max, int samples, out float average, out float lowest)
+        {
+            int n = math.max(samples, 1);
+            float sum = 0f;
+            lowest = float.MaxValue;
+            for (int z = 0; z < n; z++)
+                for (int x = 0; x < n; x++)
+                {
+                    float2 t = n == 1 ? new float2(0.5f) : new float2(x, z) / (n - 1);
+                    float h = HeightAt(math.lerp(min, max, t));
+                    sum += h;
+                    lowest = math.min(lowest, h);
+                }
+            average = sum / (n * n);
+        }
+
         private float3 Point3(float2 xz) => new float3(xz.x, SmoothHeightAt(xz), xz.y);
 
         private float CornerHeight(float2 corner, CraterField craters) =>

@@ -42,6 +42,27 @@ namespace Game.Tests.EditMode
             if (_scene.IsValid()) EditorSceneManager.CloseScene(_scene, true);
         }
 
+        // 지형을 바꾸고 Tools > Planet > Rebuild Ground를 안 누르면 여기서 걸린다: 지금 다시 맞춰도 거의 안 움직여야 한다
+        [Test]
+        public void GroundAnchors_AreSnappedToCurrentGround()
+        {
+            PlanetSurface surface = LevelAssert.FindInScene<PlanetGround>(_scene).Single().CreateSurface();
+            GroundAnchor[] anchors = LevelAssert.FindInScene<GroundAnchor>(_scene);
+            Assert.Greater(anchors.Length, 0, "땅에 붙는 물건에 GroundAnchor가 없음");
+            foreach (GroundAnchor anchor in anchors)
+            {
+                Transform t = anchor.transform;
+                Vector3 position = t.position;
+                Quaternion rotation = t.rotation;
+                anchor.Snap(surface);
+                float moved = Mathf.Abs(t.position.y - position.y);
+                float turned = Quaternion.Angle(t.rotation, rotation);
+                t.SetPositionAndRotation(position, rotation);
+                Assert.Less(moved, 0.02f, $"{t.name}: 땅에서 {moved:F2}m 어긋남 (Rebuild Ground 필요)");
+                Assert.Less(turned, 0.5f, $"{t.name}: 기울기가 {turned:F1}° 어긋남 (Rebuild Ground 필요)");
+            }
+        }
+
         [Test]
         public void Scene_IsInBuildSettings_AndMatchesPlanetData()
         {
