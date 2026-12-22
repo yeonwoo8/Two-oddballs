@@ -293,9 +293,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8debcb52cc6f4df4ea52e56f168202ce, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Runtime::Game.Level.GroundAnchor
-  _tilt: 0
+  _tilt: 1
   _sink: 0.15
   _useModelBottom: 1
+  _noGapUnderneath: 0
 --- !u!1 &2729618380429971470
 GameObject:
   m_ObjectHideFlags: 0
