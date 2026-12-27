@@ -55,7 +55,8 @@ namespace Game.Player
             Vector3 position = FindSpot();
             Pickup near = FindPile(itemId, position);
             if (near != null) near.ServerAdd(amount);
-            else pool.ServerSpawn(itemId, amount, position);
+            else near = pool.ServerSpawn(itemId, amount, position);
+            near.ServerMarkDroppedBy(_avatar); // 내 자석펫이 바로 되줍지 않게
             return amount;
         }
 

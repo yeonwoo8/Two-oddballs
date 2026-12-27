@@ -40,6 +40,9 @@ namespace Game.Player
         /// <summary>구르기 (무적·쿨타임).</summary>
         public PlayerRoller Roller { get; private set; }
 
+        /// <summary>자석펫 (안 샀어도 컴포넌트는 있다).</summary>
+        public PlayerMagnetPet MagnetPet { get; private set; }
+
         /// <summary>행성 위에 플레이어가 한 명이라도 있나 (매 프레임 불려도 할당 없음).</summary>
         public static bool AnyOnPlanet()
         {
@@ -63,6 +66,7 @@ namespace Game.Player
             Health = GetComponent<PlayerHealth>();
             Inventory = GetComponent<PlayerInventory>();
             Roller = GetComponent<PlayerRoller>();
+            MagnetPet = GetComponent<PlayerMagnetPet>();
         }
 
         public override void OnNetworkSpawn()

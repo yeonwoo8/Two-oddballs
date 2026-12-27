@@ -42,6 +42,17 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void MagnetPet_IsWired()
+        {
+            Assert.IsNotNull(new SerializedObject(_prefab.GetComponent<PlayerMagnetPet>()).FindProperty("_settings").objectReferenceValue);
+            var pet = (Animator)new SerializedObject(_prefab.GetComponent<MagnetPetView>()).FindProperty("_petPrefab").objectReferenceValue;
+            Assert.IsNotNull(pet);
+            CollectionAssert.IsSubsetOf(new[] { "Speed", "Collect" }, System.Array.ConvertAll(
+                ((UnityEditor.Animations.AnimatorController)pet.runtimeAnimatorController).parameters, p => p.name));
+            Assert.IsEmpty(pet.GetComponentsInChildren<Collider>(true), "펫이 탄이나 이동을 막으면 안 된다");
+        }
+
+        [Test]
         public void Rejoin_ComesAfterEverythingItRestores()
         {
             Component[] all = _prefab.GetComponents<Component>();

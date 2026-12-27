@@ -1,5 +1,4 @@
 using Game.Combat;
-using Game.Player;
 using Game.Ship;
 using NUnit.Framework;
 using UnityEditor;
@@ -31,6 +30,7 @@ namespace Game.Tests.EditMode
                 ShopProduct p = _shop.Get(i);
                 Assert.IsNotEmpty(p.DisplayName, $"{i}번 이름");
                 Assert.Greater(p.Price, 0, $"{i}번 가격");
+                if (p.OnSale) Assert.IsNotNull(p.Icon, $"{i}번 아이콘");
                 if (p.IsUnlock) continue;
                 int id = _catalog.IdOf(p.Item);
                 Assert.GreaterOrEqual(id, 0, $"{i}번 아이템이 카탈로그에 없음");
@@ -58,14 +58,6 @@ namespace Game.Tests.EditMode
         {
             Assert.IsNull(_shop.Get(-1));
             Assert.IsNull(_shop.Get(_shop.Count));
-        }
-
-        [Test]
-        public void MagnetPet_IsNotSold_UntilItWorks()
-        {
-            // 펫 기능(상점 3단계)을 만들면 판매를 켜고 이 테스트를 지운다
-            for (int i = 0; i < _shop.Count; i++)
-                if (_shop.Get(i).Unlock == PlayerUnlock.MagnetPet) Assert.IsFalse(_shop.Get(i).OnSale);
         }
     }
 }

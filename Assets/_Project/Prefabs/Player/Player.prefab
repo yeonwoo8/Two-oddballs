@@ -36,6 +36,8 @@ GameObject:
   - component: {fileID: 8181928886948584755}
   - component: {fileID: 6876516406766831686}
   - component: {fileID: 1003362647747816986}
+  - component: {fileID: 5400903027697329550}
+  - component: {fileID: 8286923371482363612}
   m_Layer: 8
   m_Name: Player
   m_TagString: Untagged
@@ -557,6 +559,38 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Runtime::Game.Player.PlayerHerbUser
   ShowTopMostFoldoutHeaderGroup: 1
   _useAction: {fileID: -5548793354506133487, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+--- !u!114 &5400903027697329550
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1342746575822400841}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cdd9a3ebc89cb8c419f2214f4a5a74e5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game.Runtime::Game.Player.PlayerMagnetPet
+  _settings: {fileID: 11400000, guid: 2b73fc2af5d47c343862e03a25ab47da, type: 2}
+--- !u!114 &8286923371482363612
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1342746575822400841}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a08d779d8f6dbe4d92f5c1c1d3ad600, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game.Runtime::Game.Player.MagnetPetView
+  _petPrefab: {fileID: 684705830357264507, guid: 167e0471a8a670542a09806ebf881421, type: 3}
+  _offset: {x: -0.9, y: 1.7, z: -0.3}
+  _smoothTime: 0.2
+  _bobHeight: 0.08
+  _bobSpeed: 2.2
+  _turnSpeed: 540
+  _snapDistance: 6
 --- !u!1 &4957361016220142774
 GameObject:
   m_ObjectHideFlags: 0

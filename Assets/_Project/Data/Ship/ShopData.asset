@@ -23,7 +23,7 @@ MonoBehaviour:
     _unlock: 0
     _unlockName: 
     _unlockIcon: {fileID: 0}
-  - _onSale: 0
+  - _onSale: 1
     _price: 120
     _item: {fileID: 0}
     _amount: 1
@@ -31,6 +31,6 @@ MonoBehaviour:
     _refillSeconds: 300
     _unlock: 1
     _unlockName: Magnet Pet
-    _unlockIcon: {fileID: 0}
+    _unlockIcon: {fileID: 21300000, guid: 123d5dd3a6e609047922da12845f904c, type: 3}
   _range: 2.5
   _serverTolerance: 0.5

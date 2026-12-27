@@ -7,6 +7,7 @@
   python Tools/measure/run.py play --delay 75 --loss 0.02   # 직접 조작. 한 창을 닫으면 끝
   python Tools/measure/run.py join --when travel --offset 300   # 행성 이동이 시작되고 300ms 뒤 접속
   python Tools/measure/run.py rejoin   # 재접속 복구. 실제 세션(Relay)을 쓰므로 인터넷 필요
+  python Tools/measure/run.py pet --delay 40   # 둘 다 자석펫일 때 누가 줍나
 결과는 --out(기본: 임시 폴더의 TwoOddballs-measure)/<이름>/ 에 쌓이고 analyze.py가 읽는다. delay는 편도 ms.
 """
 import argparse, os, subprocess, tempfile, threading, time
@@ -16,7 +17,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 EXE = os.path.join(ROOT, "Builds", "Measure", "TwoOddballs.exe")
 
 a = argparse.ArgumentParser()
-a.add_argument("scenario", choices=["bolts", "fusion", "roll", "perf", "join", "rejoin", "play"])
+a.add_argument("scenario", choices=["bolts", "fusion", "roll", "perf", "join", "rejoin", "pet", "play"])
 a.add_argument("--delay", type=float, default=75)
 a.add_argument("--jitter", type=float, default=0)
 a.add_argument("--loss", type=float, default=0)

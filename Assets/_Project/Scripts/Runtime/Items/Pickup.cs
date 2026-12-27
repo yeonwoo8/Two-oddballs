@@ -19,8 +19,8 @@ namespace Game.Combat
         /// <summary>이 컴퓨터에 스폰된 뭉치들 (서버 줍기 판정이 훑는다).</summary>
         public static IReadOnlyList<Pickup> Active => _active;
 
-        /// <summary>누군가 주웠다 (뭉치, 주운 플레이어, 주운 개수). 디스폰 직전. 연출용. 실행: 모두, 로컬.</summary>
-        public static event Action<Pickup, PlayerAvatar, int> Collected;
+        /// <summary>누군가 주웠다 (뭉치, 주운 플레이어, 주운 개수, 펫이 주웠나). 디스폰 직전. 연출용. 실행: 모두, 로컬.</summary>
+        public static event Action<Pickup, PlayerAvatar, int, bool> Collected;
 
         [SerializeField] private ItemCatalog _catalog;
         [SerializeField] private LootSettings _settings;
@@ -37,6 +37,8 @@ namespace Game.Combat
 
         private readonly NetworkVariable<int> _itemId = new NetworkVariable<int>(-1);
         private readonly NetworkVariable<int> _count = new NetworkVariable<int>();
+        private readonly List<PlayerAvatar> _serverDroppers = new List<PlayerAvatar>(2); // 가방에서 버린 사람들
+        private double _serverSpawnedAt;
         private double _serverExpiresAt;
         private int _pendingItemId = -1;
         private int _pendingCount;
@@ -59,7 +61,20 @@ namespace Game.Combat
         {
             _pendingItemId = itemId;
             _pendingCount = count;
+            _serverDroppers.Clear(); // 풀에서 재사용
         }
+
+        /// <summary>이 사람이 가방에서 버린 것으로 표시한다 (그 사람의 펫은 되줍지 않는다). 실행: 서버.</summary>
+        public void ServerMarkDroppedBy(PlayerAvatar dropper)
+        {
+            if (!_serverDroppers.Contains(dropper)) _serverDroppers.Add(dropper);
+        }
+
+        /// <summary>이 사람이 버린 것이 섞여 있나. 실행: 서버.</summary>
+        public bool ServerWasDroppedBy(PlayerAvatar player) => _serverDroppers.Contains(player);
+
+        /// <summary>떨어진 지 몇 초인가. 실행: 서버.</summary>
+        public double ServerAge(double now) => now - _serverSpawnedAt;
 
         public override void OnNetworkSpawn()
         {
@@ -71,7 +86,8 @@ namespace Game.Combat
             {
                 _itemId.Value = _pendingItemId;
                 _count.Value = _pendingCount;
-                _serverExpiresAt = NetworkManager.ServerTime.Time + _settings.Lifetime;
+                _serverSpawnedAt = NetworkManager.ServerTime.Time;
+                _serverExpiresAt = _serverSpawnedAt + _settings.Lifetime;
             }
             ApplyVisual();
         }
@@ -122,19 +138,19 @@ namespace Game.Combat
         /// <summary>
         /// 주웠다: 모두에게 알리고(연출) 개수를 줄인다. 다 가져갔으면 디스폰. 실행: 서버.
         /// </summary>
-        public void ServerTake(int taken, PlayerAvatar picker)
+        public void ServerTake(int taken, PlayerAvatar picker, bool byPet = false)
         {
             if (taken <= 0) return;
-            CollectedRpc(picker.NetworkObject, taken); // 디스폰 전에 보낸다
+            CollectedRpc(picker.NetworkObject, taken, byPet); // 디스폰 전에 보낸다
             _count.Value -= taken;
             if (_count.Value <= 0) NetworkObject.Despawn(destroy: true);
         }
 
         [Rpc(SendTo.Everyone)]
-        private void CollectedRpc(NetworkObjectReference picker, int taken)
+        private void CollectedRpc(NetworkObjectReference picker, int taken, bool byPet)
         {
             if (!picker.TryGet(out NetworkObject pickerObject)) return;
-            if (pickerObject.TryGetComponent(out PlayerAvatar avatar)) Collected?.Invoke(this, avatar, taken);
+            if (pickerObject.TryGetComponent(out PlayerAvatar avatar)) Collected?.Invoke(this, avatar, taken, byPet);
         }
     }
 }

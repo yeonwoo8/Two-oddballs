@@ -33,6 +33,9 @@ namespace Game.Combat
         [Tooltip("가방에서 한 번에 떨어뜨리는 개수")]
         [SerializeField, Min(1)] private int _dropAmount = 1;
 
+        [Tooltip("자석펫이 자동으로 줍나 (정책 PET-02)")]
+        [SerializeField] private bool _petCollects;
+
         [Header("바닥 뭉치")]
         [SerializeField] private Mesh _pileMesh;
         [SerializeField] private Material _pileMaterial;
@@ -57,6 +60,8 @@ namespace Game.Combat
         public int StartAmount => _startAmount;
         public int HealAmount => _healAmount;
         public int DropAmount => _dropAmount;
+        /// <summary>자석펫이 자동으로 줍나.</summary>
+        public bool PetCollects => _petCollects;
         public Material PileMaterial => _pileMaterial;
         /// <summary>바닥 뭉치 기본 모양 (단계별 교체 전).</summary>
         public Mesh PileMesh => _pileMesh;
