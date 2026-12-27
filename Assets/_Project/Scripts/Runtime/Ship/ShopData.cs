@@ -17,6 +17,10 @@ namespace Game.Ship
         [SerializeField] private ItemData _item;
         [Tooltip("한 번 살 때 받는 개수")]
         [SerializeField, Min(1)] private int _amount = 1;
+        [Tooltip("한 사람이 리필 전까지 살 수 있는 횟수 (0 = 제한 없음)")]
+        [SerializeField, Min(0)] private int _stock;
+        [Tooltip("다 산 뒤 다시 차기까지 (초)")]
+        [SerializeField, Min(0f)] private float _refillSeconds = 300f;
 
         [Header("영구 해금 (None이면 아이템)")]
         [SerializeField] private PlayerUnlock _unlock;
@@ -27,6 +31,9 @@ namespace Game.Ship
         public int Price => _price;
         public ItemData Item => _item;
         public int Amount => _amount;
+        public int Stock => _stock;
+        public float RefillSeconds => _refillSeconds;
+        public bool HasStock => !IsUnlock && _stock > 0;
         public PlayerUnlock Unlock => _unlock;
         public bool IsUnlock => _unlock != PlayerUnlock.None;
         public string DisplayName => IsUnlock ? _unlockName : _item != null ? _item.DisplayName : string.Empty;

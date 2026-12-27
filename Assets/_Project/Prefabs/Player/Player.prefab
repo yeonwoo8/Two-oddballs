@@ -33,6 +33,7 @@ GameObject:
   - component: {fileID: 3895652828289410292}
   - component: {fileID: 1229199328026231813}
   - component: {fileID: 3709002139106649169}
+  - component: {fileID: 8181928886948584755}
   m_Layer: 8
   m_Name: Player
   m_TagString: Untagged
@@ -514,6 +515,19 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   _interactAction: {fileID: -5548793354506133487, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   _cancelAction: {fileID: -1967631576421560919, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+--- !u!114 &8181928886948584755
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1342746575822400841}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0eb420d2918de7249852d88b097c42c1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game.Runtime::Game.Player.PlayerShopStock
+  ShowTopMostFoldoutHeaderGroup: 1
 --- !u!1 &4957361016220142774
 GameObject:
   m_ObjectHideFlags: 0

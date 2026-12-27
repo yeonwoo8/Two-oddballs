@@ -3,39 +3,46 @@ using NUnit.Framework;
 
 namespace Game.Tests.EditMode
 {
-    /// <summary>상점 구매 규칙: 골드 경계, 상한, 한 번만 사는 상품, 이유의 우선순위.</summary>
+    /// <summary>정책 표에 숫자로 적기 어려운 상점 규칙. 숫자 사례는 <see cref="ShopPolicyTests"/>가 표에서 읽는다.</summary>
     public sealed class ShopRulesTests
     {
-        [TestCase(15, ShopResult.Ok)]
-        [TestCase(16, ShopResult.Ok)]
-        [TestCase(14, ShopResult.NotEnoughGold)]
-        [TestCase(0, ShopResult.NotEnoughGold)]
-        public void Item_NeedsFullPrice(int gold, ShopResult expected) =>
-            Assert.AreEqual(expected, ShopRules.CheckItem(gold, 15, have: 0, amount: 1, limit: 2));
-
-        [TestCase(1, 1, ShopResult.Ok)]
-        [TestCase(2, 1, ShopResult.Full)]
-        [TestCase(1, 2, ShopResult.Full)] // 하나만 들어갈 자리에 두 개 묶음은 팔지 않는다
-        public void Item_MustFitCompletely(int have, int amount, ShopResult expected) =>
-            Assert.AreEqual(expected, ShopRules.CheckItem(100, 15, have, amount, limit: 2));
+        private const int Full = 2;
+        private const double Refill = 300d;
 
         [Test]
-        public void Item_WithoutLimit_NeverFull() =>
-            Assert.AreEqual(ShopResult.Ok, ShopRules.CheckItem(15, 15, have: 9999, amount: 1, limit: 0));
-
-        [Test]
-        public void Unlock_IsBoughtOnce()
+        public void RefillTime_StartsWhenLastOneSells_NotTheFirst()
         {
-            Assert.AreEqual(ShopResult.Ok, ShopRules.CheckUnlock(120, 120, owned: false));
-            Assert.AreEqual(ShopResult.NotEnoughGold, ShopRules.CheckUnlock(119, 120, owned: false));
-            Assert.AreEqual(ShopResult.AlreadyOwned, ShopRules.CheckUnlock(500, 120, owned: true));
+            StockState s = StockRules.Take(default, Full, Refill, now: 0d);
+            s = StockRules.Take(s, Full, Refill, now: 100d);
+            Assert.AreEqual(300, StockRules.SecondsLeft(s, Full, 100d));
+            Assert.AreEqual(0, StockRules.Left(s, Full, 399d));
+            Assert.AreEqual(Full, StockRules.Left(s, Full, 400d));
         }
 
         [Test]
-        public void ReasonsGoldCannotFix_ComeFirst()
+        public void AfterRefill_CountsFromFullAgain()
         {
-            Assert.AreEqual(ShopResult.Full, ShopRules.CheckItem(0, 15, have: 2, amount: 1, limit: 2));
-            Assert.AreEqual(ShopResult.AlreadyOwned, ShopRules.CheckUnlock(0, 120, owned: true));
+            StockState s = StockRules.Take(StockRules.Take(default, Full, Refill, 0d), Full, Refill, 0d);
+            s = StockRules.Take(s, Full, Refill, 500d);
+            Assert.AreEqual(Full - 1, StockRules.Left(s, Full, 500d));
+            Assert.AreEqual(Full - 1, StockRules.Left(s, Full, 5000d), "남아 있으면 시간이 지나도 채우지 않는다");
+        }
+
+        [Test]
+        public void TakeWhenSoldOut_DoesNotRestartTimer()
+        {
+            StockState s = StockRules.Take(default, 1, Refill, 0d);
+            s = StockRules.Take(s, 1, Refill, 200d);
+            Assert.AreEqual(100, StockRules.SecondsLeft(s, 1, 200d));
+        }
+
+        [Test, Policy("SHOP-17")]
+        public void EachStock_IsSeparate()
+        {
+            StockState a = StockRules.Take(default, 1, Refill, 0d);
+            StockState b = default;
+            Assert.AreEqual(0, StockRules.Left(a, 1, 1d));
+            Assert.AreEqual(1, StockRules.Left(b, 1, 1d));
         }
     }
 }

@@ -34,8 +34,15 @@ namespace Game.Tests.EditMode
                 if (p.IsUnlock) continue;
                 int id = _catalog.IdOf(p.Item);
                 Assert.GreaterOrEqual(id, 0, $"{i}번 아이템이 카탈로그에 없음");
-                Assert.IsTrue(p.Item.CarryLimit == 0 || p.Amount <= p.Item.CarryLimit, $"{i}번은 상한보다 많이 줘서 영원히 못 삼");
+                Assert.AreEqual(0, p.Item.CarryLimit, $"{i}번은 소지 상한이 있어 값만 내고 못 받을 수 있음 (SHOP-04)");
             }
+        }
+
+        [Test, Policy("SHOP-19")]
+        public void Unlocks_HaveNoStock()
+        {
+            for (int i = 0; i < _shop.Count; i++)
+                if (_shop.Get(i).IsUnlock) Assert.IsFalse(_shop.Get(i).HasStock, $"{i}번");
         }
 
         [Test]

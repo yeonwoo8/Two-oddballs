@@ -93,7 +93,7 @@ namespace Game.Tests.EditMode
             var view = LevelAssert.FindInScene<Game.UI.ShopView>(_scene).Single();
             AssertWired(view, "_canvas", "_panel", "_rowParent", "_rowTemplate", "_goldText", "_message");
             AssertWired(view.GetComponentInChildren<Game.UI.ShopRowView>(true),
-                "_icon", "_name", "_price", "_held", "_button", "_buttonText", "_buttonGroup");
+                "_icon", "_name", "_price", "_stock", "_button", "_buttonText", "_buttonGroup");
             AssertWired(LevelAssert.FindInScene<ShopPromptView>(_scene).Single(), "_prompt");
         }
 

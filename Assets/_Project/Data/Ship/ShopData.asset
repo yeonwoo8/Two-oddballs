@@ -18,6 +18,8 @@ MonoBehaviour:
     _price: 15
     _item: {fileID: 11400000, guid: e5aac3c9a8e25bb40bfdf0ea1b9beb96, type: 2}
     _amount: 1
+    _stock: 4
+    _refillSeconds: 300
     _unlock: 0
     _unlockName: 
     _unlockIcon: {fileID: 0}
@@ -25,6 +27,8 @@ MonoBehaviour:
     _price: 120
     _item: {fileID: 0}
     _amount: 1
+    _stock: 0
+    _refillSeconds: 300
     _unlock: 1
     _unlockName: Magnet Pet
     _unlockIcon: {fileID: 0}

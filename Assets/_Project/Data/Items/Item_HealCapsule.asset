@@ -15,7 +15,7 @@ MonoBehaviour:
   _displayName: Healing Capsule
   _icon: {fileID: 21300000, guid: 5b4f42b247ee45db9a595151cf16b0fc, type: 3}
   _color: {r: 0.4, g: 0.95, b: 0.5, a: 1}
-  _carryLimit: 2
+  _carryLimit: 0
   _healAmount: 40
   _dropAmount: 1
   _pileMesh: {fileID: -1405932994325332120, guid: 548494e478a52d443b9a86ea0f450df8, type: 3}

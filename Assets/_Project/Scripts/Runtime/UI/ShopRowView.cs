@@ -3,18 +3,20 @@ using Game.Ship;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.Serialization;
 using UnityEngine.UI;
 
 namespace Game.UI
 {
-    /// <summary>상점 상품 한 줄: 아이콘, 이름, 가격, 가진 개수, 구매 버튼. 못 사면 버튼에 이유가 적힌다. 실행: 각자 로컬.</summary>
+    /// <summary>상점 상품 한 줄: 아이콘, 이름, 가격, 남은 재고, 구매 버튼. 못 사면 버튼에 이유(품절이면 리필까지 남은 시간)가 적힌다. 실행: 각자 로컬.</summary>
     public sealed class ShopRowView : MonoBehaviour
     {
         [SerializeField] private Image _icon;
         [SerializeField] private TMP_Text _name;
         [SerializeField] private TMP_Text _price;
-        [Tooltip("가진 개수 / 상한 (상한 있는 아이템만)")]
-        [SerializeField] private TMP_Text _held;
+        [Tooltip("남은 재고 (재고 있는 상품만)")]
+        [FormerlySerializedAs("_held")]
+        [SerializeField] private TMP_Text _stock;
         [SerializeField] private Button _button;
         [SerializeField] private TMP_Text _buttonText;
         [SerializeField] private CanvasGroup _buttonGroup;
@@ -24,7 +26,8 @@ namespace Game.UI
 
         private int _index;
         private ShopResult _shown;
-        private int _shownHeld = -1;
+        private int _shownStock = -1;
+        private int _shownSeconds = -1;
         private bool _hasShown;
 
         /// <summary>구매 버튼을 누름 (상품 번호).</summary>
@@ -47,26 +50,38 @@ namespace Game.UI
             _icon.enabled = product.Icon != null;
             _name.text = product.DisplayName;
             _price.SetText("{0}", product.Price);
-            _held.enabled = false;
+            _stock.enabled = product.HasStock;
         }
 
-        /// <summary>바뀐 것만 다시 그린다. limit 0이면 가진 개수를 숨긴다.</summary>
-        public void Refresh(ShopResult state, int held, int limit)
+        /// <summary>바뀐 것만 다시 그린다. refillSeconds는 품절일 때만 쓴다.</summary>
+        public void Refresh(ShopResult state, int stockLeft, int refillSeconds)
         {
-            if (limit > 0 && held != _shownHeld)
+            if (_stock.enabled && stockLeft != _shownStock)
             {
-                _shownHeld = held;
-                _held.enabled = true;
-                _held.SetText("{0} / {1}", held, limit);
+                _shownStock = stockLeft;
+                _stock.SetText("{0} left", stockLeft);
             }
+            if (state == ShopResult.SoldOut) ShowRefill(refillSeconds);
             if (_hasShown && state == _shown) return;
             _hasShown = true;
             _shown = state;
             bool ok = state == ShopResult.Ok;
             _button.interactable = ok;
             _buttonGroup.alpha = ok ? 1f : _disabledAlpha;
-            _buttonText.text = Label(state);
+            if (state != ShopResult.SoldOut)
+            {
+                _shownSeconds = -1;
+                _buttonText.text = Label(state);
+            }
             _price.color = state == ShopResult.NotEnoughGold ? _priceShortColor : _priceColor;
+        }
+
+        // 초가 바뀔 때만 글자를 만든다
+        private void ShowRefill(int seconds)
+        {
+            if (seconds == _shownSeconds) return;
+            _shownSeconds = seconds;
+            _buttonText.SetText("SOLD OUT\n{0}:{1:00}", seconds / 60, seconds % 60);
         }
 
         /// <summary>버튼과 안내 글에 쓰는 말.</summary>
@@ -75,7 +90,7 @@ namespace Game.UI
             ShopResult.Ok => "BUY",
             ShopResult.NotForSale => "SOON",
             ShopResult.AlreadyOwned => "OWNED",
-            ShopResult.Full => "BAG FULL",
+            ShopResult.SoldOut => "SOLD OUT",
             ShopResult.NotEnoughGold => "NEED GOLD",
             _ => "TOO FAR",
         };

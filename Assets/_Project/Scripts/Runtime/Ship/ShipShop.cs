@@ -24,7 +24,7 @@ namespace Game.Ship
             if (Current == this) Current = null;
         }
 
-        /// <summary>이 플레이어가 살아서 상점 앞에 있나. 실행: 서버.</summary>
+        /// <summary>이 플레이어가 지금 상점을 쓸 수 있나 (자리·생존·거리, 행성 이동 중이 아님). 실행: 서버.</summary>
         public bool ServerIsInReach(PlayerAvatar player) => IsInReach(player, _data.ServerRange);
 
         /// <summary>같은 확인을 서버 여유 없이 (E 안내·화면 닫기). 실행: 소유자.</summary>
@@ -32,6 +32,7 @@ namespace Game.Ship
 
         private bool IsInReach(PlayerAvatar player, float range)
         {
+            if (PlanetTravel.Current != null && PlanetTravel.Current.IsDoorLocked) return false; // 이동 카운트다운부터 닫는다
             if (player.Location.Place != PlayerPlace.InShip || player.Health.IsDead) return false;
             Vector3 d = player.transform.position - transform.position;
             return d.x * d.x + d.z * d.z <= range * range;

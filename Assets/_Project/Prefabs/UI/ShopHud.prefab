@@ -521,7 +521,7 @@ MonoBehaviour:
   _icon: {fileID: 8130889739741304161}
   _name: {fileID: 2391640475628045227}
   _price: {fileID: 7561228518203161843}
-  _held: {fileID: 4782440112725701156}
+  _stock: {fileID: 4782440112725701156}
   _button: {fileID: 5922727490230110414}
   _buttonText: {fileID: 9015810229833384690}
   _buttonGroup: {fileID: 8962063878092361974}
@@ -875,7 +875,7 @@ GameObject:
   - component: {fileID: 323395149500427138}
   - component: {fileID: 4782440112725701156}
   m_Layer: 5
-  m_Name: Held
+  m_Name: Stock
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -928,7 +928,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 0 / 2
+  m_text: 4 left
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}

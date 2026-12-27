@@ -9,7 +9,7 @@ namespace Game.UI
     /// <summary>
     /// 상점 화면. 내 캐릭터가 상점을 열면(<see cref="PlayerShopper.LocalOpenChanged"/>) 나타난다.
     /// 줄은 <see cref="ShopData"/>의 상품 수만큼 만든다 → 상품을 추가해도 프리팹을 고치지 않는다.
-    /// 살 수 있는지는 서버와 같은 규칙(<see cref="PlayerShopper.Preview"/>)으로 보여 주고, 골드·개수는 서버 값이 동기화되면 바뀐다.
+    /// 살 수 있는지는 서버와 같은 규칙(<see cref="PlayerShopper.Preview"/>)으로 보여 주고, 골드·재고는 서버 값이 동기화되면 바뀐다.
     /// 우주선 씬에 있다. 열린 동안만 Update를 돈다. 실행: 각자 로컬 (내 플레이어).
     /// </summary>
     public sealed class ShopView : MonoBehaviour
@@ -106,8 +106,7 @@ namespace Game.UI
             for (int i = 0; i < _rows.Count; i++)
             {
                 ShopProduct product = _data.Get(i);
-                int id = product.IsUnlock ? -1 : inventory.Catalog.IdOf(product.Item);
-                _rows[i].Refresh(_shopper.Preview(i), inventory.CountSynced(id), inventory.LimitOf(id));
+                _rows[i].Refresh(_shopper.Preview(i), _shopper.Stock.Left(i, product), _shopper.Stock.SecondsLeft(i, product));
             }
         }
 
