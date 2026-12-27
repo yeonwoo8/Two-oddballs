@@ -5,6 +5,7 @@
         "Game.Core",
         "Game.Runtime",
         "Unity.Mathematics",
+        "Unity.Netcode.Runtime",
         "Unity.AI.Navigation"
     ],
     "includePlatforms": [
