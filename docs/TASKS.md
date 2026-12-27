@@ -9,7 +9,7 @@
 - [ ] 우주선 상점 — 브랜치 `feat/shop`. 설계는 `DESIGN_NOTES.md` 46장
   - [x] 1. 구매 규칙 + 서버 판정 (2026-12-27) — `ShopRules`·`ShopData`·`PlayerShopper`·`PlayerUnlocks`, EditMode 490개, 호스트 확인
   - [x] 2. 상점 화면 (2026-12-27) — `PlayerShopper`·`ShopView`·`ShopHud`, EditMode 491개, 호스트에서 입력을 흉내 내 확인
-  - [ ] 2인 확인: 게스트가 사면 게스트 골드만 줄고 캡슐이 들어오는지, 둘이 동시에 열어도 각자 화면인지, 게스트 Q로 산 캡슐이 써지는지
+  - [x] 2인 확인 (2026-12-27, 사용자): 게스트가 사면 게스트 골드만 줄고 캡슐이 들어오는지, 둘이 동시에 열어도 각자 화면인지, 게스트 Q로 산 캡슐이 써지는지
   - [ ] 3. 자석펫 — 자동 줍기 + 드론 모습, 판매 켜기
 - [ ] 언덕 지형 + 플랫 셰이딩 + 맵 45m — 브랜치 `feat/terrain-relief`
   - [x] 1. 언덕 공식 (2026-12-17) — `TerrainShape`·`TerrainSettings`, 커서 광선 전진, 테스트
