@@ -35,6 +35,7 @@ GameObject:
   - component: {fileID: 3709002139106649169}
   - component: {fileID: 8181928886948584755}
   - component: {fileID: 6876516406766831686}
+  - component: {fileID: 1003362647747816986}
   m_Layer: 8
   m_Name: Player
   m_TagString: Untagged
@@ -542,6 +543,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Game.Runtime::Game.Player.PlayerRejoin
   ShowTopMostFoldoutHeaderGroup: 1
+--- !u!114 &1003362647747816986
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1342746575822400841}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 25ac95f4dc003f44c90d1c30325b0931, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game.Runtime::Game.Player.PlayerHerbUser
+  ShowTopMostFoldoutHeaderGroup: 1
+  _useAction: {fileID: -5548793354506133487, guid: 052faaac586de48259a63d0c4782560b, type: 3}
 --- !u!1 &4957361016220142774
 GameObject:
   m_ObjectHideFlags: 0
@@ -5422,7 +5437,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 89e09f77ed652f74884ad24f312abab4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Runtime::Game.Player.HealFxView
-  _user: {fileID: 6898660778180165485}
+  _health: {fileID: 7482535131723178773}
   _particles: {fileID: 3890753345540778542}
   _count: 14
 --- !u!1 &5753084318715244523

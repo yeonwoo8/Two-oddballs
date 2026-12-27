@@ -34,6 +34,14 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void HerbUser_AndHealFx_AreWired()
+        {
+            Assert.IsNotNull(new SerializedObject(_prefab.GetComponent<PlayerHerbUser>()).FindProperty("_useAction").objectReferenceValue);
+            var fx = _prefab.GetComponentInChildren<HealFxView>(true);
+            Assert.AreSame(_prefab.GetComponent<PlayerHealth>(), new SerializedObject(fx).FindProperty("_health").objectReferenceValue);
+        }
+
+        [Test]
         public void Rejoin_ComesAfterEverythingItRestores()
         {
             Component[] all = _prefab.GetComponents<Component>();

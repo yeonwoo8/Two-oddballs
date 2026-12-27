@@ -40,6 +40,9 @@ namespace Game.Player
         /// <summary>죽음/부활 상태가 바뀜 (지금 죽었나). 실행: 모두, 로컬.</summary>
         public event Action<bool> DeadChanged;
 
+        /// <summary>회복함 (회복한 양: 캡슐·회복초). 연출용. 부활·재접속은 아니다. 실행: 모두, 로컬.</summary>
+        public event Action<int> Healed;
+
         public int Current => _current.Value;
         public int Max => _settings.MaxHealth;
         public bool IsDead => _dead.Value;
@@ -142,14 +145,19 @@ namespace Game.Player
             enabled = _dead.Value || _deferred.Count > 0;
         }
 
-        /// <summary>회복한다 (캡슐). 반환: 실제로 오른 양 (가득 찼거나 죽었으면 0). 실행: 서버.</summary>
+        /// <summary>회복한다 (캡슐·회복초). 반환: 실제로 오른 양 (가득 찼거나 죽었으면 0). 실행: 서버.</summary>
         public int ServerHeal(int amount)
         {
             if (!IsServer || _serverHealth == null || _dead.Value) return 0;
             int healed = _serverHealth.Heal(amount);
-            if (healed > 0) _current.Value = _serverHealth.Current;
+            if (healed <= 0) return 0;
+            _current.Value = _serverHealth.Current;
+            HealedRpc(healed);
             return healed;
         }
+
+        [Rpc(SendTo.Everyone)]
+        private void HealedRpc(int amount) => Healed?.Invoke(amount);
 
         /// <summary>재접속한 사람의 체력을 되돌린다 (스폰 직후). 실행: 서버.</summary>
         public void ServerRestore(int health)

@@ -1,4 +1,3 @@
-using System;
 using Game.Combat;
 using Unity.Netcode;
 using UnityEngine;
@@ -9,7 +8,7 @@ namespace Game.Player
     /// <summary>
     /// 회복 캡슐 쓰기 (Q). 소유자는 "쓸게"만 보내고, 서버가 개수·체력을 확인해 회복하고 하나를 뺀다.
     /// 체력이 가득하거나 죽었으면 쓰이지 않는다 (낭비 방지). 회복량은 <see cref="ItemData.HealAmount"/>.
-    /// 실행: 입력 소유자, 판정 서버, <see cref="Healed"/> 알림 모두.
+    /// 실행: 입력 소유자, 판정 서버.
     /// </summary>
     [RequireComponent(typeof(PlayerAvatar))]
     public sealed class PlayerItemUser : NetworkBehaviour
@@ -19,9 +18,6 @@ namespace Game.Player
         [SerializeField] private InputActionReference _useAction;
 
         private PlayerAvatar _avatar;
-
-        /// <summary>회복함 (회복한 양). 연출용. 실행: 모두, 로컬.</summary>
-        public event Action<int> Healed;
 
         private void Awake() => _avatar = GetComponent<PlayerAvatar>();
 
@@ -60,11 +56,7 @@ namespace Game.Player
             int healed = _avatar.Health.ServerHeal(_healItem.HealAmount);
             if (healed <= 0) return 0;
             inventory.ServerRemove(id, 1);
-            HealedRpc(healed);
             return healed;
         }
-
-        [Rpc(SendTo.Everyone)]
-        private void HealedRpc(int amount) => Healed?.Invoke(amount);
     }
 }

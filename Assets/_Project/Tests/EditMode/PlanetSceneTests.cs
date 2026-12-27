@@ -1,4 +1,5 @@
 using System.Linq;
+using Game.Combat;
 using Game.Level;
 using NUnit.Framework;
 using Unity.Mathematics;
@@ -233,6 +234,31 @@ namespace Game.Tests.EditMode
                 foreach (float z in new[] { b.min.z, b.max.z })
                     Assert.LessOrEqual(b.min.y, surface.HeightAt(new float2(x, z)) + 0.01f, $"{box.name} 모서리가 땅에서 뜸");
             }
+        }
+
+        [Test]
+        public void Herbs_MatchPolicyCount_AndDoNotShareEKeySpots()
+        {
+            HealHerb[] herbs = LevelAssert.FindInScene<HealHerb>(_scene);
+            string[] row = PolicyTable.Rows(c => c == "Healing Herb").Single();
+            Assert.AreEqual(int.Parse(row[4]), herbs.Length, "행성당 개수 (POLICY의 회복 방법 표)");
+
+            var others = LevelAssert.FindInScene<Vein>(_scene).Select(v => (v.transform, v.Settings.Range))
+                .Concat(LevelAssert.FindInScene<Game.Ship.ShipReturnPoint>(_scene).Select(p => (p.transform, 3f))).ToArray();
+            foreach (HealHerb herb in herbs)
+            {
+                Assert.IsNotNull(herb.GetComponent<Unity.Netcode.NetworkObject>());
+                Assert.IsTrue(UnityEngine.AI.NavMesh.SamplePosition(herb.transform.position, out UnityEngine.AI.NavMeshHit hit, 0.5f, UnityEngine.AI.NavMesh.AllAreas),
+                    $"{herb.name}: 걸어갈 수 없는 자리");
+                foreach ((Transform other, float range) in others)
+                    Assert.Greater(Mathf.Sqrt(herb.DistanceSqXZ(other.position)), herb.Settings.Range + range + 1f, $"{herb.name}이 {other.name}과 가까워 E가 겹침");
+            }
+
+            Game.Level.CraterSync craters = LevelAssert.FindInScene<CraterSync>(_scene).SingleOrDefault();
+            if (craters == null) return;
+            SerializedProperty keep = new SerializedObject(craters).FindProperty("_keepFlat");
+            var kept = Enumerable.Range(0, keep.arraySize).Select(i => keep.GetArrayElementAtIndex(i).FindPropertyRelative("Center").objectReferenceValue).ToArray();
+            foreach (HealHerb herb in herbs) CollectionAssert.Contains(kept, herb.transform, $"{herb.name}: 파이면 공중에 뜬다 (CraterSync의 Keep Flat에 넣기)");
         }
 
         private PlanetGround Ground() => LevelAssert.FindInScene<PlanetGround>(_scene).Single();

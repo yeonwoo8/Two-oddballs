@@ -64,7 +64,7 @@ namespace Game.Tests.EditMode
             for (int i = 0; i < shop.Count; i++)
             {
                 ShopProduct p = shop.Get(i);
-                string[] row = PolicyTable.Rows(c => c == p.DisplayName).Single();
+                string[] row = PolicyTable.Rows(c => c == p.DisplayName).Single(r => r.Length == 7); // 같은 이름이 HEAL 표에도 있다
                 var asset = new[]
                 {
                     p.DisplayName, p.IsUnlock ? "영구" : "소모품", p.Price.ToString(), p.Amount.ToString(),
