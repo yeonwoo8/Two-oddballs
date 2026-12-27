@@ -432,12 +432,12 @@ Bootstrap (항상)        NetworkManager, 세션 메뉴, 카메라
 - **문제**: 행성에서 우주선으로 돌아가는 길이 사망뿐이었다. 기획 초안은 "UI 버튼 → 귀환 준비 5초, 이동·사격·피격 시 취소"였지만 사용자 결정으로 **행성의 우주선 문 앞에서 E**로 바꿨다. E는 이미 줍기·채굴 키다.
 - **선택**:
   - **검증은 순수 규칙**(`ReturnRequestRules`): 행성 위·살아 있음·귀환 지점이 있음·XZ 거리(+서버 여유 0.5m). 나가기(`ExitRequestRules`)와 같은 모양이라 문 ↔ 귀환이 대칭.
-  - **소유자는 "들어갈게"만**(`PlayerReturner`): 범위 안일 때만 RPC, 서버가 다시 확인 → `PlayerLocation.ServerMoveTo`(착륙과 같은 서버→소유자 순간이동) → `PlayerHealth.ServerRestoreFull`. 우주선 빈 스폰 지점 고르기는 사망과 같은 코드(`SpawnPoint.PickFree`로 옮겨 공유).
+  - **소유자는 "들어갈게"만**(`PlayerReturner`): 범위 안일 때만 RPC, 서버가 다시 확인 → `PlayerLocation.ServerMoveTo`(착륙과 같은 서버→소유자 순간이동) (처음엔 여기서 체력도 가득 채웠으나 2026-12-27에 뺌: 공짜 회복이 캡슐·회복초의 값어치를 없애서). 우주선 빈 스폰 지점 고르기는 사망과 같은 코드(`SpawnPoint.PickFree`로 옮겨 공유).
   - **같은 키 충돌**: 줍기와 귀환이 한 번의 E로 같이 나갈 수 있고 두 RPC의 도착 순서는 보장 안 됨 → 서버가 귀환 직전에 발밑 뭉치를 먼저 줍는다(`ServerPickupAround`). 광맥은 우주선 근처에 두지 않아 채굴과는 겹치지 않는다.
   - **귀환 지점은 씬 데이터**(`ShipReturnPoint`, 정적 목록): 행성 씬마다 우주선 문 앞에 하나. 범위 안이면 내 화면에만 "E Return to ship". 수치는 `ReturnSettings`(범위 2.2m). Y1 `ShipSpot`에 `SM_Ship_Exterior`(회색 박스 렌더러만 끄고 충돌·탄 장애물·NavMesh는 그대로).
 - **대안**: UI 버튼 + 준비 시간(초안) — 사용자 결정으로 폐기. 구역에 서 있으면 자동 귀환 — 착륙 지점이 우주선에서 5.5m라 실수로 들어가기 쉬움. 귀환용 키 따로 — 키가 늘어남, 범위로 구분 가능.
 - **근거·검증**: EditMode 7개(정상·이미 우주선·사망·귀환 지점 없음·멀리·높이 무시·경계) → 전체 275/275. 호스트(키 입력 주입): 우주선에서 먼 곳 E → 행성 그대로, 문 앞 안내 표시, E → **우주선 안·체력 70 → 100·발밑 골드 3개 주움·안내 꺼짐**, 다시 문으로 출격 가능. 2인(각자 따로 귀환)은 사람 확인.
-- 코드: `ReturnRequestRules.cs`, `PlayerReturner.cs`, `ShipReturnPoint.cs`, `ReturnSettings.cs`, `SpawnPoint.cs`(`PickFree`), `PlayerHealth.cs`(`ServerRestoreFull`, `ServerPickShipPoint`), Y1 씬(`ShipSpot`)
+- 코드: `ReturnRequestRules.cs`, `PlayerReturner.cs`, `ShipReturnPoint.cs`, `ReturnSettings.cs`, `SpawnPoint.cs`(`PickFree`), `PlayerHealth.cs`(`ServerPickShipPoint`), Y1 씬(`ShipSpot`)
 
 ## 32. 엔진에 보석 넣기: 줌은 내 화면만, 개수는 서버가 시각으로
 - **문제**: 귀환해서 들고 온 보석을 엔진에 넣어 행성 칸을 채운다(행성당 100개 = 100%, 두 사람 공용). 사용자 요청: 엔진에 다가가 키를 누르면 **카메라가 엔진으로 줌**되고 거기서 넣는 연출. 넣는 방식은 **E 누르고 있기**.

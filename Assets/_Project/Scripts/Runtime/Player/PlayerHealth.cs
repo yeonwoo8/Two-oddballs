@@ -151,7 +151,7 @@ namespace Game.Player
             return healed;
         }
 
-        /// <summary>체력을 가득 채운다 (우주선 귀환). 죽어 있으면 부활 대기가 맡으므로 무시. 실행: 서버.</summary>
+        /// <summary>체력을 가득 채운다 (측정·디버그용. 귀환해도 회복하지 않는다). 죽어 있으면 부활 대기가 맡으므로 무시. 실행: 서버.</summary>
         public void ServerRestoreFull()
         {
             if (!IsServer || _serverHealth == null || _dead.Value) return;
