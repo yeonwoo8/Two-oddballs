@@ -237,6 +237,29 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void Obstacles_RocksCoverTheBox_WithoutStickingOut()
+        {
+            // 판정은 상자, 그림은 돌이다. 어긋나면 탄이 돌을 뚫거나 허공에서 막힌다 → Tools > Planet > Dress Obstacles
+            int layer = LayerMask.NameToLayer(ObstacleFieldBuilder.ObstacleLayer);
+            foreach (BoxCollider box in LevelAssert.FindInScene<BoxCollider>(_scene).Where(b => b.gameObject.layer == layer && b.name.StartsWith("Obstacle_")))
+            {
+                Assert.IsFalse(box.GetComponent<MeshRenderer>().enabled, $"{box.name}: 상자가 보임");
+                Transform rocks = box.transform.Find("Rocks");
+                Assert.IsNotNull(rocks, $"{box.name}: 돌을 안 씌움");
+                Renderer[] parts = rocks.GetComponentsInChildren<Renderer>();
+                Assert.IsEmpty(rocks.GetComponentsInChildren<Collider>(), $"{box.name}: 돌에 콜라이더가 있으면 판정이 바뀐다");
+                Bounds seen = parts[0].bounds;
+                foreach (Renderer part in parts) seen.Encapsulate(part.bounds);
+                foreach (int axis in new[] { 0, 2 })
+                {
+                    Assert.AreEqual(box.bounds.min[axis], seen.min[axis], 0.05f, $"{box.name}: 돌과 상자가 어긋남");
+                    Assert.AreEqual(box.bounds.max[axis], seen.max[axis], 0.05f, $"{box.name}: 돌과 상자가 어긋남");
+                }
+                Assert.Greater(seen.max.y - box.transform.position.y + box.bounds.extents.y, 1.4f, $"{box.name}: 엄폐물로 보이기엔 낮음");
+            }
+        }
+
+        [Test]
         public void Herbs_MatchPolicyCount_AndDoNotShareEKeySpots()
         {
             HealHerb[] herbs = LevelAssert.FindInScene<HealHerb>(_scene);
