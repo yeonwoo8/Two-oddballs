@@ -2,19 +2,36 @@ using System;
 using Game.Ship;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace Game.Player
 {
     /// <summary>
-    /// 상점에서 사기. 소유자는 상품 번호만 보내고, 서버가 자리·골드·상한을 다시 확인해 값을 빼고 상품을 준다.
+    /// 상점 열기와 사기. 상점 앞에서 E로 열고, E·Esc를 누르거나 멀어지면 닫힌다 (화면은 <see cref="LocalOpenChanged"/>를 구독).
+    /// 살 때 소유자는 상품 번호만 보내고, 서버가 자리·골드·상한을 다시 확인해 값을 빼고 상품을 준다.
     /// 가격은 서버의 <see cref="ShopData"/>에서 읽으므로 클라가 보낸 값을 믿을 일이 없다. 안 되면 아무것도 바뀌지 않는다.
-    /// 실행: 요청·표시 소유자, 판정·지급 서버, 결과 알림 소유자.
+    /// 실행: 입력·요청·표시 소유자, 판정·지급 서버, 결과 알림 소유자.
     /// </summary>
     [RequireComponent(typeof(PlayerAvatar), typeof(PlayerUnlocks))]
-    public sealed class PlayerShopper : NetworkBehaviour
+    public sealed class PlayerShopper : NetworkBehaviour, IRollBlocker
     {
+        [Tooltip("상점 열기·닫기 버튼 (Player/Interact, E)")]
+        [SerializeField] private InputActionReference _interactAction;
+        [Tooltip("닫기 (UI/Cancel, Esc)")]
+        [SerializeField] private InputActionReference _cancelAction;
+
         private PlayerAvatar _avatar;
         private PlayerUnlocks _unlocks;
+
+        /// <summary>내 캐릭터가 상점을 엶 (닫으면 null). 화면이 구독. 실행: 소유자, 로컬.</summary>
+        public static event Action<PlayerShopper> LocalOpenChanged;
+
+        /// <summary>내 캐릭터가 지금 상점을 열었나.</summary>
+        public static bool LocalOpen { get; private set; }
+
+        public PlayerAvatar Avatar => _avatar;
+        public bool IsOpen { get; private set; }
+        public bool BlocksRoll => IsOpen;
 
         /// <summary>서버의 구매 결과 (상품 번호, 결과). 화면·소리용. 실행: 소유자, 로컬.</summary>
         public event Action<int, ShopResult> Bought;
@@ -23,6 +40,43 @@ namespace Game.Player
         {
             _avatar = GetComponent<PlayerAvatar>();
             _unlocks = GetComponent<PlayerUnlocks>();
+            enabled = false;
+        }
+
+        public override void OnNetworkSpawn()
+        {
+            if (!IsOwner) return;
+            _interactAction.action.Enable();
+            _cancelAction.action.Enable();
+            enabled = true;
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            if (IsOwner) SetOpen(false);
+            enabled = false;
+        }
+
+        // 소유자
+        private void Update()
+        {
+            ShipShop shop = ShipShop.Current;
+            bool traveling = PlanetTravel.Current != null && PlanetTravel.Current.IsDoorLocked; // 이동 중엔 닫아 카운트다운을 보게
+            bool canUse = shop != null && !traveling && shop.IsInReach(_avatar);
+            bool pressed = _interactAction.action.WasPressedThisFrame();
+            if (!IsOpen)
+            {
+                if (canUse && pressed) SetOpen(true);
+            }
+            else if (!canUse || pressed || _cancelAction.action.WasPressedThisFrame()) SetOpen(false);
+        }
+
+        private void SetOpen(bool open)
+        {
+            if (IsOpen == open) return;
+            IsOpen = open;
+            LocalOpen = open;
+            LocalOpenChanged?.Invoke(open ? this : null);
         }
 
         /// <summary>구매 요청. 실행: 소유자.</summary>

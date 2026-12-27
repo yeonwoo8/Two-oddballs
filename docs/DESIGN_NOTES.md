@@ -690,6 +690,15 @@ Bootstrap (항상)        NetworkManager, 세션 메뉴, 카메라
 - **알고 둔 한계**: 해금은 세션 동안만 유지된다(나갔다 들어오면 사라짐). 펫은 기능을 만들 때까지 판매를 꺼 둠.
 - 코드: `Core/Ship/ShopRules.cs`, `Core/Player/PlayerUnlock.cs`, `Runtime/Ship/ShopData.cs`·`ShipShop.cs`, `Runtime/Player/PlayerShopper.cs`·`PlayerUnlocks.cs`, 에셋 `Data/Ship/ShopData`
 
+## 47. 상점 화면: 여닫기는 플레이어, 그리기는 화면
+
+- **문제**: 상점을 여는 규칙(거리·사망·이동 카운트다운)과 그리는 일이 섞이면 UI가 게임 상태를 쥐게 된다. 또 상품이 늘 때마다 화면을 고치고 싶지 않다.
+- **선택**: `PlayerShopper`(소유자)가 E·Esc·거리로 여닫고 이벤트 `LocalOpenChanged`만 알린다. `ShopView`는 구독해서 그리고, 줄은 `ShopData`의 상품 수만큼 본을 복사한다. 버튼 상태는 서버와 같은 `Preview` 규칙이고, 골드·개수는 **서버 값이 동기화된 뒤에만** 바뀐다(먼저 깎아 보이지 않음 → 거절돼도 되돌릴 것이 없다).
+- **대안**: 구매 예측(즉시 반영 후 되돌리기) — 가끔 누르는 버튼이라 왕복 지연이 거슬리지 않아 불필요. 엔진처럼 카메라 줌 — 상점은 목록을 읽는 일이라 카메라를 옮길 이유가 없음. 여는 동안 이동 잠금 — 걸어 나가면 닫히는 쪽이 갇힌 느낌이 없음.
+- **근거·검증**: EditMode 491개(연결 누락 검사 포함). 호스트에서 키보드·마우스 입력을 흉내 내 E로 열기 → 클릭 구매(40→25→10골드) → 가득 차면 버튼 꺼짐 → Esc 닫기 → 다시 열고 걸어 나가면 닫힘을 확인. **게스트 구매와 손맛은 2인 확인 필요.**
+- **막은 실수**: uGUI는 클릭한 버튼을 "선택"해 두어 Space(구르기)를 누르면 한 번 더 산다. 클릭 뒤 선택을 풀고, 열린 동안 구르기를 막았다.
+- 코드: `Runtime/Player/PlayerShopper.cs`, `Runtime/UI/ShopView.cs`·`ShopRowView.cs`, `Runtime/Ship/ShopPromptView.cs`, 프리팹 `Prefabs/UI/ShopHud`
+
 ## 27. 밸런스 창: 데이터는 나눠 두고, 보는 곳만 모은다
 - **문제**: 수치는 시스템별 SO에 있어 에셋을 하나씩 찾아가야 하고, "피해 10"만 봐서는 몇 발·몇 초에 죽는지 알 수 없다.
 - **선택**: 에디터 창(`Tools > Balance`)이 `Data` 폴더의 SO를 자동으로 모아 인스펙터를 그리고, 아래에 처치 발수·시간, 과열 시점, 초당 피해, 몬스터가 플레이어를 죽이는 시간을 계산해 보여 준다.

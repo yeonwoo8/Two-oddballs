@@ -512,6 +512,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Game.Runtime::Game.Player.PlayerShopper
   ShowTopMostFoldoutHeaderGroup: 1
+  _interactAction: {fileID: -5548793354506133487, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+  _cancelAction: {fileID: -1967631576421560919, guid: 052faaac586de48259a63d0c4782560b, type: 3}
 --- !u!1 &4957361016220142774
 GameObject:
   m_ObjectHideFlags: 0

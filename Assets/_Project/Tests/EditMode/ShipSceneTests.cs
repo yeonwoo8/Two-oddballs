@@ -88,6 +88,22 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void ShopScreen_IsOne_AndWired()
+        {
+            var view = LevelAssert.FindInScene<Game.UI.ShopView>(_scene).Single();
+            AssertWired(view, "_canvas", "_panel", "_rowParent", "_rowTemplate", "_goldText", "_message");
+            AssertWired(view.GetComponentInChildren<Game.UI.ShopRowView>(true),
+                "_icon", "_name", "_price", "_held", "_button", "_buttonText", "_buttonGroup");
+            AssertWired(LevelAssert.FindInScene<ShopPromptView>(_scene).Single(), "_prompt");
+        }
+
+        private static void AssertWired(Object target, params string[] fields)
+        {
+            var so = new SerializedObject(target);
+            foreach (string field in fields) Assert.IsNotNull(so.FindProperty(field).objectReferenceValue, field);
+        }
+
+        [Test]
         public void WallFader_HasPieces_AndNoneMissing()
         {
             var fader = LevelAssert.FindInScene<ShipWallFader>(_scene).Single();

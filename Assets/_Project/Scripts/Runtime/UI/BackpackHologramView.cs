@@ -162,7 +162,7 @@ namespace Game.UI
             if (_gear != null) _gear.SetProjector(lit);
         }
 
-        private bool CanShow() => !_avatar.Health.IsDead && !PlayerEngineFeeder.LocalFocused;
+        private bool CanShow() => !_avatar.Health.IsDead && !PlayerEngineFeeder.LocalFocused && !PlayerShopper.LocalOpen;
 
         private void Place(bool chooseSide)
         {

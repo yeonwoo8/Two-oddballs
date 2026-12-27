@@ -27,6 +27,9 @@ namespace Game.Tests.EditMode
         {
             Assert.IsNotNull(_prefab.GetComponent<PlayerShopper>());
             Assert.IsNotNull(_prefab.GetComponent<PlayerUnlocks>());
+            var so = new SerializedObject(_prefab.GetComponent<PlayerShopper>());
+            foreach (string field in new[] { "_interactAction", "_cancelAction" })
+                Assert.IsNotNull(so.FindProperty(field).objectReferenceValue, field);
         }
 
         [Test]
