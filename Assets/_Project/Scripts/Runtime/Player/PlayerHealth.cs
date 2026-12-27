@@ -151,6 +151,15 @@ namespace Game.Player
             return healed;
         }
 
+        /// <summary>재접속한 사람의 체력을 되돌린다 (스폰 직후). 실행: 서버.</summary>
+        public void ServerRestore(int health)
+        {
+            if (!IsServer || _serverHealth == null) return;
+            _serverHealth.Reset();
+            _serverHealth.ApplyDamage(_serverHealth.Max - Mathf.Clamp(health, 1, _serverHealth.Max));
+            _current.Value = _serverHealth.Current;
+        }
+
         /// <summary>체력을 가득 채운다 (측정·디버그용. 귀환해도 회복하지 않는다). 죽어 있으면 부활 대기가 맡으므로 무시. 실행: 서버.</summary>
         public void ServerRestoreFull()
         {

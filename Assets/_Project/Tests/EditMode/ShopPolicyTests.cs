@@ -15,7 +15,7 @@ namespace Game.Tests.EditMode
     {
         private const string Capsule = "Healing Capsule";
         private const string Yes = "O";
-        private static readonly Regex RuleId = new Regex(@"^SHOP-\d+$");
+        private static readonly Regex RuleId = new Regex(@"^[A-Z]+-\d+$");
 
         private static IEnumerable<TestCaseData> BuyCases() => PolicyTable.Cases("SHOP-C");
         private static IEnumerable<TestCaseData> UnlockCases() => PolicyTable.Cases("SHOP-U");
@@ -81,7 +81,7 @@ namespace Game.Tests.EditMode
             string[] ids = rules.Select(r => r[0]).ToArray();
             CollectionAssert.AllItemsAreUnique(ids);
 
-            var tested = new HashSet<string>(PolicyTable.Rows(c => Regex.IsMatch(c, @"^SHOP-[A-Z]\d+$")).Select(r => r[1]));
+            var tested = new HashSet<string>(PolicyTable.Rows(c => Regex.IsMatch(c, @"^[A-Z]+-[A-Z]\d+$")).Select(r => r[1]));
             foreach (MethodInfo method in typeof(ShopPolicyTests).Assembly.GetTypes().SelectMany(t => t.GetMethods()))
                 foreach (PolicyAttribute policy in method.GetCustomAttributes<PolicyAttribute>())
                     if (RuleId.IsMatch(policy.Id)) tested.Add(policy.Id);

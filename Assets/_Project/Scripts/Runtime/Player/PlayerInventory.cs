@@ -61,6 +61,26 @@ namespace Game.Player
             return true;
         }
 
+        /// <summary>지금 든 것 전부 (재접속용 사본). 실행: 서버.</summary>
+        public int[] ServerSnapshot()
+        {
+            var counts = new int[_server.Kinds];
+            for (int i = 0; i < counts.Length; i++) counts[i] = _server.Count(i);
+            return counts;
+        }
+
+        /// <summary>든 것을 통째로 바꾼다 (재접속: 시작 골드 대신 나갈 때 들고 있던 것). 실행: 서버.</summary>
+        public void ServerRestore(int[] counts)
+        {
+            if (!IsServer || _server == null) return;
+            _server.Clear();
+            for (int i = 0; i < _server.Kinds; i++)
+            {
+                if (i < counts.Length) _server.Add(i, counts[i]);
+                _counts[i] = _server.Count(i);
+            }
+        }
+
         /// <summary>이 아이템 개수 (동기화된 값, HUD·연출용). 실행: 모두.</summary>
         public int CountSynced(int itemId) => itemId >= 0 && itemId < _counts.Count ? _counts[itemId] : 0;
 

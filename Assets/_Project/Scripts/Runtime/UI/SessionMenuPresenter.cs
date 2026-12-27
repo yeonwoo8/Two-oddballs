@@ -1,3 +1,4 @@
+using System.Text;
 using Game.Net;
 using Unity.Netcode;
 using UnityEngine;
@@ -27,6 +28,7 @@ namespace Game.UI
         {
             _service = new SessionService(_settings, AuthProfile.ForThisInstance());
             _service.PhaseChanged += HandlePhaseChanged;
+            _service.SignedIn += HandleSignedIn;
 
             _view.CreateClicked += HandleCreate;
             _view.JoinClicked += HandleJoin;
@@ -48,6 +50,7 @@ namespace Game.UI
             if (_networkManager != null) _networkManager.OnClientStarted -= HandleNetworkStarted;
 
             _service.PhaseChanged -= HandlePhaseChanged;
+            _service.SignedIn -= HandleSignedIn;
             _service.Dispose();
         }
 
@@ -55,6 +58,10 @@ namespace Game.UI
         private async void HandleCreate() => await _service.CreateAsync();
         private async void HandleJoin(string code) => await _service.JoinAsync(code);
         private async void HandleLeave() => await _service.LeaveAsync();
+
+        // 호스트가 재접속한 사람을 알아보게 접속 요청에 Player ID를 싣는다 (GameSceneLoader의 승인이 읽는다)
+        private void HandleSignedIn(string playerId) =>
+            _networkManager.NetworkConfig.ConnectionData = Encoding.UTF8.GetBytes(playerId);
 
         private void HandlePhaseChanged(SessionPhase _) => Render();
 

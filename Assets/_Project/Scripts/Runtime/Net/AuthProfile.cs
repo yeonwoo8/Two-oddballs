@@ -17,6 +17,11 @@ namespace Game.Net
 #if UNITY_EDITOR
             // 가상 플레이어는 Library/VP/<id>/ 아래 복제 프로젝트에서 돌아 dataPath가 서로 다르다.
             return "editor" + StableHash(Application.dataPath).ToString("x8");
+#elif ODDBALLS_MEASURE
+            // 측정 빌드는 한 PC에서 둘을 띄우므로 실행 인자로 나눈다
+            string[] args = System.Environment.GetCommandLineArgs();
+            int i = System.Array.IndexOf(args, "-mprofile");
+            return i >= 0 && i + 1 < args.Length ? args[i + 1] : DefaultProfile;
 #else
             return DefaultProfile;
 #endif

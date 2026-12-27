@@ -25,6 +25,9 @@ namespace Game.Net
         /// <summary>단계가 바뀔 때. UI 갱신용.</summary>
         public event Action<SessionPhase> PhaseChanged;
 
+        /// <summary>로그인됨 (Player ID). 네트워크가 시작되기 전에 온다 → 접속 요청에 실어 보낸다.</summary>
+        public event Action<string> SignedIn;
+
         public SessionPhase Phase => _flow.Phase;
         public string LastError => _flow.LastError;
         /// <summary>현재 세션의 참가 코드. 세션이 없으면 null.</summary>
@@ -67,8 +70,29 @@ namespace Game.Net
                 return;
             }
 
-            await ConnectAsync(token =>
-                MultiplayerService.Instance.JoinSessionByCodeAsync(code, new JoinSessionOptions(), token));
+            await ConnectAsync(async token =>
+            {
+                try
+                {
+                    return await MultiplayerService.Instance.JoinSessionByCodeAsync(code, new JoinSessionOptions(), token);
+                }
+                catch (SessionException e) when (e.Error == SessionError.SessionConflict)
+                {
+                    return await ReconnectAsync(code, token) ?? throw e;
+                }
+            });
+        }
+
+        // 튕긴 사람: 세션 서비스에는 아직 참가자로 남아 있어 참가가 거절된다 → 남아 있는 자리로 다시 연결한다
+        private static async Task<ISession> ReconnectAsync(string code, CancellationToken token)
+        {
+            foreach (string id in await MultiplayerService.Instance.GetJoinedSessionIdsAsync())
+            {
+                ISession session = await MultiplayerService.Instance.ReconnectToSessionAsync(id, new ReconnectSessionOptions(), token);
+                if (session.Code == code) return session;
+                await session.LeaveAsync(); // 예전에 튕긴 다른 방
+            }
+            return null;
         }
 
         /// <summary>세션에서 나간다. 호스트가 나가면 세션이 닫힌다.</summary>
@@ -151,6 +175,7 @@ namespace Game.Net
 
             if (!AuthenticationService.Instance.IsSignedIn)
                 await AuthenticationService.Instance.SignInAnonymouslyAsync();
+            SignedIn?.Invoke(AuthenticationService.Instance.PlayerId);
         }
 
         private void Attach(ISession session)

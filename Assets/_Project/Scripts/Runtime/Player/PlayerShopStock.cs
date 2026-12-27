@@ -39,6 +39,22 @@ namespace Game.Player
             _states[index] = new StockNet { Sold = next.Sold, RefillAt = next.RefillAt };
         }
 
+        /// <summary>재고 상태 전부 (재접속용 사본). 실행: 서버.</summary>
+        public StockNet[] ServerSnapshot()
+        {
+            var states = new StockNet[_states.Count];
+            for (int i = 0; i < states.Length; i++) states[i] = _states[i];
+            return states;
+        }
+
+        /// <summary>재고 상태를 되돌린다. 리필은 서버 시각이라 나가 있던 동안도 흐른다. 실행: 서버.</summary>
+        public void ServerRestore(StockNet[] states)
+        {
+            if (!IsServer) return;
+            _states.Clear();
+            foreach (StockNet state in states) _states.Add(state);
+        }
+
         private double Now => NetworkManager.ServerTime.Time;
 
         private StockState StateOf(int index)

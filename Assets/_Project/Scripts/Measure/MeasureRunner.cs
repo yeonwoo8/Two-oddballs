@@ -51,6 +51,12 @@ namespace Game.Measure
             _nm = NetworkManager.Singleton;
             var transport = (UnityTransport)_nm.NetworkConfig.NetworkTransport;
             transport.SetConnectionData("127.0.0.1", ushort.Parse(Arg("-mport", "7777")));
+            if (Arg("-mscenario") == "rejoin")
+            {
+                yield return RejoinTrial.Run(_nm, _log, role == "host", Arg("-mjoin") == "again", Arg("-mcode"));
+                Finish("ok");
+                yield break;
+            }
             if (Arg("-mscenario") == "join")
             {
                 yield return JoinTrial.Run(_nm, _log, role == "host", Arg("-mjoin", "travel"), double.Parse(Arg("-mstart"), CultureInfo.InvariantCulture),

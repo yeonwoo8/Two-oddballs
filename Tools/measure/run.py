@@ -6,6 +6,7 @@
   python Tools/measure/run.py perf
   python Tools/measure/run.py play --delay 75 --loss 0.02   # 직접 조작. 한 창을 닫으면 끝
   python Tools/measure/run.py join --when travel --offset 300   # 행성 이동이 시작되고 300ms 뒤 접속
+  python Tools/measure/run.py rejoin   # 재접속 복구. 실제 세션(Relay)을 쓰므로 인터넷 필요
 결과는 --out(기본: 임시 폴더의 TwoOddballs-measure)/<이름>/ 에 쌓이고 analyze.py가 읽는다. delay는 편도 ms.
 """
 import argparse, os, subprocess, tempfile, threading, time
@@ -15,7 +16,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 EXE = os.path.join(ROOT, "Builds", "Measure", "TwoOddballs.exe")
 
 a = argparse.ArgumentParser()
-a.add_argument("scenario", choices=["bolts", "fusion", "roll", "perf", "join", "play"])
+a.add_argument("scenario", choices=["bolts", "fusion", "roll", "perf", "join", "rejoin", "play"])
 a.add_argument("--delay", type=float, default=75)
 a.add_argument("--jitter", type=float, default=0)
 a.add_argument("--loss", type=float, default=0)
@@ -36,16 +37,24 @@ out = os.path.join(o.out, name)
 os.makedirs(out, exist_ok=True)
 
 
-def launch(role, port, size):
+code_file = os.path.join(out, "code.txt")
+if os.path.exists(code_file):
+    os.remove(code_file)
+
+
+def launch(role, port, size, when=None, tag=""):
     return subprocess.Popen([EXE, "-measure", role, "-mscenario", o.scenario, "-mport", str(port),
-                             "-mout", os.path.join(out, role + ".csv"), "-logFile", os.path.join(out, role + ".log"),
-                             "-mjoin", o.when, "-mstart", "%.0f" % start_ms, "-moffset", str(o.offset),
+                             "-mout", os.path.join(out, role + tag + ".csv"), "-logFile", os.path.join(out, role + tag + ".log"),
+                             "-mjoin", when or o.when, "-mcode", code_file, "-mprofile", "measure" + role, "-mstart", "%.0f" % start_ms, "-moffset", str(o.offset),
                              "-screen-fullscreen", "0", "-screen-width", str(size[0]), "-screen-height", str(size[1])])
 
 
 if o.scenario == "perf":
     procs = [launch("perf", 7811, (1920, 1080))]
     stop = None
+elif o.scenario == "rejoin":
+    stop = None
+    procs = [launch("host", 7811, (640, 360)), launch("client", 7811, (640, 360))]
 else:
     stop = threading.Event()
     t = threading.Thread(target=proxy, args=(7812, 7811, o.delay, o.jitter, o.loss, os.path.join(out, "packets.csv"), stop))
@@ -58,6 +67,11 @@ else:
 play = o.scenario == "play"
 deadline = float("inf") if play else time.time() + o.timeout
 try:
+    if o.scenario == "rejoin":
+        while all(p.poll() is None for p in procs) and time.time() < deadline:
+            time.sleep(0.1)
+        if procs[0].poll() is None and procs[1].poll() is not None:  # 게스트가 스스로 강제 종료함 → 바로 다시 띄운다
+            procs.append(launch("client", 7811, (640, 360), when="again", tag="2"))
     # 클라가 먼저 끝나도 호스트가 정리할 때까지 기다린다
     alive = all if play else any
     while alive(p.poll() is None for p in procs) and time.time() < deadline:

@@ -34,6 +34,15 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void Rejoin_ComesAfterEverythingItRestores()
+        {
+            Component[] all = _prefab.GetComponents<Component>();
+            int rejoin = System.Array.IndexOf(all, _prefab.GetComponent<PlayerRejoin>());
+            foreach (System.Type type in new[] { typeof(PlayerHealth), typeof(PlayerInventory), typeof(PlayerUnlocks), typeof(PlayerShopStock) })
+                Assert.Greater(rejoin, System.Array.IndexOf(all, _prefab.GetComponent(type)), type.Name);
+        }
+
+        [Test]
         public void Interactor_ReferencesAreSet()
         {
             var so = new SerializedObject(_prefab.GetComponent<PlayerInteractor>());

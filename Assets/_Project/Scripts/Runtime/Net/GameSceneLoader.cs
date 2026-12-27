@@ -44,6 +44,9 @@ namespace Game.Net
         /// <summary>서버: Ship 씬 로드가 모든 클라이언트에서 끝남. 플레이어 스폰 시점.</summary>
         public event Action<Scene> ShipLoaded;
 
+        /// <summary>서버: 누가 접속을 요청함 (접속 번호, 함께 보낸 데이터). 승인 판단 전에 한 번.</summary>
+        public event Action<ulong, byte[]> ServerApproving;
+
         /// <summary>서버: Ship 씬이 로드되어 있는지.</summary>
         public bool IsShipLoaded => ShipScene.IsValid() && ShipScene.isLoaded;
 
@@ -79,6 +82,7 @@ namespace Game.Net
         {
             response.CreatePlayerObject = false; // 플레이어는 PlayerSpawner가 만든다
             ulong clientId = request.ClientNetworkId;
+            ServerApproving?.Invoke(clientId, request.Payload);
             if (clientId == NetworkManager.ServerClientId || _gate.TryAdmit(clientId))
             {
                 response.Approved = true;

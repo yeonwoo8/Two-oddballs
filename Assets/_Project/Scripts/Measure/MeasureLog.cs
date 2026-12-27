@@ -25,6 +25,9 @@ namespace Game.Measure
             _writer.Write('\n');
         }
 
+        /// <summary>지금까지 쓴 것을 파일로 (중간에 강제 종료될 수 있는 시나리오용).</summary>
+        public void Flush() => _writer.Flush();
+
         public void Dispose() => _writer.Dispose();
     }
 }

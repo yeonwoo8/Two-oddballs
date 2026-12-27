@@ -5,7 +5,7 @@ namespace Game.Player
 {
     /// <summary>
     /// 플레이어별 영구 해금 (자석펫 …). 죽으면 비우는 <see cref="PlayerInventory"/>와 수명이 달라 따로 둔다.
-    /// 세션 동안만 유지된다 (나갔다 들어오면 사라짐, 저장은 아직 없음).
+    /// 방이 열려 있는 동안 유지된다 (나갔다 들어오면 <see cref="PlayerRejoin"/>이 되돌린다. 저장은 아직 없음).
     /// 실행: 주기 서버, 읽기 모두.
     /// </summary>
     public sealed class PlayerUnlocks : NetworkBehaviour
@@ -17,6 +17,9 @@ namespace Game.Player
 
         public override void OnNetworkSpawn() => _owned.OnValueChanged += HandleChanged;
         public override void OnNetworkDespawn() => _owned.OnValueChanged -= HandleChanged;
+
+        /// <summary>가진 해금 전부. 실행: 모두.</summary>
+        public PlayerUnlock Owned => _owned.Value;
 
         /// <summary>이 해금을 가졌나. 실행: 모두.</summary>
         public bool Has(PlayerUnlock unlock) => unlock != PlayerUnlock.None && (_owned.Value & unlock) == unlock;
