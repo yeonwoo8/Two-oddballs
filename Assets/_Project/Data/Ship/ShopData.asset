@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6b14465306452ba4780fe2b697c029f6, type: 3}
+  m_Name: ShopData
+  m_EditorClassIdentifier: Game.Runtime::Game.Ship.ShopData
+  _currency: {fileID: 11400000, guid: 75d9627c14f39dc4c9754ea405e8099d, type: 2}
+  _products:
+  - _onSale: 1
+    _price: 15
+    _item: {fileID: 11400000, guid: e5aac3c9a8e25bb40bfdf0ea1b9beb96, type: 2}
+    _amount: 1
+    _unlock: 0
+    _unlockName: 
+    _unlockIcon: {fileID: 0}
+  - _onSale: 0
+    _price: 120
+    _item: {fileID: 0}
+    _amount: 1
+    _unlock: 1
+    _unlockName: Magnet Pet
+    _unlockIcon: {fileID: 0}
+  _range: 2.5
+  _serverTolerance: 0.5

@@ -23,6 +23,13 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void HasShopperAndUnlocks()
+        {
+            Assert.IsNotNull(_prefab.GetComponent<PlayerShopper>());
+            Assert.IsNotNull(_prefab.GetComponent<PlayerUnlocks>());
+        }
+
+        [Test]
         public void Interactor_ReferencesAreSet()
         {
             var so = new SerializedObject(_prefab.GetComponent<PlayerInteractor>());

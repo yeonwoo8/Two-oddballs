@@ -76,6 +76,18 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void Shop_IsOne_WithData_AndDoesNotOverlapEngine()
+        {
+            // 상점과 엔진 모두 E를 쓴다: 범위가 겹치면 한 번 눌러 둘 다 반응한다
+            ShipShop shop = LevelAssert.FindInScene<ShipShop>(_scene).Single();
+            ShipEngine engine = LevelAssert.FindInScene<ShipEngine>(_scene).Single();
+            Assert.IsNotNull(shop.Data);
+            Vector3 d = shop.transform.position - engine.transform.position;
+            d.y = 0f;
+            Assert.Greater(d.magnitude, shop.Data.Range + engine.Settings.Range);
+        }
+
+        [Test]
         public void WallFader_HasPieces_AndNoneMissing()
         {
             var fader = LevelAssert.FindInScene<ShipWallFader>(_scene).Single();

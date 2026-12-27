@@ -755,6 +755,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 20253d135856dcf42aa4de3cb8d65a88, type: 3}
       insertIndex: -1
       addedObject: {fileID: 214149411}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 20253d135856dcf42aa4de3cb8d65a88, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 214149412}
   m_SourcePrefab: {fileID: 100100000, guid: 20253d135856dcf42aa4de3cb8d65a88, type: 3}
 --- !u!4 &214149409 stripped
 Transform:
@@ -787,6 +790,19 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.16, y: 2.35, z: 0.89}
   m_Center: {x: 0, y: 1.175, z: 0.015000001}
+--- !u!114 &214149412
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 214149410}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f01a4a6e33ed73944b7ecb1f5fd1dff7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game.Runtime::Game.Ship.ShipShop
+  _data: {fileID: 11400000, guid: 9b61f9420504f414c9bd5ae449cd358a, type: 2}
 --- !u!1 &296746721
 GameObject:
   m_ObjectHideFlags: 0
