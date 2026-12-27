@@ -24,6 +24,8 @@ namespace Game.Combat
 
         [Tooltip("한 사람이 들 수 있는 최대 개수 (0 = 상한 없음). 넘치는 만큼은 바닥에 남는다")]
         [SerializeField, Min(0)] private int _carryLimit;
+        [Tooltip("처음 접속할 때 들고 시작하는 개수 (죽은 뒤에는 다시 주지 않는다)")]
+        [SerializeField, Min(0)] private int _startAmount;
 
         [Tooltip("하나 쓰면 회복하는 체력 (0 = 쓰는 아이템이 아님)")]
         [SerializeField, Min(0)] private int _healAmount;
@@ -50,6 +52,9 @@ namespace Game.Combat
         public Sprite Icon => _icon;
         public Color Color => _color;
         public int CarryLimit => _carryLimit;
+
+        /// <summary>처음 접속할 때 들고 시작하는 개수.</summary>
+        public int StartAmount => _startAmount;
         public int HealAmount => _healAmount;
         public int DropAmount => _dropAmount;
         public Material PileMaterial => _pileMaterial;

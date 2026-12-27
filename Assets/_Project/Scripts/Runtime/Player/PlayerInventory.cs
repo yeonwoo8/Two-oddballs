@@ -31,7 +31,12 @@ namespace Game.Player
             for (int i = 0; i < limits.Length; i++) limits[i] = LimitOf(i);
             _server = new Inventory(limits);
             _counts.Clear();
-            for (int i = 0; i < _server.Kinds; i++) _counts.Add(0);
+            for (int i = 0; i < _server.Kinds; i++)
+            {
+                ItemData item = _catalog.Get(i);
+                if (item != null) _server.Add(i, item.StartAmount); // 시작 골드. 사망(ServerClear) 뒤에는 다시 주지 않는다
+                _counts.Add(_server.Count(i));
+            }
         }
 
         public override void OnNetworkDespawn() => _counts.OnListChanged -= HandleListChanged;

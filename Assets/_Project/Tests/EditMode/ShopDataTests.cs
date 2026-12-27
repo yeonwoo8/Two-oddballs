@@ -45,6 +45,14 @@ namespace Game.Tests.EditMode
                 if (_shop.Get(i).IsUnlock) Assert.IsFalse(_shop.Get(i).HasStock, $"{i}번");
         }
 
+        [Test, Policy("SHOP-24")]
+        public void StartGold_BuysTwoCapsules_AndNothingElseIsGiven()
+        {
+            Assert.AreEqual(30, _shop.Currency.StartAmount);
+            for (int i = 0; i < _catalog.Count; i++)
+                if (_catalog.Get(i) != _shop.Currency) Assert.AreEqual(0, _catalog.Get(i).StartAmount, _catalog.Get(i).name);
+        }
+
         [Test]
         public void OutOfRangeIndex_IsNull()
         {
