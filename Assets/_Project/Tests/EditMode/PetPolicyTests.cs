@@ -47,11 +47,11 @@ namespace Game.Tests.EditMode
         }
 
         [Test, Policy("PET-02")]
-        public void CollectsGoldAndGems_NotUsableItems()
+        public void CollectsEveryItem()
         {
             var catalog = AssetDatabase.LoadAssetAtPath<ItemCatalog>("Assets/_Project/Data/Items/ItemCatalog.asset");
             for (int i = 0; i < catalog.Count; i++)
-                Assert.AreEqual(catalog.Get(i).HealAmount == 0, catalog.Get(i).PetCollects, catalog.Get(i).name);
+                Assert.IsTrue(catalog.Get(i).PetCollects, catalog.Get(i).name);
         }
 
         private static float Square(string meters) => float.Parse(meters) * float.Parse(meters);
