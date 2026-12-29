@@ -7,7 +7,7 @@ namespace Game.Player
     /// <summary>
     /// 자석펫의 자동 줍기. 펫 보유는 <see cref="PlayerUnlocks"/>가 이미 동기화하므로 여기서 보내는 값은 없다 (그래서 NetworkBehaviour가 아니다).
     /// 거리는 펫이 아니라 주인 위치로 잰다 → 펫 모습(<see cref="MagnetPetView"/>)은 각자 화면에서 달라도 된다.
-    /// 실행: 줍기 서버, 보유 여부·표시 자리 모두.
+    /// 실행: 줍기 서버, 보유 여부 모두.
     /// </summary>
     [RequireComponent(typeof(PlayerAvatar), typeof(PlayerInventory), typeof(PlayerUnlocks))]
     public sealed class PlayerMagnetPet : MonoBehaviour
@@ -24,8 +24,8 @@ namespace Game.Player
         /// <summary>펫을 가졌나. 실행: 모두.</summary>
         public bool Owned => _unlocks.Has(PlayerUnlock.MagnetPet);
 
-        /// <summary>주운 뭉치가 날아갈 자리 (펫 모습이 정한다, 없으면 null). 실행: 모두, 표시용.</summary>
-        public Transform CatchPoint { get; set; }
+        /// <summary>펫 모습이 떠 있나 (<see cref="MagnetPetView"/>가 정한다). 그러면 주운 뭉치는 펫이 나른다. 실행: 모두, 표시용.</summary>
+        public bool IsShown { get; set; }
 
         private void Awake()
         {

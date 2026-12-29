@@ -31,7 +31,7 @@ namespace Game.Measure
                 yield return new WaitForSeconds(2.5f); // 먼저 나가면 호스트가 마지막 줄을 못 적는다
             }
             int pets = 0;
-            foreach (PlayerAvatar a in PlayerAvatar.All) pets += a.MagnetPet.CatchPoint != null ? 1 : 0;
+            foreach (PlayerAvatar a in PlayerAvatar.All) pets += a.MagnetPet.IsShown ? 1 : 0;
             log.Row("SEEN", "pets=" + pets + " byPet=" + byPet, Bag(me));
             log.Flush();
             Pickup.Collected -= Count;

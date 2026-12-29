@@ -12,6 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6babb802c5ae2994182fe2539bd530a6, type: 3}
   m_Name: MagnetPetSettings
   m_EditorClassIdentifier: Game.Runtime::Game.Combat.MagnetPetSettings
-  _radius: 3.5
+  _radius: 5
   _interval: 0.25
   _settleSeconds: 0.5

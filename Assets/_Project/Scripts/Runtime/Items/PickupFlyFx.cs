@@ -7,7 +7,8 @@ namespace Game.Combat
 {
     /// <summary>
     /// 주운 뭉치가 주운 사람 쪽으로 쏙 빨려 들어가는 연출. 판정은 서버가 이미 끝냈고(<see cref="Pickup.Collected"/>),
-    /// 여기서는 그 자리에 모양 복사본(네트워크 오브젝트 아님, 풀)을 띄워 날린다. 동료가 주우면 동료 쪽으로, 자석펫이 주우면 펫 쪽으로 날아간다.
+    /// 여기서는 그 자리에 모양 복사본(네트워크 오브젝트 아님, 풀)을 띄워 날린다. 동료가 주우면 동료 쪽으로 날아간다.
+    /// 자석펫이 주운 것은 펫이 직접 물고 온다 (<see cref="MagnetPetView"/>).
     /// 실행: 모두, 로컬.
     /// </summary>
     public sealed class PickupFlyFx : MonoBehaviour
@@ -25,7 +26,6 @@ namespace Game.Combat
         {
             public Transform Body;
             public Transform Target;
-            public float TargetHeight;
             public Vector3 From;
             public Vector3 StartScale;
             public float StartTime;
@@ -52,7 +52,7 @@ namespace Game.Combat
 
         private void HandleCollected(Pickup pickup, PlayerAvatar picker, int taken, bool byPet)
         {
-            Transform pet = byPet ? picker.MagnetPet.CatchPoint : null;
+            if (byPet && picker.MagnetPet.IsShown) return;
             GameObject go = _pool.Get();
             go.GetComponent<MeshFilter>().sharedMesh = pickup.VisualMesh; // 줍는 순간 한 번 (매 프레임 아님)
             go.GetComponent<MeshRenderer>().sharedMaterial = pickup.VisualMaterial;
@@ -63,8 +63,7 @@ namespace Game.Combat
             _active.Add(new Flyer
             {
                 Body = go.transform,
-                Target = pet != null ? pet : picker.transform,
-                TargetHeight = pet != null ? 0f : _targetHeight,
+                Target = picker.transform,
                 From = visual.position,
                 StartScale = visual.lossyScale,
                 StartTime = Time.time,
@@ -83,7 +82,7 @@ namespace Game.Combat
 
                 if (f.Target != null)
                 {
-                    Vector3 target = f.Target.position + Vector3.up * f.TargetHeight; // 캐릭터가 움직여도 따라간다
+                    Vector3 target = f.Target.position + Vector3.up * _targetHeight; // 캐릭터가 움직여도 따라간다
                     Vector3 pos = Vector3.LerpUnclamped(f.From, target, eased);
                     pos.y += Mathf.Sin(t * Mathf.PI) * _arcHeight;
                     f.Body.position = pos;
