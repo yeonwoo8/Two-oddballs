@@ -17,15 +17,19 @@ namespace Game.Player
     public sealed class PlayerDropper : NetworkBehaviour, IFireBlocker
     {
         private const float NavSampleRadius = 1.5f;
+        private const float PileRadius = 0.35f;   // 우주선 벽·기물에서 띄우는 거리
+        private const float ShipProbeHeight = 0.6f; // 낮은 상자에도 걸리는 높이
 
         [SerializeField] private LootSettings _settings;
+        [Tooltip("우주선 안에서 뭉치가 넘어가지 못하는 것 (벽·엔진·기물)")]
+        [SerializeField] private LayerMask _shipObstacles = 1;
 
         private PlayerAvatar _avatar;
 
         private void Awake() => _avatar = GetComponent<PlayerAvatar>();
 
         /// <summary>지금 떨어뜨릴 수 있나 (HUD 안내용). 실행: 모두.</summary>
-        public bool CanDrop => DropRules.CanDrop(_avatar.Location.Place, _avatar.Health.IsDead);
+        public bool CanDrop => !_avatar.Health.IsDead;
 
         /// <summary>떨어뜨리려고 마우스를 누른 채 패널이 닫혀도 뗄 때까지 쏘지 않는다. HUD가 정한다. 실행: 소유자.</summary>
         public bool BlocksFire { get; set; }
@@ -52,10 +56,11 @@ namespace Game.Player
             int amount = DropRules.Amount(inventory.ServerCount(itemId), item.DropAmount);
             if (amount <= 0 || !inventory.ServerRemove(itemId, amount)) return 0;
 
-            Vector3 position = FindSpot();
-            Pickup near = FindPile(itemId, position);
+            PlayerPlace place = _avatar.Location.Place;
+            Vector3 position = place == PlayerPlace.InShip ? FindShipSpot() : FindSpot();
+            Pickup near = FindPile(itemId, position, place);
             if (near != null) near.ServerAdd(amount);
-            else near = pool.ServerSpawn(itemId, amount, position);
+            else near = pool.ServerSpawn(itemId, amount, position, place);
             near.ServerMarkDroppedBy(_avatar); // 내 자석펫이 바로 되줍지 않게
             return amount;
         }
@@ -71,14 +76,25 @@ namespace Game.Player
             return PlanetGround.PointAbove(new float2(spot.x, spot.z), 0f); // NavMesh 높이는 근삿값이라 땅 공식으로
         }
 
-        private Pickup FindPile(int itemId, Vector3 position)
+        // 우주선 앞쪽 바닥. 실내는 평평하고 NavMesh가 없어 콜라이더로 막힌 곳을 찾는다
+        private Vector3 FindShipSpot()
+        {
+            Vector3 forward = transform.forward;
+            Vector3 chest = transform.position + Vector3.up * ShipProbeHeight;
+            float distance = _settings.DropDistance;
+            if (Physics.SphereCast(chest, PileRadius, forward, out RaycastHit hit, distance, _shipObstacles, QueryTriggerInteraction.Ignore))
+                distance = hit.distance;
+            return transform.position + forward * distance;
+        }
+
+        private Pickup FindPile(int itemId, Vector3 position, PlayerPlace place)
         {
             float radiusSq = _settings.MergeRadius * _settings.MergeRadius;
             var pickups = Pickup.Active;
             for (int i = 0; i < pickups.Count; i++)
             {
                 Pickup p = pickups[i];
-                if (p.ItemId != itemId || p.Count <= 0) continue;
+                if (p.ItemId != itemId || p.Count <= 0 || p.Place != place) continue;
                 Vector3 d = p.transform.position - position;
                 if (d.x * d.x + d.z * d.z <= radiusSq) return p;
             }

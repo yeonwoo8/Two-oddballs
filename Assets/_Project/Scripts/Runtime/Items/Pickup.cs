@@ -37,15 +37,20 @@ namespace Game.Combat
 
         private readonly NetworkVariable<int> _itemId = new NetworkVariable<int>(-1);
         private readonly NetworkVariable<int> _count = new NetworkVariable<int>();
+        private readonly NetworkVariable<PlayerPlace> _place = new NetworkVariable<PlayerPlace>(PlayerPlace.OnPlanet);
         private readonly List<PlayerAvatar> _serverDroppers = new List<PlayerAvatar>(2); // 가방에서 버린 사람들
         private double _serverSpawnedAt;
         private double _serverExpiresAt;
         private int _pendingItemId = -1;
         private int _pendingCount;
+        private PlayerPlace _pendingPlace;
         private float _bobPhase;
 
         public int ItemId => _itemId.Value;
         public int Count => _count.Value;
+
+        /// <summary>행성에 있나 우주선 안에 있나. 실행: 모두.</summary>
+        public PlayerPlace Place => _place.Value;
         public ItemData Item => _catalog.Get(_itemId.Value);
 
         /// <summary>지금 보이는 모양 (날아가는 연출이 복사한다).</summary>
@@ -57,10 +62,11 @@ namespace Game.Combat
         /// 스폰 전에 내용을 정한다. 값은 OnNetworkSpawn에서 동기화 변수에 쓴다
         /// (스폰 전에 쓰면 NGO가 경고한다. OnNetworkSpawn 안에서 쓴 값은 첫 스폰 메시지에 같이 간다). 실행: 서버.
         /// </summary>
-        public void ServerInit(int itemId, int count)
+        public void ServerInit(int itemId, int count, PlayerPlace place)
         {
             _pendingItemId = itemId;
             _pendingCount = count;
+            _pendingPlace = place;
             _serverDroppers.Clear(); // 풀에서 재사용
         }
 
@@ -86,6 +92,7 @@ namespace Game.Combat
             {
                 _itemId.Value = _pendingItemId;
                 _count.Value = _pendingCount;
+                _place.Value = _pendingPlace;
                 _serverSpawnedAt = NetworkManager.ServerTime.Time;
                 _serverExpiresAt = _serverSpawnedAt + _settings.Lifetime;
             }
@@ -121,9 +128,9 @@ namespace Game.Combat
             _visual.localPosition = new Vector3(0f, _hoverHeight + Mathf.Sin(t * _bobSpeed + _bobPhase) * _bobHeight, 0f);
             _visual.localRotation = Quaternion.Euler(0f, t * _spinSpeed + _bobPhase * Mathf.Rad2Deg, 0f);
 
-            // 서버: 수명이 다했거나 행성에 아무도 없으면 정리
+            // 서버: 정리
             if (!IsServer) return;
-            if (NetworkManager.ServerTime.Time >= _serverExpiresAt || !PlayerAvatar.AnyOnPlanet())
+            if (DropRules.ShouldRemove(_place.Value, NetworkManager.ServerTime.Time, _serverExpiresAt, PlayerAvatar.AnyOnPlanet()))
                 NetworkObject.Despawn(destroy: true); // 풀로 돌아간다
         }
 

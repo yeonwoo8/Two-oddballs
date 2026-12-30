@@ -53,11 +53,8 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
-        public void Drop_OnlyAliveOnPlanet_AndNeverMoreThanHeld()
+        public void Drop_NeverMoreThanHeld()
         {
-            Assert.IsTrue(DropRules.CanDrop(PlayerPlace.OnPlanet, false));
-            Assert.IsFalse(DropRules.CanDrop(PlayerPlace.OnPlanet, true));
-            Assert.IsFalse(DropRules.CanDrop(PlayerPlace.InShip, false));
             Assert.AreEqual(10, DropRules.Amount(24, 10));
             Assert.AreEqual(4, DropRules.Amount(4, 10));
             Assert.AreEqual(0, DropRules.Amount(0, 10));

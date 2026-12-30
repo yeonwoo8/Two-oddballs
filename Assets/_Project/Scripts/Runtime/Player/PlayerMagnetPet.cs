@@ -72,7 +72,7 @@ namespace Game.Player
         {
             Vector3 d = p.transform.position - transform.position;
             distanceSq = d.x * d.x + d.z * d.z;
-            if (p.Count <= 0 || !MagnetRules.InRange(distanceSq, _settings.Radius)) return false;
+            if (p.Place != PlayerPlace.OnPlanet || p.Count <= 0 || !MagnetRules.InRange(distanceSq, _settings.Radius)) return false;
             ItemData item = p.Item;
             if (item == null || !MagnetRules.CanCollect(item.PetCollects, p.ServerWasDroppedBy(_avatar), p.ServerAge(now), _settings.SettleSeconds)) return false;
             return item.CarryLimit == 0 || _inventory.ServerCount(p.ItemId) < item.CarryLimit;

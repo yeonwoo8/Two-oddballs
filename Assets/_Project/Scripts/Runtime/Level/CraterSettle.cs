@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Game.Combat;
+using Game.Player;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -47,6 +48,7 @@ namespace Game.Level
             IReadOnlyList<Pickup> pickups = Pickup.Active;
             for (int i = 0; i < pickups.Count; i++)
             {
+                if (pickups[i].Place != PlayerPlace.OnPlanet) continue; // 우주선 안 뭉치는 XZ가 겹쳐도 그대로
                 Vector3 p = pickups[i].transform.position;
                 var xz = new float2(p.x, p.z);
                 if (math.distancesq(xz, crater.Center) > reach) continue;

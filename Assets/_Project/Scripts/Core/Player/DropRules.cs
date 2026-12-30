@@ -3,12 +3,16 @@ using Unity.Mathematics;
 namespace Game.Player
 {
     /// <summary>
-    /// 가방에서 바닥에 떨어뜨리는 규칙. 실행: 서버 (소유자는 헛된 요청을 줄이는 데만 쓴다). 순수 C#.
+    /// 가방에서 바닥에 떨어뜨리고 줍는 규칙 (POLICY.md의 LOOT). 실행: 서버 (소유자는 헛된 요청을 줄이는 데만 쓴다). 순수 C#.
     /// </summary>
     public static class DropRules
     {
-        /// <summary>떨어뜨릴 수 있는 상태인가: 행성 위에 살아 있을 때만 (우주선 안에서는 바닥 뭉치가 바로 정리된다).</summary>
-        public static bool CanDrop(PlayerPlace place, bool isDead) => place == PlayerPlace.OnPlanet && !isDead;
+        /// <summary>주울 수 있나: 살아서 뭉치와 같은 곳에 있을 때만. 우주선은 행성 바로 아래에 있어 XZ 거리만으로는 가를 수 없다.</summary>
+        public static bool CanPick(PlayerPlace me, PlayerPlace pile, bool isDead) => me == pile && !isDead;
+
+        /// <summary>바닥 뭉치를 치울 때인가: 수명이 다했거나, 행성 뭉치인데 행성에 아무도 없다.</summary>
+        public static bool ShouldRemove(PlayerPlace pile, double now, double expiresAt, bool anyoneOnPlanet) =>
+            now >= expiresAt || (pile == PlayerPlace.OnPlanet && !anyoneOnPlanet);
 
         /// <summary>이번에 떨어뜨릴 개수: 정해진 묶음만큼, 모자라면 있는 만큼.</summary>
         public static int Amount(int held, int perDrop) => math.max(0, math.min(held, perDrop));

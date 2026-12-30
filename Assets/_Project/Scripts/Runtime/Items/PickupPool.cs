@@ -1,3 +1,4 @@
+using Game.Player;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Pool;
@@ -60,11 +61,11 @@ namespace Game.Combat
         }
 
         /// <summary>뭉치 하나를 꺼내 내용을 정하고 스폰. 실행: 서버.</summary>
-        public Pickup ServerSpawn(int itemId, int count, Vector3 position)
+        public Pickup ServerSpawn(int itemId, int count, Vector3 position, PlayerPlace place = PlayerPlace.OnPlanet)
         {
             Pickup p = _pool.Get();
             p.transform.SetPositionAndRotation(position, Quaternion.identity);
-            p.ServerInit(itemId, count);
+            p.ServerInit(itemId, count, place);
             p.NetworkObject.Spawn(destroyWithScene: false);
             return p;
         }

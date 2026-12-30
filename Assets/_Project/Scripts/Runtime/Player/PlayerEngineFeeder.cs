@@ -26,6 +26,7 @@ namespace Game.Player
         [Tooltip("줌 풀기 (UI/Cancel, Esc)")]
         [SerializeField] private InputActionReference _cancelAction;
 
+        private PlayerLooter _looter;
         private bool _focused;   // 소유자: 엔진을 보고 있나
         private bool _feeding;   // 소유자: 넣는 중으로 보나 (요청을 보낸 순간부터)
         private float _launchHeld = -1f; // 소유자: 출발 버튼을 누르고 있은 시간 (안 누름 = 음수)
@@ -58,6 +59,7 @@ namespace Game.Player
         private void Awake()
         {
             Avatar = GetComponent<PlayerAvatar>();
+            _looter = GetComponent<PlayerLooter>();
             enabled = false;
         }
 
@@ -87,7 +89,7 @@ namespace Game.Player
 
             if (!_focused)
             {
-                if (inRange && _interactAction.action.WasPressedThisFrame()) SetFocus(true);
+                if (inRange && _interactAction.action.WasPressedThisFrame() && !_looter.TookPressThisFrame) SetFocus(true);
                 return; // 줌에 들어간 그 누름으로는 넣지 않는다 (다시 눌러야 넣기 시작)
             }
 

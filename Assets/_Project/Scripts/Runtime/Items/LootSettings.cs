@@ -13,7 +13,7 @@ namespace Game.Combat
         [SerializeField, Min(0f)] private float _serverTolerance = 0.5f;
 
         [Header("바닥 뭉치")]
-        [Tooltip("이 시간(초)이 지나면 사라진다. 행성에 아무도 없으면 바로 정리")]
+        [Tooltip("이 시간(초)이 지나면 사라진다 (우주선 안도 같다). 행성 뭉치는 행성에 아무도 없으면 바로 정리")]
         [SerializeField, Min(1f)] private float _lifetime = 60f;
         [Tooltip("몬스터가 죽은 자리 주변에 흩뿌리는 반경 (m)")]
         [SerializeField, Min(0f)] private float _scatterRadius = 0.7f;

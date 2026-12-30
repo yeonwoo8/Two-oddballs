@@ -23,6 +23,7 @@ namespace Game.Player
         private PlayerAvatar _avatar;
         private PlayerUnlocks _unlocks;
         private PlayerShopStock _stock;
+        private PlayerLooter _looter;
 
         /// <summary>내 캐릭터가 상점을 엶 (닫으면 null). 화면이 구독. 실행: 소유자, 로컬.</summary>
         public static event Action<PlayerShopper> LocalOpenChanged;
@@ -43,6 +44,7 @@ namespace Game.Player
             _avatar = GetComponent<PlayerAvatar>();
             _unlocks = GetComponent<PlayerUnlocks>();
             _stock = GetComponent<PlayerShopStock>();
+            _looter = GetComponent<PlayerLooter>();
             enabled = false;
         }
 
@@ -68,7 +70,7 @@ namespace Game.Player
             bool pressed = _interactAction.action.WasPressedThisFrame();
             if (!IsOpen)
             {
-                if (canUse && pressed) SetOpen(true);
+                if (canUse && pressed && !_looter.TookPressThisFrame) SetOpen(true);
             }
             else if (!canUse || pressed || _cancelAction.action.WasPressedThisFrame()) SetOpen(false);
         }
